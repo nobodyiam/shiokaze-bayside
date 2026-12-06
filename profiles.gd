@@ -1,0 +1,203 @@
+extends RefCounted
+
+const SAVE_PATH := "user://drivers-v3.save"
+const PREVIOUS_PATH := "user://drivers-v2.save"
+const LEGACY_PATH := "user://family-v1.save"
+const PAINT := ["原厂", "海湾青", "珊瑚红", "午夜紫"]
+const RIMS := ["原厂", "银白", "古铜"]
+const TUNES := ["均衡", "动力", "操控"]
+const DEFAULT_SETUP := {"paint": 0, "rim": 0, "tune": 0}
+const NAME_LIMIT := 16
+
+var path := SAVE_PATH
+var legacy_path := LEGACY_PATH
+var accounts: Array = []
+var driver := 0
+var saved_ok := true
+
+func _init() -> void:
+	accounts.append(_account("车手 1"))
+
+func _account(display_name: String) -> Dictionary:
+	return {"name":display_name, "car":0, "garage":{}, "records":{}, "medal":false, "ghosts":true, "rival":1, "level":0}
+
+func current() -> Dictionary:
+	return accounts[driver]
+
+func read_save() -> void:
+	var importing := not FileAccess.file_exists(path)
+	var source := path
+	if importing:
+		var previous := PREVIOUS_PATH if path==SAVE_PATH else path+".v2"
+		source = previous if FileAccess.file_exists(previous) else legacy_path
+	if not FileAccess.file_exists(source):
+		return
+	var file := FileAccess.open(source, FileAccess.READ)
+	if file == null:
+		return
+	var data = file.get_var()
+	if not data is Dictionary:
+		return
+	if importing and data.get("version") == 1:
+		if _import_v1(data):
+			save()
+		return
+	if data.get("version") not in [2,3] or not data.get("accounts") is Array or data.accounts.is_empty():
+		return
+	for entry in data.accounts:
+		if not entry is Dictionary or not entry.get("name") is String or not entry.get("garage") is Dictionary or not entry.get("records") is Dictionary:
+			return
+		entry.car = clampi(int(entry.get("car",0)),0,2)
+		entry.medal = bool(entry.get("medal",false))
+		if data.version==2:
+			var targets: Dictionary = entry.get("targets",{})
+			# Keep solo mode if both of the old course choices were off.
+			entry.ghosts = targets.get("free",{}).get("owner",0)!=-1 or targets.get("duel",{}).get("owner",0)!=-1
+			entry.erase("targets")
+		entry.ghosts = bool(entry.get("ghosts",true))
+		entry.rival = clampi(int(entry.get("rival",1)),0,2)
+		entry.level = clampi(int(entry.get("level",0)),0,2)
+	accounts = data.accounts
+	driver = clampi(int(data.get("driver",0)),0,accounts.size()-1)
+	if importing:
+		save()
+
+func _import_v1(data: Dictionary) -> bool:
+	for key in ["garages","records","cars"]:
+		if not data.get(key) is Array or data[key].size() != 2:
+			return false
+	var imported := []
+	var medals = data.get("medals",[])
+	for i in 2:
+		if not data.garages[i] is Dictionary or not data.records[i] is Dictionary:
+			return false
+		var entry := _account(["孩子","爸爸"][i])
+		entry.car = clampi(int(data.cars[i]),0,2)
+		entry.garage = data.garages[i]
+		entry.records = data.records[i]
+		entry.medal = medals is Array and medals.size() == 2 and bool(medals[i])
+		entry.ghosts = bool(data.get("ghosts",true))
+		imported.append(entry)
+	accounts = imported
+	driver = clampi(int(data.get("driver",0)),0,1)
+	return true
+
+func save() -> bool:
+	var temp := "%s.%d.tmp" % [path,OS.get_process_id()]
+	saved_ok = false
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_var({"version":3, "driver":driver, "accounts":accounts})
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error == OK:
+		saved_ok = DirAccess.rename_absolute(temp,path) == OK
+	return saved_ok
+
+func login(owner: int) -> bool:
+	if owner < 0 or owner >= accounts.size():
+		return false
+	var previous := driver
+	driver = owner
+	if save():
+		return true
+	driver = previous
+	return false
+
+func delete_account(owner: int) -> bool:
+	if owner < 0 or owner >= accounts.size():
+		return false
+	var old_accounts := accounts.duplicate()
+	var old_driver := driver
+	accounts.remove_at(owner)
+	if accounts.is_empty():
+		accounts.append(_account("车手 1"))
+	if owner < driver:
+		driver -= 1
+	driver = mini(driver,accounts.size()-1)
+	if save():
+		return true
+	accounts = old_accounts
+	driver = old_driver
+	return false
+
+func name_account(raw: String, rename: bool) -> String:
+	var display_name := raw.strip_edges()
+	if display_name.is_empty() or display_name.length()>NAME_LIMIT:
+		return "请输入 1～%d 个字的车手名。" % NAME_LIMIT
+	for i in display_name.length():
+		if display_name.unicode_at(i)<32:
+			return "车手名中不能包含控制字符。"
+	for i in accounts.size():
+		if (not rename or i!=driver) and display_name.nocasecmp_to(accounts[i].name)==0:
+			return "这个名字已经有人用了，可以从上方列表登录。"
+	var previous_id := driver
+	var previous_name: String = current().name
+	if rename:
+		current().name = display_name
+	else:
+		accounts.append(_account(display_name))
+		driver = accounts.size()-1
+	if save():
+		return ""
+	if rename:
+		current().name = previous_name
+	else:
+		accounts.pop_back()
+		driver = previous_id
+	return "保存失败，请检查磁盘后重试。"
+
+func setup(car: int) -> Dictionary:
+	var result := DEFAULT_SETUP.duplicate()
+	var stored = current().garage.get(car,{})
+	if stored is Dictionary:
+		for key in result:
+			result[key] = clampi(int(stored.get(key,0)),0,_choices(key)-1)
+	return result
+
+func _choices(key: String) -> int:
+	return PAINT.size() if key=="paint" and current().medal else 3
+
+func cycle(car: int, key: String) -> void:
+	var values := setup(car)
+	values[key] = (int(values[key])+1) % _choices(key)
+	current().garage[car] = values
+	save()
+
+func record_key(chase: bool, car: int) -> String:
+	return "%s/%d/%d" % ["duel" if chase else "free", car, setup(car).tune]
+
+func best(owner: int, key: String) -> Dictionary:
+	if owner < 0 or owner >= accounts.size():
+		return {}
+	var record = accounts[owner].records.get(key,{})
+	if record is Dictionary and record.get("trace") is PackedVector3Array and record.trace.size()>=2 and float(record.get("time",0))>0:
+		return record
+	return {}
+
+func finish(key: String, seconds: float, trace: PackedVector3Array) -> bool:
+	var previous := best(driver,key)
+	if not previous.is_empty() and seconds >= previous.time:
+		return false
+	current().records[key] = {"time":seconds,"trace":trace}
+	save()
+	return true
+
+# A ghost is the fastest recorded run on the same physical course, across accounts.
+func opponent(course: String) -> Dictionary:
+	if not current().ghosts:
+		return {}
+	var fastest := INF
+	var target := {}
+	for owner in accounts.size():
+		for key in accounts[owner].records:
+			var fields := str(key).split("/")
+			if fields.size()!=3 or fields[0]!=course or fields[1] not in ["0","1","2"] or fields[2] not in ["0","1","2"]:
+				continue
+			var record := best(owner,key)
+			if not record.is_empty() and record.time < fastest:
+				fastest = record.time
+				target = {"owner":owner,"key":key,"car":int(fields[1])}
+	return target

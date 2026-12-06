@@ -3,6 +3,11 @@ const Track = preload("res://track.gd")
 const Car = preload("res://car.gd")
 const Map = preload("res://map.gd")
 const Traffic = preload("res://traffic.gd")
+const Rival = preload("res://rival.gd")
+const Profiles = preload("res://profiles.gd")
+const GaragePanel = preload("res://garage_panel.gd")
+const Replay = preload("res://replay.gd")
+const Drivetrain = preload("res://drivetrain.gd")
 const START := 24.0
 const FINISH := 2284.0
 var track: Track
@@ -34,7 +39,28 @@ var result:PanelContainer
 var result_labels:Label
 var finished:=false
 var elapsed:=0.0
-var best_times:Array[float]=[INF,INF,INF]
+var profiles := Profiles.new()
+var garage_panel: GaragePanel
+var transmission := Drivetrain.new()
+var replay := Replay.new()
+var free_track: Track
+var duel_track: Track
+var rival: Rival
+var chase := false
+var won := false
+var personal_best := false
+var run_key := ""
+var ghost_owner := -1
+var using_pad := false
+var unlocked_paint := false
+var profile_button: Button
+var ghost_button: Button
+var rival_button: Button
+var level_button: Button
+var setup_buttons: Dictionary = {}
+var chase_button: Button
+var race_info: Label
+var retry: Button
 var passed:=0
 var near:=0
 var hits:=0
@@ -122,8 +148,12 @@ func _ready() -> void:
 	fill_light.omni_range=7.1
 	car.add_child(fill_light)
 	fill_light.position=Vector3(-1.9,3.8,1.9)
+	free_track = track
+	add_child(replay)
+	profiles.read_save()
 	_make_ui()
-	_select(0)
+	_select(profiles.current().car)
+	chase_button.grab_focus()
 
 func _label(words: String, size: int, color: Color) -> Label:
 	var l := Label.new()
@@ -151,7 +181,7 @@ func _make_ui() -> void:
 	var faded := ShaderMaterial.new()
 	faded.shader = preload("res://shaders/menu.gdshader")
 	title_grad.material = faded
-	menu.position = Vector2(45,34)
+	menu.position = Vector2(42,16)
 	menu.custom_minimum_size = Vector2(357,0)
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = Color(0.025,0.045,0.072,0.12)
@@ -164,19 +194,22 @@ func _make_ui() -> void:
 	glass.content_margin_bottom = 18
 	menu.add_theme_stylebox_override("panel",glass)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation",11)
+	stack.add_theme_constant_override("separation",7)
 	menu.add_child(stack)
-	stack.add_child(_label("S H I O K A Z E    /    0 5",14,Color("#74f0e2")))
+	stack.add_child(_label("S H I O K A Z E    /    湾岸夜赛",14,Color("#74f0e2")))
 	stack.add_child(_label("BAYSIDE RUN",46,Color("#f2f7ff")))
-	stack.add_child(_label("潮风湾岸   /   夜间高速试跑",19,Color("#c1d5e4")))
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y=12
-	stack.add_child(spacer)
+	stack.add_child(_label("潮风湾岸   /   港湾夜赛",19,Color("#c1d5e4")))
+	var drivers := HBoxContainer.new()
+	stack.add_child(drivers)
+	profile_button = _garage_button(drivers, _open_accounts)
+	ghost_button = _garage_button(drivers, _toggle_ghost)
+	profile_button.tooltip_text = "P   管理本机车手账号"
+	ghost_button.tooltip_text = "G   开关本机当前赛道的最快影子"
 	for i in Car.GARAGE.size():
 		var b := Button.new()
 		b.text = "0%d      %s" % [i+1,Car.GARAGE[i]["name"]]
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(278,42)
+		b.custom_minimum_size = Vector2(278,34)
 		b.add_theme_font_size_override("font_size",18)
 		b.toggle_mode = true
 		_button(b,false)
@@ -185,14 +218,30 @@ func _make_ui() -> void:
 		stack.add_child(b)
 	status = _label("",16,Color("#d4e4cb"))
 	stack.add_child(status)
+	var choices := HBoxContainer.new()
+	stack.add_child(choices)
+	for key in ["paint","rim","tune"]:
+		setup_buttons[key] = _garage_button(choices,_change_setup.bind(key))
+	var duel_settings := HBoxContainer.new()
+	stack.add_child(duel_settings)
+	rival_button = _garage_button(duel_settings,_cycle_rival)
+	level_button = _garage_button(duel_settings,_cycle_level)
+	rival_button.tooltip_text = "O   切换追逐赛对手车型"
+	level_button.tooltip_text = "L   切换对手难度"
+	chase_button = _garage_button(stack,_start_chase,true)
+	chase_button.text = "开始追逐赛    F"
+	chase_button.custom_minimum_size.y = 45
 	var go := Button.new()
-	go.text = "进入高速   ↵"
-	_button(go,true)
-	go.custom_minimum_size = Vector2(270,48)
+	go.text = "自由试跑   ↵"
+	_button(go,false)
+	go.custom_minimum_size = Vector2(270,39)
 	go.add_theme_font_size_override("font_size",22)
 	go.pressed.connect(_start)
 	stack.add_child(go)
-	stack.add_child(_label("V  /  切换车头和车尾",14,Color("#9cb6ca")))
+	stack.add_child(_label("手柄方向键选项  ·  A 确认     /     V 看车",14,Color("#9cb6ca")))
+	race_info = _label("",22,Color("#ffd099"))
+	root.add_child(race_info)
+	race_info.position = Vector2(33,102)
 	dash = _label("",20,Color("#eaf5e5"))
 	root.add_child(dash)
 	dash.position = Vector2(33,22)
@@ -257,7 +306,24 @@ func _make_ui() -> void:
 	result.add_theme_stylebox_override("panel",paper)
 	result_labels=_label("",22,Color("#dcefe9"))
 	result_labels.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	result.add_child(result_labels)
+	var finish_box := VBoxContainer.new()
+	result.add_child(finish_box)
+	finish_box.add_child(result_labels)
+	retry = _garage_button(finish_box,_replay_run,true)
+	retry.text = "再来一局    ↵ / R"
+	retry.custom_minimum_size.y = 42
+	garage_panel = GaragePanel.new()
+	garage_panel.profiles = profiles
+	root.add_child(garage_panel)
+	garage_panel.dismissed.connect(_close_garage_panel)
+
+func _garage_button(parent: Control, action: Callable, primary := false) -> Button:
+	var b := Button.new()
+	_button(b,primary)
+	b.custom_minimum_size.y = 32
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
 
 func _button(b: Button, primary: bool) -> void:
 	var base := StyleBoxFlat.new()
@@ -275,20 +341,38 @@ func _button(b: Button, primary: bool) -> void:
 	b.add_theme_stylebox_override("normal",base)
 	b.add_theme_stylebox_override("hover",hover)
 	b.add_theme_stylebox_override("pressed",pressed)
-	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_corner_radius_all(7)
+	focus.set_border_width_all(2)
+	focus.border_color = Color("#fff0b7")
+	b.add_theme_stylebox_override("focus",focus)
 	if primary:
 		for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
 			b.add_theme_color_override(state,Color("#102731"))
 
 func _select(i: int) -> void:
 	picked=i
-	car.pick(i)
+	if profiles.current().car != i:
+		profiles.current().car = i
+		profiles.save()
+	_equip(i)
+	var setup := profiles.setup(i)
+	profile_button.text = "车手 · " + profiles.current().name
+	_refresh_race_options()
+	setup_buttons.paint.text = "漆 · " + Profiles.PAINT[setup.paint]
+	setup_buttons.rim.text = "轮圈 · " + Profiles.RIMS[setup.rim]
+	setup_buttons.tune.text = "调校 · " + Profiles.TUNES[setup.tune]
 	for j in buttons.size():
 		buttons[j].set_pressed_no_signal(j==i)
 	status.text = "%s\n%s   /   %d KM/H" % [
 		car.spec["designation"], car.spec["hint"], roundi(car.spec["top"] * 3.6)
 	]
-	car_light.position.z = -0.5 * car.spec["size"].z
+	var record := profiles.best(profiles.driver,profiles.record_key(false,i))
+	if not record.is_empty():
+		status.text += "   最佳 %.2fs" % record.time
+	if not profiles.saved_ok:
+		status.text += "   存档失败"
 	route_s=51.0
 	lateral=0.0
 	speed_value=0.0
@@ -298,6 +382,82 @@ func _select(i: int) -> void:
 	traffic.reset(START)
 	_update_camera(1.0,true)
 	_update_hud()
+
+func _equip(i: int) -> void:
+	car.pick(i)
+	car.apply_setup(profiles.setup(i))
+	car_light.position.z = -0.5 * car.spec.size.z
+	sound.voice = i
+
+func _open_accounts() -> void:
+	menu.hide()
+	garage_panel.show_accounts()
+
+func _refresh_race_options() -> void:
+	var account := profiles.current()
+	ghost_button.text = "追逐影子 · " + ("开" if account.ghosts else "关")
+	rival_button.text = "对手 · %s  ›" % Car.GARAGE[account.rival].name
+	level_button.text = "难度 · %s  ›" % Rival.DIFFICULTIES[account.level]
+
+func _set_race_option(key: String, value: Variant) -> void:
+	var account := profiles.current()
+	var previous = account[key]
+	account[key] = value
+	if not profiles.save():
+		account[key] = previous
+		status.text = "设置保存失败，请重试。"
+	_refresh_race_options()
+
+func _toggle_ghost() -> void:
+	_set_race_option("ghosts",not profiles.current().ghosts)
+
+func _cycle_rival() -> void:
+	_set_race_option("rival",(int(profiles.current().rival)+1)%Car.GARAGE.size())
+
+func _cycle_level() -> void:
+	_set_race_option("level",(int(profiles.current().level)+1)%Rival.DIFFICULTIES.size())
+
+func _close_garage_panel() -> void:
+	_select(profiles.current().car)
+	profile_button.grab_focus()
+
+func _change_setup(key: String) -> void:
+	profiles.cycle(picked,key)
+	_select(picked)
+
+func _start_chase() -> void:
+	if driving:
+		return
+	chase = true
+	if duel_track == null:
+		duel_track = Track.new()
+		duel_track.course_scale = 2.1
+		add_child(duel_track)
+		rival = Rival.new()
+		add_child(rival)
+	free_track.hide()
+	track = duel_track
+	track.show()
+	traffic.track = track
+	_start()
+
+func _back_to_garage() -> void:
+	driving = false
+	finished = false
+	if chase:
+		rival.hide()
+		duel_track.hide()
+		track = free_track
+		track.show()
+		traffic.track = track
+	chase = false
+	replay.hide()
+	sound.whoosh = 0
+	_select(picked)
+	chase_button.grab_focus()
+
+func _replay_run() -> void:
+	_restart(START)
 
 func _start()->void:
 	if driving and not finished:
@@ -321,14 +481,63 @@ func _restart(s:float)->void:
 	wall_touch=false
 	flash="保持油门 · 找空位变道"
 	flash_left=4.0
-	traffic.reset(s)
+	traffic.reset(s,chase)
+	if chase:
+		rival.start(track,s,profiles.current().rival,profiles.current().level,car.spec)
+		flash = "%s · 驾驶%s，追上%s" % [Rival.DIFFICULTIES[rival.level],car.spec.name,rival.spec.name]
+	won = false
+	personal_best = false
+	unlocked_paint = false
+	transmission.reset(speed_value,car.spec.top)
+	sound.whoosh = 0
+	sound.throttle = 0
+	run_key = profiles.record_key(chase,picked)
+	var target := profiles.opponent("duel" if chase else "free")
+	ghost_owner = target.get("owner",-1)
+	var record := profiles.best(ghost_owner,target.get("key",""))
+	replay.start(target.get("car",picked),s,record)
 	_place(0.0)
 	_update_camera(1.0,true)
 	_update_hud()
 
 func _input(event:InputEvent)->void:
+	if is_instance_valid(garage_panel) and garage_panel.visible:
+		garage_panel.handle_input(event)
+		return
+	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+		using_pad = true
+	if event is InputEventJoypadButton and not driving:
+		var focus := get_viewport().gui_get_focus_owner() as Button
+		if focus == null:
+			focus = chase_button
+		if event.pressed:
+			var sides := {JOY_BUTTON_DPAD_UP:SIDE_TOP, JOY_BUTTON_DPAD_DOWN:SIDE_BOTTOM,
+				JOY_BUTTON_DPAD_LEFT:SIDE_LEFT, JOY_BUTTON_DPAD_RIGHT:SIDE_RIGHT}
+			if event.button_index in sides:
+				var next := focus.find_valid_focus_neighbor(sides[event.button_index])
+				if next != null:
+					next.grab_focus()
+			elif event.button_index == JOY_BUTTON_A:
+				focus.pressed.emit()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.pressed and driving:
+		match event.button_index:
+			JOY_BUTTON_B:
+				_back_to_garage()
+			JOY_BUTTON_START:
+				_replay_run()
+			JOY_BUTTON_A:
+				if finished:
+					_replay_run()
+			JOY_BUTTON_Y:
+				hood = not hood
+				_update_camera(1.0,true)
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	using_pad = false
 	var code:=int(event.keycode)
 	var physical:=int(event.physical_keycode)
 	if physical==KEY_M or code==KEY_M:
@@ -338,10 +547,18 @@ func _input(event:InputEvent)->void:
 	elif not driving and (physical==KEY_V or code==KEY_V):
 		garage_rear=not garage_rear
 		_update_camera(1.0,true)
+	elif not driving and (physical==KEY_P or code==KEY_P):
+		_open_accounts()
+	elif not driving and (physical==KEY_G or code==KEY_G):
+		_toggle_ghost()
+	elif not driving and (physical==KEY_O or code==KEY_O):
+		_cycle_rival()
+	elif not driving and (physical==KEY_L or code==KEY_L):
+		_cycle_level()
+	elif not driving and (physical==KEY_F or code==KEY_F):
+		_start_chase()
 	elif driving and code==KEY_ESCAPE:
-		driving=false
-		finished=false
-		_select(picked)
+		_back_to_garage()
 	elif driving and (physical==KEY_C or code==KEY_C):
 		hood=not hood
 		_update_camera(1.0,true)
@@ -361,25 +578,46 @@ func _physics_process(dt:float)->void:
 	var gas:=Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
 	var brake:=Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_SPACE)
 	var steer:=float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
-	_run_step(dt,gas,brake,steer)
+	var gas_amount := float(gas)
+	var brake_amount := float(brake)
+	if steer == 0.0:
+		steer = Input.get_axis("pad_left","pad_right")
+	gas_amount = maxf(gas_amount,Input.get_action_strength("pad_gas"))
+	brake_amount = maxf(brake_amount,Input.get_action_strength("pad_brake"))
+	_run_step(dt,gas_amount,brake_amount,steer)
 
-func _run_step(dt:float,gas:bool,brake:bool,steer:float)->void:
+func _run_step(dt:float,gas:float,brake:float,steer:float)->void:
 	if finished:
 		return
 	var old:=route_s
 	var limit:=float(car.spec["top"])
 	var aero:=lerpf(1.0,0.56,clampf(speed_value/limit,0.0,1.0))
-	if brake:
-		speed_value=move_toward(speed_value,0.0,dt*29.0)
-	elif gas:
-		speed_value=move_toward(speed_value,limit,float(car.spec["accel"])*aero*dt)
+	var torque := transmission.torque(dt,speed_value,limit)
+	sound.throttle = gas
+	if brake > 0.04:
+		speed_value=move_toward(speed_value,0.0,dt*29.0*brake)
+	elif gas > 0.04:
+		speed_value=move_toward(speed_value,limit,float(car.spec["accel"])*aero*dt*gas*torque)
 	else:
 		speed_value=move_toward(speed_value,0.0,dt*4.4)
 	var responsiveness:=0.92+float(car.spec["turn"]-1.0)*0.36
 	var lane_rate:=lerpf(2.4,8.35,clampf(speed_value/73.0,0.0,1.0))*responsiveness
 	steer_echo=lerpf(steer_echo,steer,1.0-exp(-dt*11.5))
 	lateral_v=move_toward(lateral_v,steer_echo*lane_rate,dt*(22.0+float(car.spec["grip"])*1.8))
-	var raw_lateral:=lateral+lateral_v*dt
+	var turn_rate := (track.heading_at(old+2.0)-track.heading_at(old-2.0))/4.0
+	var outward := turn_rate*speed_value*speed_value / (1.9+float(car.spec.grip)*0.52)
+	outward *= lerpf(0.50,1.0,gas) if brake <= 0.04 else 0.45
+	if not chase:
+		outward *= 0.32
+	if old >= track.corner_start and old <= track.corner_end:
+		# The positive final heading is a left turn. On the outside, the
+		# tightening radius scrubs speed; the inside carries exit speed.
+		var bend := clampf(turn_rate*310.0,0,1)
+		var outer_pace := 40.0+float(car.spec.grip)*3.0
+		var safe_pace := lerpf(limit,outer_pace,smoothstep(-3.5,4.0,lateral)*bend)
+		if speed_value > safe_pace:
+			speed_value = move_toward(speed_value,safe_pace,dt*16.0)
+	var raw_lateral:=lateral+(lateral_v+outward)*dt
 	if absf(raw_lateral)>5.29:
 		if not wall_touch:
 			hits+=1
@@ -390,26 +628,50 @@ func _run_step(dt:float,gas:bool,brake:bool,steer:float)->void:
 	else:
 		wall_touch=false
 	lateral=clampf(raw_lateral,-5.29,5.29)
-	traffic.tick(dt,old)
-	var proposal:=minf(FINISH,old+speed_value*dt)
+	traffic.tick(dt,minf(old,rival.s) if chase else old)
+	if chase:
+		rival.step(dt,track,traffic,old,lateral)
+		if rival.finish_time < 0 and rival.s >= track.finish_line:
+			rival.finish_time = elapsed + dt*(track.finish_line-rival.previous_s)/maxf(0.001,rival.s-rival.previous_s)
+	var proposed_distance := speed_value*dt
+	var proposal:=minf(track.finish_line,old+proposed_distance)
 	var contact:=traffic.check(proposal,old,lateral,speed_value)
 	route_s=contact["s"]
 	lateral=contact["x"]
 	speed_value=contact["speed"]
+	if chase:
+		var behind := old < rival.previous_s
+		var overlap := absf(lateral-rival.x)<1.74 and absf(route_s-rival.s)<rival.body_gap
+		if overlap and behind:
+			route_s = maxf(old,rival.s-rival.body_gap)
+			speed_value = minf(speed_value,rival.pace)
+		if overlap and not rival.touching:
+			hits += 1
+			_event("与%s擦碰" % rival.spec.name,0.8)
+		rival.touching = overlap
 	passed+=int(contact["pass"])
 	near+=int(contact["near"])
 	hits+=int(contact["hits"])
 	if int(contact["hits"])>0:
 		_event("碰到车流 · 已减速",1.3)
 	elif int(contact["near"])>0:
+		sound.whoosh = 1.0
+		sound.pass_side = contact.pass_side
 		_event("贴身超车   +1",1.15)
 	flash_left=maxf(0.0,flash_left-dt)
 	lean=lerpf(lean,steer_echo*clampf(speed_value/55.0,0,1)*0.055,1.0-exp(-dt*10.0))
-	elapsed+=dt
-	_place(dt,brake)
-	if route_s>=FINISH-0.01:
-		finished=true
-		best_times[picked]=minf(best_times[picked],elapsed)
+	finished = route_s >= track.finish_line-0.001
+	elapsed += dt*clampf((route_s-old)/maxf(0.0001,proposed_distance),0,1) if finished else dt
+	_place(dt,brake>0.04)
+	replay.tick(elapsed,route_s,lateral,track,dt,finished)
+	if finished:
+		won = chase and (rival.finish_time < 0 or elapsed <= rival.finish_time)
+		unlocked_paint = won and not profiles.current().medal
+		if unlocked_paint:
+			profiles.current().medal = true
+		personal_best = profiles.finish(run_key,elapsed,replay.trail)
+		if unlocked_paint and not personal_best:
+			profiles.save()
 	# Carry the camera forward with the car, then damp the lane change.
 	# Damping all axes from the previous world position creates a 10 m lag at 300 km/h.
 	if not hood:
@@ -453,41 +715,75 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		fill_light.light_energy=0.54 if driving else 1.05
 
 func _update_hud() -> void:
-	menu.visible=not driving
+	menu.visible=not driving and not garage_panel.visible
 	title_grad.visible=not driving
 	result.visible=driving and finished
 	meta.visible=driving
 	dial.visible=driving
 	sound.on=driving and not finished
 	var kmh:=speed_value*3.6
-	var gear:=clampi(floori(kmh/49.0)+1,1,7)
-	sound.rpm=fposmod(kmh,49.0)/49.0
+	var gear := transmission.gear
+	sound.rpm = transmission.rpm
+	sound.tunnel = driving and route_s >= track.tunnel_start and route_s < track.tunnel_end
 	dial.amount=sound.rpm*0.81+0.12
 	dial.queue_redraw()
 	meta.text="G%d   /   KM/H" % gear
 	music.volume_db=(-4.0 if driving and not finished else -12.0) if music_on else -80.0
 	music_label.text="♫ REDLINE TIDE    /    M" if music_on else "音乐已静音    /    M"
 	dash.visible=driving
-	foot.visible=driving
+	foot.visible=driving and not finished
 	speed.visible=driving
 	map.visible=driving
+	race_info.visible = driving and not finished and (chase or ghost_owner>=0)
 	if driving:
+		foot.text = "RT 油门   LT 刹车   左摇杆 转向   Y 镜头   Start 重跑   B 车库" if using_pad else "WASD / 方向键  驾驶     C  镜头     M  音乐     R  重跑     ESC  车库"
 		var section:="临海高架"
-		if route_s>=track.TUNNEL_START and route_s<track.TUNNEL_END:
+		if route_s>=track.tunnel_start and route_s<track.tunnel_end:
 			section="港湾隧道"
-		elif route_s>=track.TUNNEL_END:
+		elif route_s>=track.tunnel_end:
 			section="东湾出口"
-		elif route_s>=510.0:
+		elif route_s>=510.0*track.course_scale:
 			section="跨海桥"
 		dash.text="%s   /   %.2f km
 %.2f s    贴身 %d    碰撞 %d
-%s" % [section,maxf(0.0,FINISH-route_s)/1000.0,elapsed,near,hits,flash if flash_left>0 else ""]
+%s" % [section,maxf(0.0,track.finish_line-route_s)/1000.0,elapsed,near,hits,flash if flash_left>0 else ""]
 		speed.text="%03d" % roundi(kmh)
-		map.progress=clampf((route_s-START)/(FINISH-START),0.0,1.0)
+		map.progress=clampf((route_s-START)/(track.finish_line-START),0.0,1.0)
+		map.rival_progress = clampf((rival.s-START)/(track.finish_line-START),0,1) if chase else -1.0
 		map.queue_redraw()
+		var info := ""
+		if chase:
+			var gap := rival.s-route_s
+			var cue := "咬住对手尾灯"
+			if route_s > track.tunnel_start-210:
+				cue = "隧道 · 走左线绕过货车"
+			if route_s > track.tunnel_end:
+				cue = "出口 · 准备靠左"
+			if route_s > track.corner_start-150:
+				cue = "末弯向左 · 收油切内线"
+			if route_s > track.corner_end:
+				cue = "冲线！"
+			info = "%s%s   %d m     %s" % ["落后" if gap>0 else "领先",rival.spec.name, roundi(absf(gap)),cue]
+			if rival.finish_time >= 0:
+				info = "%s已冲线     %s" % [rival.spec.name,cue]
+		if ghost_owner >= 0:
+			info += ("\n" if chase else "") + "赛道最快 · %s   %.2f s" % [profiles.accounts[ghost_owner].name, replay.opponent[-1].x]
+		race_info.position.y = dash.position.y + dash.get_minimum_size().y + 8.0
+		race_info.text = info
 		if finished:
-			result_labels.text="S E C T O R   C L E A R
-%.2f 秒    最快 %.2f 秒
-干净超车 %d   贴身 %d   碰撞 %d
-
-Enter / R  再跑一趟    ESC  车库" % [elapsed,best_times[picked],passed,near,hits]
+			var title := (("你赢了%s！" if won else "%s先到 · 再挑战") % rival.spec.name) if chase else "自由试跑完成"
+			var best := profiles.best(profiles.driver,run_key)
+			var detail := "干净超车 %d   贴身 %d   碰撞 %d" % [passed,near,hits]
+			if chase:
+				var margin := ("领先 %d 米" % roundi(track.finish_line-rival.s)) if won else ("落后 %.2f 秒" % maxf(0,elapsed-rival.finish_time))
+				detail = margin + "    " + detail
+			if ghost_owner >= 0:
+				var difference := elapsed - replay.opponent[-1].x
+				detail += "\n比%s的影子%s %.2f 秒" % [profiles.accounts[ghost_owner].name,"快" if difference<=0 else "慢",absf(difference)]
+			if unlocked_paint:
+				detail += "\n首胜奖励 · 午夜紫车漆"
+			var record_text := "刷新个人纪录" if personal_best else "个人最佳 %.2f 秒" % best.time
+			if not profiles.saved_ok:
+				record_text = "本局纪录 · 存档失败"
+			retry.text = "再来一局    A / Start" if using_pad else "再来一局    ↵ / R"
+			result_labels.text = "%s\n%.2f 秒    %s\n%s" % [title,elapsed,record_text,detail]

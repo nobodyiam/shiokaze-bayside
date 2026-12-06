@@ -14,6 +14,15 @@ const SCHEDULE=[
 	[1894.0,0,24.0,0],[1948.0,1,28.0,2],[2070.0,1,22.0,0],
 	[2084.0,-1,23.0,0],[2160.0,0,28.0,1]
 ]
+# Chase traffic starts together at race time zero, independently of either driver.
+# The box truck in the right lane reaches the tunnel alongside the rival.
+const CHASE_SCHEDULE = [
+	[150,-1,31,0], [218,0,36,1], [452,-1,37,0], [630,0,35,0],
+	[835,-1,31,1], [1000,-1,30,0], [1030,0,37,0], [1350,1,44,2],
+	[1720,0,34,1],
+	[2250,-1,46,0], [2430,-1,38,1], [3010,1,32,0]
+]
+var schedule: Array = SCHEDULE
 var track:Node3D
 var cursor:=0
 var active:Array[Dictionary]=[]
@@ -30,18 +39,19 @@ func _ready()->void:
 	decal=ShaderMaterial.new()
 	decal.shader=preload("res://shaders/contact.gdshader")
 
-func reset(start:float)->void:
+func reset(start:float, chase:bool=false)->void:
+	schedule = CHASE_SCHEDULE if chase else SCHEDULE
 	for row in active:
 		row["node"].queue_free()
 	active.clear()
 	cursor=0
-	while cursor<SCHEDULE.size() and float(SCHEDULE[cursor][0])<start-20.0:
+	while cursor<schedule.size() and float(schedule[cursor][0])<start-20.0:
 		cursor+=1
-	_spawn_until(start)
+	_spawn_until(INF if chase else start)
 
 func _spawn_until(s:float)->void:
-	while cursor<SCHEDULE.size() and float(SCHEDULE[cursor][0])-s<197.0:
-		var r:Array=SCHEDULE[cursor]
+	while cursor<schedule.size() and float(schedule[cursor][0])-s<197.0:
+		var r:Array=schedule[cursor]
 		var car:=Node3D.new()
 		add_child(car)
 		_build(car,int(r[3]),cursor)
@@ -88,7 +98,7 @@ func _position(row:Dictionary)->void:
 
 func check(s:float,previous:float,x:float,v:float)->Dictionary:
 	# Bumpers and sides use longitudinal/lateral overlap, not just camera distance.
-	var res:Dictionary={"s":s,"x":x,"speed":v,"hits":0,"near":0,"pass":0}
+	var res:Dictionary={"s":s,"x":x,"speed":v,"pass_side":0.0,"hits":0,"near":0,"pass":0}
 	for a in active:
 		var footprint:float=float(a["l"])+2.22
 		var gap:float=absf(x-float(a["x"]))-(float(a["w"])+0.88)
@@ -114,6 +124,7 @@ func check(s:float,previous:float,x:float,v:float)->Dictionary:
 				res["pass"]+=1
 				if float(a["closest"])<=0.63:
 					res["near"]+=1
+					res["pass_side"]=signf(float(a["x"])-x)
 	return res
 
 func _build(n:Node3D,kind:int,index:int)->void:

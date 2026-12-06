@@ -24,6 +24,8 @@ func key(code:Key,pressed:bool)->void:
 
 func _run()->void:
 	game=load("res://game.tscn").instantiate()
+	game.profiles.path = "user://smoke-%s.save" % OS.get_process_id()
+	game.profiles.legacy_path = game.profiles.path+".legacy"
 	root.add_child(game)
 	await process_frame
 	require(game.menu.visible and game.buttons.size()==3,"garage: 3 cars")
@@ -114,6 +116,7 @@ func _run()->void:
 	key(KEY_ESCAPE,true)
 	key(KEY_ESCAPE,false)
 	require(not game.driving and game.menu.visible,"Esc: return to car selection")
+	DirAccess.remove_absolute(game.profiles.path)
 	game.queue_free()
 	await process_frame
 	quit(1 if failed else 0)

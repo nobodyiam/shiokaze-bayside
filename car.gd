@@ -98,3 +98,37 @@ func highway_pose(p:Vector3, heading:float, speed:float, lean:float, steer:float
 	brake_light.light_energy=0.89 if brake else 0.41
 	if tail_material!=null:
 		tail_material.emission_energy_multiplier=3.2 if brake else 1.45
+
+func apply_setup(values: Dictionary) -> void:
+	# Keep each instance's tuning and finishes independent of the shared GLB.
+	spec = spec.duplicate()
+	var tune: int = values.tune
+	var power := [1.0, 1.045, 0.97]
+	var grip := [1.0, 0.86, 1.20]
+	spec.top *= power[tune]
+	spec.accel *= power[tune]
+	spec.turn *= grip[tune]
+	spec.grip *= grip[tune]
+	var paint := [Color.WHITE, Color("#158e92"), Color("#bf4045"), Color("#673984")]
+	var rims := [Color.WHITE, Color("#d7dce2"), Color("#ad7142")]
+	for mesh in visual.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var mat = mesh.get_active_material(i)
+			if not mat is StandardMaterial3D:
+				continue
+			var color: Color
+			if mat.resource_name.ends_with(" enamel") and values.paint > 0:
+				color = paint[values.paint]
+			elif values.rim > 0 and _on_axle(mesh) and mat.resource_name in ["Cast magnesium","Forged champagne alloy","Polished aluminium"]:
+				color = rims[values.rim]
+			else:
+				continue
+			var finish: StandardMaterial3D = mat.duplicate()
+			finish.albedo_color = color
+			mesh.set_surface_override_material(i, finish)
+
+func _on_axle(mesh: Node) -> bool:
+	for axle in spin_wheels:
+		if axle.is_ancestor_of(mesh):
+			return true
+	return false

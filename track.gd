@@ -10,7 +10,13 @@ const WIDTH=6.55
 const LANE_WIDTH=3.68
 const TUNNEL_START=1400.0
 const TUNNEL_END=1712.0
+var course_scale := 1.0
 var length:float=LENGTH
+var tunnel_start := TUNNEL_START
+var tunnel_end := TUNNEL_END
+var finish_line := 2284.0
+var corner_start := 1940.0
+var corner_end := 2240.0
 var points:Array[Vector3]=[]
 var rights:Array[Vector3]=[]
 var rng:=RandomNumberGenerator.new()
@@ -25,6 +31,12 @@ var lime:=Form.material(Color("#75e8cc"),0.0,0.44,0.65)
 var red:=Form.material(Color("#ee5358"),0.0,0.42,0.86)
 
 func _ready() -> void:
+	length = LENGTH * course_scale
+	tunnel_start = TUNNEL_START * course_scale
+	tunnel_end = TUNNEL_END * course_scale
+	finish_line = 2284.0 * course_scale
+	corner_start = 1940.0 * course_scale
+	corner_end = 2240.0 * course_scale
 	rng.seed=50224
 	var p:=Vector3.ZERO
 	for i in range(roundi(length/STEP)+1):
@@ -37,7 +49,9 @@ func _ready() -> void:
 	_world()
 
 func heading_at(s:float)->float:
-	return -0.91*smoothstep(478.0,902.0,s)+1.08*smoothstep(955.0,1375.0,s)-0.58*smoothstep(1456.0,1726.0,s)+0.41*smoothstep(1940.0,2240.0,s)
+	s /= course_scale
+	var last_turn := 1.28 if course_scale > 1.0 else 0.41
+	return -0.91*smoothstep(478.0,902.0,s)+1.08*smoothstep(955.0,1375.0,s)-0.58*smoothstep(1456.0,1726.0,s)+last_turn*smoothstep(1940.0,2240.0,s)
 
 func point(s:float,x:float=0.0,y:float=0.0)->Vector3:
 	var units:=clampf(s/STEP,0.0,points.size()-1)
@@ -45,7 +59,9 @@ func point(s:float,x:float=0.0,y:float=0.0)->Vector3:
 	var f:=units-i
 	return points[i].lerp(points[i+1],f)+rights[i].lerp(rights[i+1],f)*x+Vector3.UP*y
 
-func _band(a:float,b:float,y:float,mat:Material,dash:=false,from:=0.0,to:=LENGTH)->void:
+func _band(a:float,b:float,y:float,mat:Material,dash:=false,from:=0.0,to:float=-1.0)->void:
+	if to < 0.0:
+		to = length
 	var surf:=SurfaceTool.new()
 	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surf.set_material(mat)
@@ -88,7 +104,7 @@ func _pool(n:Node3D,p:Vector3,w:float,d:float,c:Color,strength:float)->void:
 func _world()->void:
 	var water:=ShaderMaterial.new()
 	water.shader=Bay
-	Form.box(self,Vector3(184,-4.25,-1050),Vector3(2300,0.4,3300),water)
+	Form.box(self,Vector3(184*course_scale,-4.25,-1050*course_scale),Vector3(2300*course_scale,0.4,3300*course_scale),water)
 	var asph:=ShaderMaterial.new()
 	asph.shader=Asphalt
 	asph.set_shader_parameter("tint",Color("#394652"))
@@ -115,16 +131,22 @@ func _world()->void:
 				Form.box(self,point(s,side*6.37,0.49),Vector3(0.078,0.10,0.13),amber if side>0 else cyan)
 	for i in range(12,points.size()-2,12):
 		var s:=i*STEP
-		if s>=TUNNEL_START-15 and s<=TUNNEL_END+10:
+		if s>=tunnel_start-15 and s<=tunnel_end+10:
 			continue
 		_lamp(s,-1.0 if i%24==0 else 1.0)
 	_lamp(22.0,-1.0)
 	_lamp(74.0,1.0)
 	_lamp(115.0,-1.0)
 	_gantry(93.0,"SHIOKAZE  /  BAYSIDE","湾岸線  ・  EAST BAY",false)
-	_gantry(535.0,"BAY BRIDGE","海上区間  ↓     ↓     ↓",false)
-	_gantry(1340.0,"HARBOR TUNNEL","海底トンネル   ↓     ↓     ↓",false)
-	_gantry(2284.0,"SECTOR FINISH","計測終了   ↓     ↓     ↓",true)
+	_gantry(535.0*course_scale,"BAY BRIDGE","海上区間  ↓     ↓     ↓",false)
+	_gantry(tunnel_start-60.0,"HARBOR TUNNEL","海底トンネル   ↓     ↓     ↓",false)
+	_gantry(finish_line,"SECTOR FINISH","計測終了   ↓     ↓     ↓",true)
+	if course_scale > 1.0:
+		_gantry(corner_start-120.0,"EAST BAY  /  FINAL LEFT","末弯向左    ↖",false)
+		for metres in range(int(corner_start)+50, int(corner_end)-60, 44):
+			var sign_post := frame(metres,6.45,1.48)
+			Form.box(sign_post,Vector3.ZERO,Vector3(1.3,0.86,0.1),night)
+			_sign(sign_post,"❮",Vector3(0,0,0.08),96,0.009,Color("#ffc276"))
 	_tunnel()
 	_city()
 	_bridge()
@@ -166,19 +188,20 @@ func _gantry(s:float,main:String,sub:String,finish:bool)->void:
 func _tunnel()->void:
 	var tile:=ShaderMaterial.new()
 	tile.shader=preload("res://shaders/tile.gdshader")
-	for s in range(int(TUNNEL_START),int(TUNNEL_END),8):
+	for s in range(int(tunnel_start),int(tunnel_end),8):
+		var tile_index := floori((s-tunnel_start)/8.0)
 		var n:=frame(s+4)
 		Form.box(n,Vector3(0,5.87,0),Vector3(14.5,0.32,8.8),night)
 		for side in [-1.0,1.0]:
 			Form.box(n,Vector3(side*7.10,2.65,0),Vector3(0.50,5.3,8.8),tile)
 			Form.box(n,Vector3(side*6.81,1.10,0),Vector3(0.075,0.23,8.60),chrome)
 			Form.box(n,Vector3(side*6.63,4.46,0),Vector3(0.09,0.06,5.9),cyan)
-		if s%16==8:
+		if tile_index%2==0:
 			Form.box(n,Vector3(0,5.61,0),Vector3(5.10,0.11,0.22),cyan)
 			_pool(n,Vector3(0,0.028,0),10.0,12.0,Color("#70c9f9"),0.49)
-		if s%40==0:
+		if tile_index%5==0:
 			Form.box(n,Vector3(-6.81,2.82,0),Vector3(0.14,0.52,1.6),lime)
-	var portal:=frame(TUNNEL_START)
+	var portal:=frame(tunnel_start)
 	Form.box(portal,Vector3(0,6.3,0),Vector3(17.2,0.55,1.3),concrete)
 	for side in [-1.0,1.0]:
 		Form.box(portal,Vector3(side*7.95,2.99,0),Vector3(1.35,5.95,1.3),concrete)
@@ -188,7 +211,7 @@ func _city()->void:
 	for origin in [-120.0,315.0,790.0,1160.0,1800.0,2140.0]:
 		for side in [-1.0,1.0]:
 			for i in 17:
-				var s:=clampf(origin+rng.randf_range(-120,215),0,length)
+				var s:=clampf(origin*course_scale+rng.randf_range(-120,215),0,length)
 				var lateral:=float(side)*rng.randf_range(24.0,153.0)
 				var height:=rng.randf_range(10.0,80.0)*(1.12 if origin<410 or origin>1800 else 0.78)
 				var shader:=ShaderMaterial.new()
@@ -198,13 +221,14 @@ func _city()->void:
 				var w:=rng.randf_range(6.0,20.0)
 				Form.box(self,point(s,lateral,height/2.0-4.1),Vector3(w,height,w*rng.randf_range(0.78,1.62)),shader)
 	for s in [20.0,122.0,202.0,322.0,1928.0,2052.0,2196.0]:
-		var n:=frame(s)
+		var n:=frame(s*course_scale)
 		for side in [-1.0,1.0]:
 			Form.box(n,Vector3(side*21.6,0.10,0),Vector3(26.0,7.0,39.0),night)
 			Form.box(n,Vector3(side*8.95,2.83,0),Vector3(0.06,0.095,35.0),cyan if side<0 else amber)
 
 func _bridge()->void:
-	for s in [630.0,910.0,1100.0]:
+	for base in [630.0,910.0,1100.0]:
+		var s:float=base*course_scale
 		var n:=frame(s)
 		Form.box(n,Vector3(0,16.0,0),Vector3(23.0,0.80,0.70),steel)
 		for side in [-1.0,1.0]:

@@ -1,5 +1,6 @@
 extends Control
 var progress:=0.0
+var rival_progress := -1.0
 const TUNNEL_LEFT:=0.609
 const TUNNEL_RIGHT:=0.746
 func _draw()->void:
@@ -11,6 +12,8 @@ func _draw()->void:
 	draw_line(a,a+Vector2(track_width*progress,0),Color("#6af0dc"),3.0,true)
 	draw_line(a+Vector2(TUNNEL_LEFT*track_width,9),a+Vector2(TUNNEL_RIGHT*track_width,9),Color("#729bd3"),2.0,true)
 	draw_circle(a+Vector2(track_width,0),3.7,Color("#ffbe87"),true,-1.0,true)
+	if rival_progress >= 0:
+		draw_circle(a+Vector2(track_width*rival_progress,-5),3.8,Color("#ffab6e"),true,-1.0,true)
 	draw_circle(a+Vector2(track_width*progress,0),4.5,Color("#ebfff9"),true,-1.0,true)
 func _panel()->StyleBoxFlat:
 	var p:=StyleBoxFlat.new()
