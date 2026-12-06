@@ -52,7 +52,7 @@ ditto -c -k --norsrc "$mac" "$mac_zip"
 ditto -x -k "$mac_zip" "$build/unpacked"
 app="$build/unpacked/Shiokaze-Bayside.app"
 exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$exe"
+lipo "$app/Contents/MacOS/$exe" -verify_arch arm64 x86_64
 codesign --verify --deep --strict "$app"
 (cd "$build/unpacked" && "$app/Contents/MacOS/$exe" --headless --verbose --quit-after 30) > "$build/launch.log" 2>&1 || { cat "$build/launch.log"; exit 1; }
 cat "$build/launch.log"
