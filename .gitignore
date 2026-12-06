@@ -1,3 +1,9 @@
 .godot/
 .DS_Store
 *.tmp
+
+# Godot and Blender generated files
+.godot/
+*.blend[1-9]
+__pycache__/
+.DS_Store

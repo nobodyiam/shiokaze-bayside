@@ -27,6 +27,14 @@ func _run()->void:
 	root.add_child(game)
 	await process_frame
 	require(game.menu.visible and game.buttons.size()==3,"garage: 3 cars")
+	require(game.car.visual.has_node("AonagiBlender") and game.car.wheels.size()==2 and game.car.spin_wheels.size()==4,"Blender car loaded: four animated wheels and two front steering pivots")
+	require(game.car.tail_material!=null,"brake material is bound to the model")
+	var cam_front:Vector3=game.camera.position
+	key(KEY_V,true)
+	key(KEY_V,false)
+	require(game.garage_rear and cam_front.distance_to(game.camera.position)>7.0,"V: front and rear garage views")
+	key(KEY_V,true)
+	key(KEY_V,false)
 	require(absf(game.FINISH-game.START-2260.0)<0.001 and game.track.points.size()==580,"route: 2260 m time trial on a non-looping road")
 	require(game.music.stream!=null and game.music.stream.get_length()>20.0 and game.music.stream.loop,"audio: soundtrack loaded, looping")
 	key(KEY_M,true)

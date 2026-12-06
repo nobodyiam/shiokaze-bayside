@@ -2,7 +2,7 @@ extends Node3D
 const Track = preload("res://track.gd")
 # 车辆数据与网格各自独立，速度单位为米/秒。
 const GARAGE = [
-	{"name":"鹭影 GT","color":Color("#e2e8e7"),"top":75.0,"accel":16.8,"turn":1.30,"grip":4.3,"size":Vector3(1.86,1.0,4.35),"hint":"均衡好开"},
+	{"name":"鹭影 GT","color":Color("#457cc9"),"top":75.0,"accel":16.8,"turn":1.30,"grip":4.3,"size":Vector3(1.86,1.0,4.35),"hint":"均衡好开"},
 	{"name":"赤刃 R","color":Color("#bb2835"),"top":85.0,"accel":18.8,"turn":1.04,"grip":2.7,"size":Vector3(2.0,0.82,4.65),"hint":"直线最快，弯前多减速"},
 	{"name":"岩雀 RS","color":Color("#d19943"),"top":69.0,"accel":16.2,"turn":1.54,"grip":6.2,"size":Vector3(1.79,1.23,3.8),"hint":"转向灵活，适合试跑"}
 ]
@@ -15,9 +15,11 @@ var steer_display := 0.0
 
 const Coupe = preload("res://coupe.gd")
 const Concept = preload("res://concept.gd")
+const Aonagi = preload("res://aonagi.gd")
 var spin_wheels: Array[Node3D] = []
 var brake_light: OmniLight3D
 var tilt := 0.0
+var tail_material: StandardMaterial3D
 
 func pick(index: int) -> void:
 	spec = GARAGE[index]
@@ -26,9 +28,10 @@ func pick(index: int) -> void:
 		visual.queue_free()
 	visual = Node3D.new()
 	add_child(visual)
-	var built := Concept.build(visual,spec["color"],index==1) if index<2 else {}
+	var built := Aonagi.build(visual) if index==0 else (Concept.build(visual,spec["color"],true) if index==1 else {})
 	if built.is_empty():
 		built=Coupe.build(visual,spec["color"],index)
+	tail_material=built.get("tail_material") as StandardMaterial3D
 	wheels.assign(built["steering"])
 	spin_wheels.assign(built["spins"])
 	var contact:=ShaderMaterial.new()
@@ -64,3 +67,5 @@ func highway_pose(p:Vector3, heading:float, speed:float, lean:float, steer:float
 	for wheel in spin_wheels:
 		wheel.rotate_x(-speed*dt/0.345)
 	brake_light.light_energy=0.89 if brake else 0.41
+	if tail_material!=null:
+		tail_material.emission_energy_multiplier=3.2 if brake else 1.45

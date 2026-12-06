@@ -16,6 +16,7 @@ var meta: Label
 var dial: Control
 var sound: AudioStreamPlayer
 var hood := false
+var garage_rear := false
 var garage_light: SpotLight3D
 var car_light: SpotLight3D
 var fill_light: OmniLight3D
@@ -165,7 +166,7 @@ func _make_ui() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation",11)
 	menu.add_child(stack)
-	stack.add_child(_label("S H I O K A Z E    /    0 3",14,Color("#74f0e2")))
+	stack.add_child(_label("S H I O K A Z E    /    0 4",14,Color("#74f0e2")))
 	stack.add_child(_label("BAYSIDE RUN",46,Color("#f2f7ff")))
 	stack.add_child(_label("潮风湾岸   /   夜间高速试跑",19,Color("#c1d5e4")))
 	var spacer := Control.new()
@@ -191,6 +192,7 @@ func _make_ui() -> void:
 	go.add_theme_font_size_override("font_size",22)
 	go.pressed.connect(_start)
 	stack.add_child(go)
+	stack.add_child(_label("V  /  切换车头和车尾",14,Color("#9cb6ca")))
 	dash = _label("",20,Color("#eaf5e5"))
 	root.add_child(dash)
 	dash.position = Vector2(33,22)
@@ -330,6 +332,9 @@ func _input(event:InputEvent)->void:
 		music_on=not music_on
 		music.volume_db=(-4.0 if driving else -12.0) if music_on else -80.0
 		_update_hud()
+	elif not driving and (physical==KEY_V or code==KEY_V):
+		garage_rear=not garage_rear
+		_update_camera(1.0,true)
 	elif driving and code==KEY_ESCAPE:
 		driving=false
 		finished=false
@@ -429,7 +434,7 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		desired = car.position + base.z*(5.0+velocity_ratio*1.25) + Vector3.UP*(2.08+velocity_ratio*.31)
 		focus = car.position + Vector3.UP*0.78 - base.z*2.75
 	else:
-		desired = car.position - base.z*4.40 + base.x*4.64 + Vector3.UP*1.63
+		desired = car.position + base.z*4.15 + base.x*4.95 + Vector3.UP*2.02 if garage_rear else car.position - base.z*4.85 + base.x*4.15 + Vector3.UP*1.98
 		focus = car.position + Vector3.UP*0.70
 	camera.position = desired if snap or hood else camera.position.lerp(desired,1.0-exp(-8.1*dt))
 	var fov := (65.0+velocity_ratio*12.0) if driving else 49.0

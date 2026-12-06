@@ -1,3 +1,5 @@
 # Vehicle asset credits
 
 **Car Concept**, model and textures by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). [Source and original credits](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept). Original Khronos and 3D Commerce marks where present: © 2015 and © 2017 The Khronos Group respectively; [Khronos marks notice](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/LICENSES/LicenseRef-LegalMark-Khronos.txt). No endorsement is implied. Adaptations in the game include wheel motion, repainting, running lights and hiding the original plate. The supplied GLB is the source asset. Traffic vehicles use this project’s procedural meshes.
+
+**Aonagi / 鹭影 GT**: original Blender mesh and materials for Shiokaze Bayside Run. Proportions and styling reference late-1990s Japanese GT coupes, including the [BNR34 in Wangan Midnight Maximum Tune](https://bandainamco-am.co.jp/am/vg/wanganmaxi/about_car4.php). No game car mesh, textures, or logos were copied.
