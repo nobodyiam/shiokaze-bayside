@@ -21,6 +21,10 @@ if [[ $tag == v0.5.0 && ! -f "$game/export_presets.cfg" ]]; then
   # The first release tag predates the export configuration.
   cp "$repo/export_presets.cfg" "$game/"
   cp "$repo/music/redline-tide.ogg.import" "$game/music/"
+  cat > "$game/override.cfg" <<'CONFIG'
+[rendering]
+textures/vram_compression/import_etc2_astc=true
+CONFIG
 fi
 
 godot --headless --path "$game" --import
@@ -48,6 +52,6 @@ app="$build/unpacked/Shiokaze-Bayside.app"
 exe=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
 lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/$exe"
 codesign --verify --deep --strict "$app"
-(cd "$build/unpacked" && "$app/Contents/MacOS/$exe" --headless --verbose --quit-after 30) > "$build/launch.log" 2>&1
+(cd "$build/unpacked" && "$app/Contents/MacOS/$exe" --headless --verbose --quit-after 30) > "$build/launch.log" 2>&1 || { cat "$build/launch.log"; exit 1; }
 cat "$build/launch.log"
 if grep -E '^[[:space:]]*(SCRIPT ERROR|ERROR):' "$build/launch.log"; then exit 1; fi
