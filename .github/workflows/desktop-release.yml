@@ -1,0 +1,98 @@
+name: Desktop release
+run-name: Desktop packages for ${{ github.event.release.tag_name || inputs.tag }}
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    name: Export both packages and test the macOS app
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Godot 4.7.2 and its matching export templates
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable
+          curl --fail --location --retry 3 "${base}_macos.universal.zip" -o editor.zip
+          curl --fail --location --retry 3 "${base}_export_templates.tpz" -o templates.tpz
+          shasum -a 256 -c <<'SUMS'
+          c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e  editor.zip
+          f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz
+          SUMS
+          ditto -x -k editor.zip .
+          mkdir -p bin
+          ln -s "$PWD/Godot.app/Contents/MacOS/Godot" bin/godot
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+          target="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          mkdir -p "$target"
+          unzip -q templates.tpz -d template-files
+          mv template-files/templates/* "$target/"
+      - name: Package the tagged game
+        run: .github/scripts/package-desktop.sh "$RELEASE_TAG" "$RUNNER_TEMP/packages"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desktop-packages
+          path: ${{ runner.temp }}/packages/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  windows:
+    name: Test the Windows executable
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: desktop-packages
+      - shell: pwsh
+        run: |
+          Expand-Archive Shiokaze-Bayside-Windows-x64.zip -DestinationPath game
+          Set-Location game
+          $log = Join-Path $env:RUNNER_TEMP 'shiokaze-windows.log'
+          $game = Start-Process -FilePath .\Shiokaze-Bayside.exe -Wait -PassThru -ArgumentList "--headless --verbose --quit-after 30 --log-file `"$log`""
+          if ($game.ExitCode -ne 0) { throw "Game exited with $($game.ExitCode)" }
+          $output = Get-Content -LiteralPath $log -Raw -ErrorAction Stop
+          Write-Host $output
+          if ($output -match '(?m)^\s*(SCRIPT ERROR|ERROR):') { throw 'Game reported a startup error' }
+
+  publish:
+    name: Attach verified packages to the release
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: desktop-packages
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" Shiokaze-Bayside-macOS-universal.zip Shiokaze-Bayside-Windows-x64.zip --repo "$GITHUB_REPOSITORY" --clobber

@@ -12,11 +12,17 @@
 
 三辆车各有独立的 Blender 模型，沿用原车位的街机驾驶参数。车库按 **V** 看车头和车尾，驾驶时按 **C** 切换镜头。
 
-## 在 Mac 上玩
+## 下载桌面版
+
+在 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases) 选择对应系统的 ZIP，完整解压后运行游戏。macOS 包适用于 Apple 芯片和 Intel Mac，打开 `Shiokaze-Bayside.app` 即可。Windows x64 打开 `Shiokaze-Bayside.exe`，同目录的 PCK 和 DLL 是游戏运行文件。macOS 版本使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。
+
+发布 GitHub Release 会触发 **Desktop release** 工作流。它使用标签中的游戏源码导出两份游戏包，在 macOS 和 Windows 上分别验证启动，再把 ZIP 附到该 Release。已有 Release 可以在 Actions 中手动选择相同标签重新构建。
+
+## 在 Godot 编辑器里运行
 
 1. 解压，打开 [Godot 4 macOS 标准版](https://godotengine.org/download/osx/)（不需要 .NET；测试版本 Godot 4.7.2）。
 2. 在项目管理器选择 **Import / 导入**，打开解压目录里的 `Shiokaze-Bayside/project.godot`。
-3. 在编辑器右上角点 **▶ 运行项目**（F5），选车后按 Enter。这个包是可编辑工程，不是已签名的独立 Mac 应用。
+3. 在编辑器右上角点 **▶ 运行项目**（F5），选车后按 Enter。
 
 | 动作 | 按键 |
 | --- | --- |
