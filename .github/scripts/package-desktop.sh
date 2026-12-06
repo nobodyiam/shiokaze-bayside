@@ -21,7 +21,9 @@ if [[ $tag == v0.5.0 && ! -f "$game/export_presets.cfg" ]]; then
   # The first release tag predates the export configuration.
   cp "$repo/export_presets.cfg" "$game/"
   cp "$repo/music/redline-tide.ogg.import" "$game/music/"
-  cat > "$game/override.cfg" <<'CONFIG'
+  # The editor reads texture import settings from project.godot before exporting.
+  cat >> "$game/project.godot" <<'CONFIG'
+
 [rendering]
 textures/vram_compression/import_etc2_astc=true
 CONFIG
