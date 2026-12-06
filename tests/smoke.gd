@@ -27,8 +27,21 @@ func _run()->void:
 	root.add_child(game)
 	await process_frame
 	require(game.menu.visible and game.buttons.size()==3,"garage: 3 cars")
-	require(game.car.visual.has_node("AonagiBlender") and game.car.wheels.size()==2 and game.car.spin_wheels.size()==4,"Blender car loaded: four animated wheels and two front steering pivots")
-	require(game.car.tail_material!=null,"brake material is bound to the model")
+	for i in 3:
+		key(KEY_1 + i, true)
+		key(KEY_1 + i, false)
+		var source: PackedScene = game.car.spec["model"]
+		require(game.picked == i and game.car.visual.get_child(0).scene_file_path == source.resource_path,
+			"garage: instantiate " + game.car.spec["name"])
+		require(game.car.wheels.size() == 2 and game.car.spin_wheels.size() == 4,
+			"four rolling wheels and two steering pivots")
+		require(game.car.tail_material != null, "bind the brake lens")
+		game.car.highway_pose(game.car.position, game.car.yaw, 15.0, 0, 0.5, true, DT)
+		require(absf(game.car.wheels[0].rotation.y) > 0.01 and absf(game.car.spin_wheels[0].rotation.x) > 0.01,
+			"steer and roll on independent axes")
+		require(game.car.tail_material != null and game.car.tail_material.emission_energy_multiplier > 3.0,
+			"braking illuminates the stop lens")
+	game._select(0)
 	var cam_front:Vector3=game.camera.position
 	key(KEY_V,true)
 	key(KEY_V,false)
@@ -44,7 +57,7 @@ func _run()->void:
 	key(KEY_M,false)
 	key(KEY_2,true)
 	key(KEY_2,false)
-	require(game.picked==1 and game.car.spin_wheels.size()==4,"garage: select the R trim and bind wheel meshes")
+	require(game.picked==1 and game.car.spin_wheels.size()==4,"garage: select Blackbird and bind wheel meshes")
 	key(KEY_ENTER,true)
 	key(KEY_ENTER,false)
 	require(game.driving and not game.menu.visible,"start: Enter enters the course")

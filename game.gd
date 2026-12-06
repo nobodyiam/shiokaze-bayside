@@ -102,8 +102,8 @@ func _ready() -> void:
 	if music.stream!=null and DisplayServer.get_name()!="headless":
 		music.play()
 	garage_light=SpotLight3D.new()
-	garage_light.light_energy=2.7
-	garage_light.light_color=Color("#bfe9ff")
+	garage_light.light_energy=1.85
+	garage_light.light_color=Color("#fff0db")
 	garage_light.spot_range=21.0
 	garage_light.spot_angle=40.0
 	add_child(garage_light)
@@ -166,7 +166,7 @@ func _make_ui() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation",11)
 	menu.add_child(stack)
-	stack.add_child(_label("S H I O K A Z E    /    0 4",14,Color("#74f0e2")))
+	stack.add_child(_label("S H I O K A Z E    /    0 5",14,Color("#74f0e2")))
 	stack.add_child(_label("BAYSIDE RUN",46,Color("#f2f7ff")))
 	stack.add_child(_label("潮风湾岸   /   夜间高速试跑",19,Color("#c1d5e4")))
 	var spacer := Control.new()
@@ -285,7 +285,10 @@ func _select(i: int) -> void:
 	car.pick(i)
 	for j in buttons.size():
 		buttons[j].set_pressed_no_signal(j==i)
-	status.text="%s   /   %d KM/H" % [Car.GARAGE[i]["hint"],roundi(Car.GARAGE[i]["top"]*3.6)]
+	status.text = "%s\n%s   /   %d KM/H" % [
+		car.spec["designation"], car.spec["hint"], roundi(car.spec["top"] * 3.6)
+	]
+	car_light.position.z = -0.5 * car.spec["size"].z
 	route_s=51.0
 	lateral=0.0
 	speed_value=0.0
@@ -434,12 +437,12 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		desired = car.position + base.z*(5.0+velocity_ratio*1.25) + Vector3.UP*(2.08+velocity_ratio*.31)
 		focus = car.position + Vector3.UP*0.78 - base.z*2.75
 	else:
-		desired = car.position + base.z*4.15 + base.x*4.95 + Vector3.UP*2.02 if garage_rear else car.position - base.z*4.85 + base.x*4.15 + Vector3.UP*1.98
+		desired = car.position + base.z*3.99 + base.x*4.55 + Vector3.UP*1.88 if garage_rear else car.position - base.z*4.53 + base.x*3.87 + Vector3.UP*1.84
 		focus = car.position + Vector3.UP*0.70
 	camera.position = desired if snap or hood else camera.position.lerp(desired,1.0-exp(-8.1*dt))
-	var fov := (65.0+velocity_ratio*12.0) if driving else 49.0
+	var fov := (65.0+velocity_ratio*12.0) if driving else 46.0
 	camera.fov = fov if snap else lerpf(camera.fov,fov,1.0-exp(-7.0*dt))
-	camera.h_offset = 0.0 if driving else -1.68
+	camera.h_offset = 0.0 if driving else -1.32
 	camera.look_at(focus)
 	if driving and not hood:
 		camera.rotate_object_local(Vector3(0,0,1),car.steer_display*velocity_ratio*0.036)
@@ -447,7 +450,7 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		garage_light.visible=not driving
 		garage_light.position=car.position+base.x*2.6-base.z*3.5+Vector3.UP*4.8
 		garage_light.look_at(car.position+Vector3.UP*0.28)
-		fill_light.light_energy=0.54 if driving else 1.60
+		fill_light.light_energy=0.54 if driving else 1.05
 
 func _update_hud() -> void:
 	menu.visible=not driving

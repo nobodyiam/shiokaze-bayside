@@ -1,10 +1,21 @@
 extends Node3D
-const Track = preload("res://track.gd")
-# 车辆数据与网格各自独立，速度单位为米/秒。
+# Wheel radius and body dimensions are in metres. Top speeds are in m/s.
 const GARAGE = [
-	{"name":"鹭影 GT","color":Color("#457cc9"),"top":75.0,"accel":16.8,"turn":1.30,"grip":4.3,"size":Vector3(1.86,1.0,4.35),"hint":"均衡好开"},
-	{"name":"赤刃 R","color":Color("#bb2835"),"top":85.0,"accel":18.8,"turn":1.04,"grip":2.7,"size":Vector3(2.0,0.82,4.65),"hint":"直线最快，弯前多减速"},
-	{"name":"岩雀 RS","color":Color("#d19943"),"top":69.0,"accel":16.2,"turn":1.54,"grip":6.2,"size":Vector3(1.79,1.23,3.8),"hint":"转向灵活，适合试跑"}
+	{
+		"name": "恶魔 Z", "model": preload("res://assets/garage/devil-z.glb"),
+		"top": 75.0, "accel": 16.8, "turn": 1.30, "grip": 4.3,
+		"radius": 0.305, "size": Vector3(1.72, 1.26, 4.12), "designation": "Fairlady Z  /  S30", "hint": "均衡好开"
+	},
+	{
+		"name": "黑鸟", "model": preload("res://assets/garage/blackbird.glb"),
+		"top": 85.0, "accel": 18.8, "turn": 1.04, "grip": 2.7,
+		"radius": 0.320, "size": Vector3(1.80, 1.30, 4.23), "designation": "911 Turbo 3.6  /  964", "hint": "直线最快，弯前多减速"
+	},
+	{
+		"name": "零奈的白色 R32", "model": preload("res://assets/garage/reina-r32.glb"),
+		"top": 69.0, "accel": 16.2, "turn": 1.54, "grip": 6.2,
+		"radius": 0.316, "size": Vector3(1.76, 1.33, 4.55), "designation": "Skyline GT-R  /  BNR32", "hint": "转向灵活，适合试跑"
+	}
 ]
 var spec: Dictionary
 var visual: Node3D
@@ -14,8 +25,6 @@ var yaw := 0.0
 var steer_display := 0.0
 
 const Coupe = preload("res://coupe.gd")
-const Concept = preload("res://concept.gd")
-const Aonagi = preload("res://aonagi.gd")
 var spin_wheels: Array[Node3D] = []
 var brake_light: OmniLight3D
 var tilt := 0.0
@@ -28,16 +37,36 @@ func pick(index: int) -> void:
 		visual.queue_free()
 	visual = Node3D.new()
 	add_child(visual)
-	var built := Aonagi.build(visual) if index==0 else (Concept.build(visual,spec["color"],true) if index==1 else {})
-	if built.is_empty():
-		built=Coupe.build(visual,spec["color"],index)
-	tail_material=built.get("tail_material") as StandardMaterial3D
-	wheels.assign(built["steering"])
-	spin_wheels.assign(built["spins"])
+	var scene: PackedScene = spec["model"]
+	var model := scene.instantiate() as Node3D
+	visual.add_child(model)
+	wheels.clear()
+	spin_wheels.clear()
+	for pivot_name in ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]:
+		var pivot := model.find_child(pivot_name, true, false) as Node3D
+		# The GLBs store wheel geometry relative to its axle pivot. The parent
+		# steers about vertical, leaving the child free to roll about its axle.
+		if pivot_name.begins_with("WheelFront"):
+			var swivel := Node3D.new()
+			pivot.get_parent().add_child(swivel)
+			swivel.transform = pivot.transform
+			pivot.reparent(swivel, false)
+			pivot.transform = Transform3D.IDENTITY
+			wheels.append(swivel)
+		spin_wheels.append(pivot)
+	var body := model.find_child("Coachwork", true, false) as MeshInstance3D
+	tail_material = null
+	for i in body.mesh.get_surface_count():
+		var material := body.get_active_material(i) as StandardMaterial3D
+		if material != null and material.resource_name == "BrakeLens":
+			tail_material = material.duplicate() as StandardMaterial3D
+			tail_material.emission_energy_multiplier = 1.45
+			body.set_surface_override_material(i, tail_material)
+	var size: Vector3 = spec["size"]
 	var contact:=ShaderMaterial.new()
 	contact.shader=preload("res://shaders/contact.gdshader")
 	var soft:=PlaneMesh.new()
-	soft.size=Vector2(2.42,4.52)
+	soft.size = Vector2(size.x + 0.40, size.z + 0.15)
 	var shadow:=Coupe.put(visual,soft,Vector3(0,0.015,0),contact)
 	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	brake_light=OmniLight3D.new()
@@ -45,7 +74,7 @@ func pick(index: int) -> void:
 	brake_light.light_energy=0.48
 	brake_light.omni_range=3.0
 	visual.add_child(brake_light)
-	brake_light.position=Vector3(0,0.62,2.14)
+	brake_light.position=Vector3(0, 0.60, size.z * 0.5)
 
 func reset_at(p: Vector3, direction: Vector3) -> void:
 	position = p
@@ -65,7 +94,7 @@ func highway_pose(p:Vector3, heading:float, speed:float, lean:float, steer:float
 	for wheel in wheels:
 		wheel.rotation.y=-steer*0.20
 	for wheel in spin_wheels:
-		wheel.rotate_x(-speed*dt/0.345)
+		wheel.rotate_x(-speed * dt / float(spec["radius"]))
 	brake_light.light_energy=0.89 if brake else 0.41
 	if tail_material!=null:
 		tail_material.emission_energy_multiplier=3.2 if brake else 1.45

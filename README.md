@@ -1,10 +1,16 @@
-# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.4
+# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.5
 
 一段虚构的港湾夜间高速，不是原作移植。目标：可以全程踩着油门，靠变道超车，在撞上之前用手感把那几厘米留出来。
 
-## v0.4 车辆更新
+## 车库
 
-鹭影 GT 改用 Blender 重建的原创 Aonagi 车身：以九十年代末双门 GT 的比例为参考，独立网格轮毂、刹车、灯组、轮拱和尾翼。车库按 **V** 看前后，驾驶时按 **C** 切视角。引擎参数、转向、碰撞、车流、赛道和配乐未改；赤刃 R 和岩雀 RS 保留原外观。
+| 车位 | 车型 | 外观 |
+| --- | --- | --- |
+| 1 · 恶魔 Z | 日产 Fairlady Z（S30） | 午夜蓝长车头、内凹圆灯、翼子板后视镜和八辐深唇轮圈 |
+| 2 · 黑鸟 | 保时捷 911 Turbo 3.6（964） | 黑色宽体、金色轮心、贯穿式红色尾灯和固定式 Turbo 尾翼 |
+| 3 · 零奈的白色 R32 | 日产 Skyline GT-R（BNR32） | 白色双门车身、矩形前灯、四圆尾灯和双支座尾翼 |
+
+三辆车各有独立的 Blender 模型，沿用原车位的街机驾驶参数。车库按 **V** 看车头和车尾，驾驶时按 **C** 切换镜头。
 
 ## 在 Mac 上玩
 
@@ -25,7 +31,7 @@
 
 ## 第一趟怎么玩
 
-- 推荐先选 **鹭影 GT**，W 按住不放。看到前车就提前移一条车道，不必为了过弯松油。第二趟再试最高 306 km/h 的赤刃 R。
+- 推荐先选 **恶魔 Z**，W 按住不放。看到前车就提前移一条车道，不必为了过弯松油。第二趟再试最高 306 km/h 的黑鸟。
 - 路线从临海高架进入跨海桥和港湾隧道，全程约 2.26 km。车辆会真实前进并跟车，不是贴图；碰车辆或护栏会减速。完整超车后才算成绩，没接触而且足够靠近时会加 1 次「贴身」。
 - 同一辆车按 R 会重置到同一套车流。成绩页显示用时、这次运行里的同车最佳、干净超车、贴身和碰撞。没有联网和跨会话排行。
 - 第一次父子对比：同一台车各跑两趟。先比谁能零碰撞，再比零碰撞时谁更快。让试车手只选一个最想改的点：转向反应、车流密度，还是隧道里的速度感。
@@ -41,8 +47,14 @@
 - 车辆资产的归属请见 [车辆模型授权](assets/ATTRIBUTION.md)。
 - 这是沿路线的街机驾驶模型，不是模拟真实高速公路的物理或规则。
 
-无界面测试：`godot --headless --path . --script res://tests/smoke.gd`。测试包含键盘、音乐、正面碰撞、贴身判定和一个转向脚本的全油门完整通关。
+首次运行无界面测试前，先运行 `godot --headless --path . --import` 导入模型，再运行 `godot --headless --path . --script res://tests/smoke.gd`。测试覆盖三车切换、滚动与转向、刹车灯、碰撞和完整通关。
 
-### 用 Blender 修改鹭影 GT
+### 用 Blender 修改车辆
 
-随附的 `Aonagi-GT.blend` 将车身组件、轮组和灯光保留为可编辑物件。游戏读取 `assets/aonagi-gt.glb`。提供 `tools/build_car.py`（生成车和棚拍场景）及 `tools/pack_runtime.py`（按材质与轮组合并，去掉棚拍灯光和地面）。改完可在 Blender 4.3+ 运行：`blender -b Aonagi-GT.blend -P tools/pack_runtime.py -- assets/aonagi-gt.glb`。保留 WheelFrontL/R 与 WheelRearL/R 节点名；车辆在 Blender 中朝 +Y，进入 Godot 后朝 -Z。
+在 `tools/garage/` 中打开对应的 `.blend` 文件即可编辑车身组件。编辑后用 Blender 后台导出，Godot 会自动重新导入更新的 GLB。以下示例使用恶魔 Z，另两款文件名为 `blackbird` 和 `reina-r32`。
+
+```sh
+blender -b tools/garage/devil-z.blend -P tools/garage/export.py -- assets/garage/devil-z.glb
+```
+
+车头在 Blender 中朝 +Y。四个车轮空物体控制轮轴，车身刹车灯使用 `BrakeLens` 材质。要从参数化源文件重新生成整套车库，可在仓库根目录运行 `blender -b -P tools/garage/build.py`。此命令会重新写入三份 Blender 文件和 GLB。
