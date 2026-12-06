@@ -7,6 +7,7 @@ const POWER := [0.84,1.0,1.12]
 const STRAIGHT_ADJUST := [-4.0,0.0,0.50]
 const CORNER_ADJUST := [-6.0,0.0,1.15]
 const PASS_DELAY := [2.6,1.95,1.55]
+const ATTACK_DELAY := [1.20,0.70,0.32]
 var tag := Label3D.new()
 var car_index := -1
 var level := 0
@@ -56,24 +57,36 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	show()
 	highway_pose(track.point(s,x,0.025), track.heading_at(s), pace, 0, 0, false, 0)
 
-func step(dt: float, track, traffic, player_s: float, player_x: float) -> void:
+func step(dt: float, track, traffic, player_s: float, player_x: float, player_speed: float) -> void:
 	previous_s = s
 	var old_x := x
 	var cruise := straight_speed
+	var traffic_delay: float = PASS_DELAY[level]
 	if s < track.tunnel_start:
 		cruise -= clampf((s-player_s-60.0)*0.09, 0.0, 13.0)
 	if s >= track.corner_start and s <= track.corner_end:
 		cruise = corner_speed
-	var nearest: Dictionary = {}
+	if track.course_id == "harbor":
+		var bend := maxf(absf(track.curvature_at(s)),absf(track.curvature_at(s+42.0)))
+		var grip_budget: float = 10.8+spec.grip+level*2.0
+		cruise = minf(cruise,sqrt(grip_budget/maxf(0.0001,bend)))
+		traffic_delay *= 0.72
+	var lead_speed := cruise
 	var clearance := INF
 	for row in traffic.active:
 		var ahead: float = row.s - s
 		if ahead > 0 and absf(row.x-x)<2.05 and ahead-row.l < clearance:
-			nearest = row
+			lead_speed = row.speed
 			clearance = ahead-row.l
+	var player_gap := player_s-s-body_gap
+	var attack := player_s>=s and absf(player_x-x)<1.95 and player_gap<minf(clearance,42.0) and cruise>player_speed+0.8
+	if attack:
+		clearance = maxf(0.0,player_gap)
+		lead_speed = player_speed
 	if clearance < 51.0:
 		blocked_for += dt
-		if blocked_for > PASS_DELAY[level] and absf(x - target_lane*track.LANE_WIDTH)<0.45:
+		var delay: float = ATTACK_DELAY[level] if attack else traffic_delay
+		if blocked_for > delay and absf(x - target_lane*track.LANE_WIDTH)<0.45:
 			# Wait for a gap on the neighbouring lane before moving out.
 			for lane in [0, 1, -1]:
 				if absi(lane-target_lane)!=1:
@@ -81,13 +94,15 @@ func step(dt: float, track, traffic, player_s: float, player_x: float) -> void:
 				var lane_x: float = lane*track.LANE_WIDTH
 				var clear := absf(player_x-lane_x)>1.85 or absf(player_s-s)>9.0
 				for row in traffic.active:
-					if absf(row.x-lane_x)<1.9 and row.s-s > -12.0 and row.s-s < 45.0:
+					var gap: float = row.s-s
+					var closing: float = row.speed-pace
+					if absf(row.x-lane_x)<1.9 and gap > -12.0-maxf(0.0,closing) and gap < 32.0+maxf(0.0,-closing):
 						clear = false
 				if clear:
 					target_lane = lane
 					blocked_for = 0.0
 					break
-		cruise = minf(cruise, nearest.speed + maxf(0,clearance-6)*0.55)
+		cruise = minf(cruise, lead_speed + maxf(0,clearance-6)*0.55)
 	else:
 		blocked_for = 0.0
 	x = move_toward(x, target_lane*track.LANE_WIDTH, dt*4.5)

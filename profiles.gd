@@ -166,8 +166,8 @@ func cycle(car: int, key: String) -> void:
 	current().garage[car] = values
 	save()
 
-func record_key(chase: bool, car: int) -> String:
-	return "%s/%d/%d" % ["duel" if chase else "free", car, setup(car).tune]
+func record_key(course: String, car: int) -> String:
+	return "%s/%d/%d" % [course, car, setup(car).tune]
 
 func best(owner: int, key: String) -> Dictionary:
 	if owner < 0 or owner >= accounts.size():

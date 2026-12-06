@@ -1,6 +1,7 @@
 extends Node3D
 const Car = preload("res://car.gd")
 var ghost: Car
+var nameplate := Label3D.new()
 var ghost_index := -1
 var models: Dictionary[int,Car] = {}
 var tint := StandardMaterial3D.new()
@@ -14,12 +15,22 @@ func _ready() -> void:
 	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tint.albedo_color = Color(0.24, 0.94, 0.88, 0.28)
+	nameplate.font_size = 27
+	nameplate.outline_size = 7
+	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	nameplate.fixed_size = true
+	nameplate.pixel_size = 0.0015
+	nameplate.modulate = Color("#8df8ee")
+	nameplate.position.y = 2.05
+	add_child(nameplate)
 
-func start(car_index: int, start_s: float, record: Dictionary) -> void:
+func start(car_index: int, start_s: float, record: Dictionary, owner_name: String) -> void:
 	cursor = 0
 	interval = 0.1
 	trail = PackedVector3Array([Vector3(0, start_s, 0)])
 	opponent = record.get("trace", PackedVector3Array())
+	ghost_s = start_s
+	nameplate.text = "影子 · %s" % owner_name
 	visible = not opponent.is_empty()
 	if not visible:
 		return
@@ -28,16 +39,18 @@ func start(car_index: int, start_s: float, record: Dictionary) -> void:
 	ghost_index = car_index
 	if models.has(car_index):
 		ghost = models[car_index]
-		return
-	ghost = Car.new()
-	models[car_index] = ghost
-	add_child(ghost)
+	else:
+		ghost = Car.new()
+		models[car_index] = ghost
+		add_child(ghost)
+		ghost.pick(car_index)
+		for mesh in ghost.visual.find_children("*", "MeshInstance3D", true, false):
+			mesh.material_override = tint
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.brake_light.hide()
 	ghost.hide()
-	ghost.pick(car_index)
-	for mesh in ghost.visual.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = tint
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ghost.brake_light.hide()
+	if nameplate.get_parent() != ghost:
+		nameplate.reparent(ghost,false)
 
 func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> void:
 	# Thin extremely long runs while retaining their entire route on disk.

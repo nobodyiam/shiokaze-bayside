@@ -10,6 +10,7 @@ const WIDTH=6.55
 const LANE_WIDTH=3.68
 const TUNNEL_START=1400.0
 const TUNNEL_END=1712.0
+var course_id := "free"
 var course_scale := 1.0
 var length:float=LENGTH
 var tunnel_start := TUNNEL_START
@@ -31,12 +32,7 @@ var lime:=Form.material(Color("#75e8cc"),0.0,0.44,0.65)
 var red:=Form.material(Color("#ee5358"),0.0,0.42,0.86)
 
 func _ready() -> void:
-	length = LENGTH * course_scale
-	tunnel_start = TUNNEL_START * course_scale
-	tunnel_end = TUNNEL_END * course_scale
-	finish_line = 2284.0 * course_scale
-	corner_start = 1940.0 * course_scale
-	corner_end = 2240.0 * course_scale
+	_configure()
 	rng.seed=50224
 	var p:=Vector3.ZERO
 	for i in range(roundi(length/STEP)+1):
@@ -48,10 +44,21 @@ func _ready() -> void:
 		p+=Vector3(-sin(next),0,-cos(next))*STEP
 	_world()
 
+func _configure() -> void:
+	length = LENGTH * course_scale
+	tunnel_start = TUNNEL_START * course_scale
+	tunnel_end = TUNNEL_END * course_scale
+	finish_line = 2284.0 * course_scale
+	corner_start = 1940.0 * course_scale
+	corner_end = 2240.0 * course_scale
+
 func heading_at(s:float)->float:
 	s /= course_scale
 	var last_turn := 1.28 if course_scale > 1.0 else 0.41
 	return -0.91*smoothstep(478.0,902.0,s)+1.08*smoothstep(955.0,1375.0,s)-0.58*smoothstep(1456.0,1726.0,s)+last_turn*smoothstep(1940.0,2240.0,s)
+
+func curvature_at(s: float) -> float:
+	return (heading_at(s+2.0)-heading_at(s-2.0))/4.0
 
 func point(s:float,x:float=0.0,y:float=0.0)->Vector3:
 	var units:=clampf(s/STEP,0.0,points.size()-1)
@@ -104,7 +111,8 @@ func _pool(n:Node3D,p:Vector3,w:float,d:float,c:Color,strength:float)->void:
 func _world()->void:
 	var water:=ShaderMaterial.new()
 	water.shader=Bay
-	Form.box(self,Vector3(184*course_scale,-4.25,-1050*course_scale),Vector3(2300*course_scale,0.4,3300*course_scale),water)
+	var extent := length/LENGTH
+	Form.box(self,Vector3(184*extent,-4.25,-1050*extent),Vector3(2300*extent,0.4,3300*extent),water)
 	var asph:=ShaderMaterial.new()
 	asph.shader=Asphalt
 	asph.set_shader_parameter("tint",Color("#394652"))
@@ -137,6 +145,12 @@ func _world()->void:
 	_lamp(22.0,-1.0)
 	_lamp(74.0,1.0)
 	_lamp(115.0,-1.0)
+	_road_signs()
+	_tunnel()
+	_city()
+	_bridge()
+
+func _road_signs() -> void:
 	_gantry(93.0,"SHIOKAZE  /  BAYSIDE","湾岸線  ・  EAST BAY",false)
 	_gantry(535.0*course_scale,"BAY BRIDGE","海上区間  ↓     ↓     ↓",false)
 	_gantry(tunnel_start-60.0,"HARBOR TUNNEL","海底トンネル   ↓     ↓     ↓",false)
@@ -147,9 +161,24 @@ func _world()->void:
 			var sign_post := frame(metres,6.45,1.48)
 			Form.box(sign_post,Vector3.ZERO,Vector3(1.3,0.86,0.1),night)
 			_sign(sign_post,"❮",Vector3(0,0,0.08),96,0.009,Color("#ffc276"))
-	_tunnel()
-	_city()
-	_bridge()
+
+func section_name(s: float) -> String:
+	if s >= tunnel_end:
+		return "东湾出口"
+	if s >= tunnel_start:
+		return "港湾隧道"
+	return "跨海桥" if s >= 510.0*course_scale else "临海高架"
+
+func race_cue(s: float) -> String:
+	if s > corner_end:
+		return "冲线！"
+	if s > corner_start-150.0:
+		return "末弯向左 · 收油切内线"
+	if s > tunnel_end:
+		return "出口 · 准备靠左"
+	if s > tunnel_start-210.0:
+		return "隧道 · 走左线绕过货车"
+	return "咬住对手尾灯"
 
 func _lamp(s:float,side:float)->void:
 	var n:=frame(s)
@@ -228,11 +257,13 @@ func _city()->void:
 
 func _bridge()->void:
 	for base in [630.0,910.0,1100.0]:
-		var s:float=base*course_scale
-		var n:=frame(s)
-		Form.box(n,Vector3(0,16.0,0),Vector3(23.0,0.80,0.70),steel)
-		for side in [-1.0,1.0]:
-			Form.box(n,Vector3(side*11.2,7.2,0),Vector3(0.70,24.5,1.04),concrete)
-			Form.box(n,Vector3(side*11.2,19.5,0),Vector3(1.00,0.36,1.0),red)
-			for offset in [-68.0,-51.0,-36.0,36.0,51.0,68.0]:
-				_link(point(s,side*11.2,16.0),point(s+offset,side*6.85,-0.20),0.069,0.072,chrome)
+		_bridge_tower(base*course_scale)
+
+func _bridge_tower(s: float) -> void:
+	var n:=frame(s)
+	Form.box(n,Vector3(0,16.0,0),Vector3(23.0,0.80,0.70),steel)
+	for side in [-1.0,1.0]:
+		Form.box(n,Vector3(side*11.2,7.2,0),Vector3(0.70,24.5,1.04),concrete)
+		Form.box(n,Vector3(side*11.2,19.5,0),Vector3(1.00,0.36,1.0),red)
+		for offset in [-68.0,-51.0,-36.0,36.0,51.0,68.0]:
+			_link(point(s,side*11.2,16.0),point(s+offset,side*6.85,-0.20),0.069,0.072,chrome)

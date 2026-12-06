@@ -1,4 +1,5 @@
 extends Node3D
+const Harbor = preload("res://harbor.gd")
 const Track = preload("res://track.gd")
 const Car = preload("res://car.gd")
 const Map = preload("res://map.gd")
@@ -45,6 +46,8 @@ var transmission := Drivetrain.new()
 var replay := Replay.new()
 var free_track: Track
 var duel_track: Track
+var harbor_track: Track
+var harbor_button: Button
 var rival: Rival
 var chase := false
 var won := false
@@ -68,6 +71,8 @@ var speed_value:=0.0
 var route_s:=START
 var lateral:=0.0
 var lateral_v:=0.0
+var heading_offset := 0.0 # Rightward angle relative to the road tangent, in radians.
+var tire_load := 0.0
 var lean:=0.0
 var steer_echo:=0.0
 var wall_touch:=false
@@ -228,9 +233,15 @@ func _make_ui() -> void:
 	level_button = _garage_button(duel_settings,_cycle_level)
 	rival_button.tooltip_text = "O   切换追逐赛对手车型"
 	level_button.tooltip_text = "L   切换对手难度"
-	chase_button = _garage_button(stack,_start_chase,true)
-	chase_button.text = "开始追逐赛    F"
+	var races := HBoxContainer.new()
+	stack.add_child(races)
+	chase_button = _garage_button(races,_start_chase,true)
+	chase_button.text = "港湾追逐赛   F"
 	chase_button.custom_minimum_size.y = 45
+	harbor_button = _garage_button(races,_start_chase.bind(true))
+	harbor_button.text = "港区匝道短赛   H"
+	for button in [chase_button,harbor_button]:
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var go := Button.new()
 	go.text = "自由试跑   ↵"
 	_button(go,false)
@@ -368,7 +379,7 @@ func _select(i: int) -> void:
 	status.text = "%s\n%s   /   %d KM/H" % [
 		car.spec["designation"], car.spec["hint"], roundi(car.spec["top"] * 3.6)
 	]
-	var record := profiles.best(profiles.driver,profiles.record_key(false,i))
+	var record := profiles.best(profiles.driver,profiles.record_key("free",i))
 	if not record.is_empty():
 		status.text += "   最佳 %.2fs" % record.time
 	if not profiles.saved_ok:
@@ -425,28 +436,37 @@ func _change_setup(key: String) -> void:
 	profiles.cycle(picked,key)
 	_select(picked)
 
-func _start_chase() -> void:
+func _start_chase(harbor := false) -> void:
 	if driving:
 		return
 	chase = true
-	if duel_track == null:
-		duel_track = Track.new()
-		duel_track.course_scale = 2.1
-		add_child(duel_track)
+	free_track.hide()
+	if harbor:
+		if harbor_track == null:
+			harbor_track = Harbor.new()
+			add_child(harbor_track)
+		track = harbor_track
+	else:
+		if duel_track == null:
+			duel_track = Track.new()
+			duel_track.course_id = "duel"
+			duel_track.course_scale = 2.1
+			add_child(duel_track)
+		track = duel_track
+	if rival == null:
 		rival = Rival.new()
 		add_child(rival)
-	free_track.hide()
-	track = duel_track
 	track.show()
 	traffic.track = track
 	_start()
 
 func _back_to_garage() -> void:
+	var from_harbor := track == harbor_track
 	driving = false
 	finished = false
 	if chase:
 		rival.hide()
-		duel_track.hide()
+		track.hide()
 		track = free_track
 		track.show()
 		traffic.track = track
@@ -454,7 +474,10 @@ func _back_to_garage() -> void:
 	replay.hide()
 	sound.whoosh = 0
 	_select(picked)
-	chase_button.grab_focus()
+	if from_harbor:
+		harbor_button.grab_focus()
+	else:
+		chase_button.grab_focus()
 
 func _replay_run() -> void:
 	_restart(START)
@@ -472,6 +495,9 @@ func _restart(s:float)->void:
 	speed_value=25.5
 	lateral=0.0
 	lateral_v=0.0
+	heading_offset=0.0
+	tire_load=0.0
+	sound.scrub=0.0
 	steer_echo=0.0
 	lean=0.0
 	elapsed=0.0
@@ -491,11 +517,13 @@ func _restart(s:float)->void:
 	transmission.reset(speed_value,car.spec.top)
 	sound.whoosh = 0
 	sound.throttle = 0
-	run_key = profiles.record_key(chase,picked)
-	var target := profiles.opponent("duel" if chase else "free")
+	run_key = profiles.record_key(track.course_id,picked)
+	var target := profiles.opponent(track.course_id)
 	ghost_owner = target.get("owner",-1)
 	var record := profiles.best(ghost_owner,target.get("key",""))
-	replay.start(target.get("car",picked),s,record)
+	var owner_name: String = profiles.accounts[ghost_owner].name if ghost_owner>=0 else ""
+	replay.start(target.get("car",picked),s,record,owner_name)
+	map.tunnel = Vector2(track.tunnel_start-START, track.tunnel_end-START)/(track.finish_line-START)
 	_place(0.0)
 	_update_camera(1.0,true)
 	_update_hud()
@@ -555,6 +583,8 @@ func _input(event:InputEvent)->void:
 		_cycle_rival()
 	elif not driving and (physical==KEY_L or code==KEY_L):
 		_cycle_level()
+	elif not driving and (physical==KEY_H or code==KEY_H):
+		_start_chase(true)
 	elif not driving and (physical==KEY_F or code==KEY_F):
 		_start_chase()
 	elif driving and code==KEY_ESCAPE:
@@ -600,24 +630,9 @@ func _run_step(dt:float,gas:float,brake:float,steer:float)->void:
 		speed_value=move_toward(speed_value,limit,float(car.spec["accel"])*aero*dt*gas*torque)
 	else:
 		speed_value=move_toward(speed_value,0.0,dt*4.4)
-	var responsiveness:=0.92+float(car.spec["turn"]-1.0)*0.36
-	var lane_rate:=lerpf(2.4,8.35,clampf(speed_value/73.0,0.0,1.0))*responsiveness
-	steer_echo=lerpf(steer_echo,steer,1.0-exp(-dt*11.5))
-	lateral_v=move_toward(lateral_v,steer_echo*lane_rate,dt*(22.0+float(car.spec["grip"])*1.8))
-	var turn_rate := (track.heading_at(old+2.0)-track.heading_at(old-2.0))/4.0
-	var outward := turn_rate*speed_value*speed_value / (1.9+float(car.spec.grip)*0.52)
-	outward *= lerpf(0.50,1.0,gas) if brake <= 0.04 else 0.45
-	if not chase:
-		outward *= 0.32
-	if old >= track.corner_start and old <= track.corner_end:
-		# The positive final heading is a left turn. On the outside, the
-		# tightening radius scrubs speed; the inside carries exit speed.
-		var bend := clampf(turn_rate*310.0,0,1)
-		var outer_pace := 40.0+float(car.spec.grip)*3.0
-		var safe_pace := lerpf(limit,outer_pace,smoothstep(-3.5,4.0,lateral)*bend)
-		if speed_value > safe_pace:
-			speed_value = move_toward(speed_value,safe_pace,dt*16.0)
-	var raw_lateral:=lateral+(lateral_v+outward)*dt
+	var curvature := track.curvature_at(old)
+	_cornering(dt,gas,brake,steer,curvature)
+	var raw_lateral:=lateral+lateral_v*dt
 	if absf(raw_lateral)>5.29:
 		if not wall_touch:
 			hits+=1
@@ -625,15 +640,18 @@ func _run_step(dt:float,gas:float,brake:float,steer:float)->void:
 			_event("擦到护栏",0.9)
 		wall_touch=true
 		lateral_v=0.0
+		if heading_offset*raw_lateral>0.0:
+			heading_offset=0.0
 	else:
 		wall_touch=false
 	lateral=clampf(raw_lateral,-5.29,5.29)
 	traffic.tick(dt,minf(old,rival.s) if chase else old)
 	if chase:
-		rival.step(dt,track,traffic,old,lateral)
+		rival.step(dt,track,traffic,old,lateral,speed_value)
 		if rival.finish_time < 0 and rival.s >= track.finish_line:
 			rival.finish_time = elapsed + dt*(track.finish_line-rival.previous_s)/maxf(0.001,rival.s-rival.previous_s)
-	var proposed_distance := speed_value*dt
+	# Outside lines travel farther for the same advance along the centreline.
+	var proposed_distance := speed_value*cos(heading_offset)*dt/(1.0+curvature*lateral)
 	var proposal:=minf(track.finish_line,old+proposed_distance)
 	var contact:=traffic.check(proposal,old,lateral,speed_value)
 	route_s=contact["s"]
@@ -683,8 +701,34 @@ func _event(t:String,d:float)->void:
 	flash=t
 	flash_left=d
 
+func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: float) -> void:
+	var grip: float = car.spec.grip
+	var assist := 1.0 if chase else 0.32
+	var slip := maxf(0.0,tire_load-0.86)
+	steer_echo = lerpf(steer_echo,steer,1.0-exp(-dt*11.5))
+	var lane_rate := lerpf(2.4,8.35,clampf(speed_value/73.0,0,1))*(0.92+(float(car.spec.turn)-1.0)*0.36)
+	var steer_angle := atan2(steer_echo*lane_rate,maxf(speed_value,12.0))*smoothstep(0.0,8.0,speed_value)
+	var response := (8.0+grip*0.45)/(1.0+slip)
+	# Road-following assistance leaves part of the bend for the driver to steer.
+	var road_yaw := curvature*speed_value*assist*(0.68+slip)*lerpf(0.50,1.0,gas)
+	heading_offset = lerpf(heading_offset,steer_angle+road_yaw/response,1.0-exp(-dt*response))
+	var previous_side_speed := lateral_v
+	lateral_v = move_toward(lateral_v,sin(heading_offset)*speed_value,dt*(22.0+grip*1.8))
+	# Steering into the bend adds tire load. Unwinding opens the exit radius.
+	var steer_accel := (lateral_v-previous_side_speed)/dt
+	var demand := absf(curvature*speed_value*speed_value-0.28*steer_accel)
+	var outside := signf(curvature)*(lateral+lateral_v*0.24)
+	var edge_load := smoothstep(0.5,5.3,outside)*smoothstep(0.0014,0.0024,absf(curvature))
+	var capacity := (13.0+grip)*lerpf(1.32,1.0,gas)*(1.0+0.15*brake)
+	var load_target := assist*demand*(1.0+1.65*edge_load)/capacity
+	var recovery := lerpf(5.0,1.9,gas) if tire_load>1.0 and load_target<tire_load else 4.0
+	tire_load = lerpf(tire_load,load_target,1.0-exp(-dt*recovery))
+	slip = maxf(0.0,tire_load-0.86)
+	speed_value = maxf(0.0,speed_value-slip*dt*32.0)
+	sound.scrub = clampf(slip,0.0,1.0)
+
 func _place(dt:float,brake:bool=false)->void:
-	var angle:=track.heading_at(route_s)+clampf(atan2(-lateral_v,maxf(speed_value,18.0)),-0.13,0.13)
+	var angle:=track.heading_at(route_s)-heading_offset
 	car.highway_pose(track.point(route_s,lateral,0.023),angle,speed_value,lean,steer_echo,brake,dt)
 
 func _update_camera(dt: float, snap: bool = false) -> void:
@@ -737,13 +781,7 @@ func _update_hud() -> void:
 	race_info.visible = driving and not finished and (chase or ghost_owner>=0)
 	if driving:
 		foot.text = "RT 油门   LT 刹车   左摇杆 转向   Y 镜头   Start 重跑   B 车库" if using_pad else "WASD / 方向键  驾驶     C  镜头     M  音乐     R  重跑     ESC  车库"
-		var section:="临海高架"
-		if route_s>=track.tunnel_start and route_s<track.tunnel_end:
-			section="港湾隧道"
-		elif route_s>=track.tunnel_end:
-			section="东湾出口"
-		elif route_s>=510.0*track.course_scale:
-			section="跨海桥"
+		var section := track.section_name(route_s)
 		dash.text="%s   /   %.2f km
 %.2f s    贴身 %d    碰撞 %d
 %s" % [section,maxf(0.0,track.finish_line-route_s)/1000.0,elapsed,near,hits,flash if flash_left>0 else ""]
@@ -754,15 +792,7 @@ func _update_hud() -> void:
 		var info := ""
 		if chase:
 			var gap := rival.s-route_s
-			var cue := "咬住对手尾灯"
-			if route_s > track.tunnel_start-210:
-				cue = "隧道 · 走左线绕过货车"
-			if route_s > track.tunnel_end:
-				cue = "出口 · 准备靠左"
-			if route_s > track.corner_start-150:
-				cue = "末弯向左 · 收油切内线"
-			if route_s > track.corner_end:
-				cue = "冲线！"
+			var cue := track.race_cue(route_s)
 			info = "%s%s   %d m     %s" % ["落后" if gap>0 else "领先",rival.spec.name, roundi(absf(gap)),cue]
 			if rival.finish_time >= 0:
 				info = "%s已冲线     %s" % [rival.spec.name,cue]

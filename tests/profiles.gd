@@ -74,7 +74,7 @@ func _run() -> void:
 	game._start()
 	check(game.driving and not game.chase and game.picked==2 and game.ghost_owner==1 and game.replay.ghost_index==1,"Ethan's handling R32 races Jason's power Blackbird")
 	game._run_step(DT,1,0,0)
-	check(game.replay.opponent==trace and "Jason" in game.race_info.text,"selected driver's recorded trace and name reach the race")
+	check(game.replay.opponent==trace and "Jason" in game.race_info.text and game.replay.nameplate.text=="影子 · Jason" and game.replay.nameplate.get_parent()==game.replay.ghost,"selected driver's recorded trace and name reach the race")
 	game._back_to_garage()
 	game._start_chase()
 	check(game.ghost_owner==1 and game.replay.ghost_index==0,"duel uses its own separate fastest ghost")
@@ -105,7 +105,7 @@ func _run() -> void:
 	check(game.profiles.current().name=="Ethan" and game.profiles.accounts.size()==3,"deleting an earlier account preserves the logged-in driver")
 	panel.close()
 	game._start()
-	check(game.ghost_owner==0 and game.replay.ghost_index==2 and game.replay.opponent[-1].x==34,"deletion promotes the next fastest valid ghost")
+	check(game.ghost_owner==0 and game.replay.ghost_index==2 and game.replay.opponent[-1].x==34 and game.replay.nameplate.text=="影子 · 孩子","deletion promotes the next fastest valid ghost")
 	game._back_to_garage()
 	game.queue_free()
 	await process_frame

@@ -11,6 +11,7 @@ var voice := 0
 var tunnel := false
 var tunnel_mix := 0.0
 var whoosh := 0.0
+var scrub := 0.0
 var pass_side := 0.0
 var noise := RandomNumberGenerator.new()
 var echo_line := PackedFloat32Array()
@@ -54,7 +55,8 @@ func _process(dt: float) -> void:
 		if whoosh > 0.0:
 			air = noise.randf_range(-0.62,0.62)*sin(PI*whoosh)
 			whoosh = maxf(0.0,whoosh-1.0/(0.34*RATE))
-		var center := v + echo*tunnel_mix*0.58
+		var tire := scrub*0.15*(sin(phase_a*5.0)+noise.randf_range(-0.65,0.65)) if on and scrub>0.01 else 0.0
+		var center := v + echo*tunnel_mix*0.58 + tire
 		buffer[i]=Vector2(center+air*(0.5-pass_side*0.42),center+air*(0.5+pass_side*0.42))
 	playback.push_buffer(buffer)
 

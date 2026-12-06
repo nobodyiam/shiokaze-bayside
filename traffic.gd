@@ -22,6 +22,11 @@ const CHASE_SCHEDULE = [
 	[1720,0,34,1],
 	[2250,-1,46,0], [2430,-1,38,1], [3010,1,32,0]
 ]
+const HARBOR_SCHEDULE = [
+	[170,0,32,1], [320,-1,30,0], [595,1,31,2], [840,0,40,0],
+	[1050,1,36,0], [1260,-1,37,1], [1490,0,32,2], [1850,1,40,0],
+	[2220,-1,34,1], [2480,0,37,0], [2790,1,35,1], [3020,-1,39,0]
+]
 var schedule: Array = SCHEDULE
 var track:Node3D
 var cursor:=0
@@ -41,6 +46,8 @@ func _ready()->void:
 
 func reset(start:float, chase:bool=false)->void:
 	schedule = CHASE_SCHEDULE if chase else SCHEDULE
+	if track.course_id == "harbor":
+		schedule = HARBOR_SCHEDULE
 	for row in active:
 		row["node"].queue_free()
 	active.clear()

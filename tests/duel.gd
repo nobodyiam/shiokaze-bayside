@@ -170,7 +170,7 @@ func check_grid() -> void:
 				var configured: bool = game.car.spec.name==game.Car.GARAGE[player].name and game.rival.spec.name==game.Car.GARAGE[other].name and game.rival.level==difficulty
 				key(KEY_R)
 				drive(-3.68,-3.68)
-				if configured and game.finished and game.run_key==game.profiles.record_key(true,player):
+				if configured and game.finished and game.run_key==game.profiles.record_key("duel",player):
 					completed += 1
 				else:
 					print("MISMATCH ",player,"/",other,"/",difficulty," config=",configured," done=",game.finished," s=",game.route_s," key=",game.run_key," player=",game.car.spec.name," rival=",game.rival.spec.name)
@@ -181,7 +181,7 @@ func check_grid() -> void:
 						if game.rival.s >= game.track.finish_line:
 							break
 						game.traffic.tick(DT,game.rival.s)
-						game.rival.step(DT,game.track,game.traffic,game.track.length+100,0.0)
+						game.rival.step(DT,game.track,game.traffic,game.track.length+100,0.0,0.0)
 						seconds += DT
 				if game.rival.finish_time<0 and game.rival.s < game.track.finish_line:
 					check(false,"rival could not finish after the player")
