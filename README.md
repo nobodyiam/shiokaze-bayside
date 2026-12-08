@@ -1,6 +1,24 @@
 # 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.10.0
 
-在车库选一辆车，按 **Enter** 进入自由驾驶。每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。按 **H** 或 **F** 进入港湾短道赛。
+**简体中文** · [English](README.en.md)
+
+[游戏官网 · 实机画面与视频](https://nobodyiam.com/shiokaze-bayside/?lang=zh) · [下载 v0.10.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.10.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+
+《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
+
+## 下载与首次驾驶
+
+| 你的电脑 | 下载 v0.10.0 | 解压后打开 |
+| --- | --- | --- |
+| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+
+完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
+
+第一次开，推荐在车库按 **1** 选恶魔 Z，再按 **Enter** 进入自由驾驶。用 **W / S** 给油和刹车、**A / D** 转向。按两次 **C** 切进驾驶席，听听排气声进入隧道时的变化。出洞前提前刹车，轻轻松开，让前轮咬住第一个左弯。
+
+每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。回到车库按 **H** 或 **F** 进入港湾短道赛。
 
 开发目标以《极限竞速：地平线 6》的画面、声音和驾驶体验为参照。港区首先检验一件事：坐进恶魔 Z，在出洞的左弯能不能感觉到轮胎何时开始滑，以及自己有没有把车接住。
 
@@ -69,11 +87,9 @@ R32 的中控三联表显示电压、油温和增压。试着在桥上加速几�
 
 五辆车都可作为玩家或对手上场。车库按 **V** 看车头和车尾，驾驶时按 **C** 切换镜头。
 
-## 下载桌面版
+## 构建桌面发行版
 
-在 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases) 选择对应系统的 ZIP，完整解压后运行游戏。使用 Apple 芯片的 Mac 推荐下载 `Shiokaze-Bayside-macOS-Metal.zip`，打开 `Shiokaze-Bayside-Metal.app`。兼容版 `Shiokaze-Bayside-macOS-universal.zip` 适用于 Apple 芯片和 Intel Mac，打开 `Shiokaze-Bayside.app`。Windows x64 打开 `Shiokaze-Bayside.exe`，同目录的 PCK 和 DLL 是游戏运行文件。macOS 版本使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。
-
-发布 GitHub Release 会触发 **Desktop release** 工作流。它使用标签中的游戏源码导出两份游戏包，在 macOS 和 Windows 上分别验证启动，再把 ZIP 附到该 Release。已有 Release 可以在 Actions 中手动选择相同标签重新构建。
+发布 GitHub Release 会触发 **Desktop release** 工作流。它使用标签中的游戏源码导出 macOS 通用版与 Windows x64 版，在 macOS 和 Windows 上分别验证启动，再把 ZIP 附到该 Release。已有 Release 可以在 Actions 中手动选择相同标签重新构建。
 
 ### Apple 芯片的本地发行版
 
