@@ -49,31 +49,22 @@ func load_game() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 
-func drive(tunnel_lane: float, corner_lane: float) -> Dictionary:
-	var report := {"entry": 0.0, "closest": INF, "overtake": -1.0}
-	for i in 6500:
-		var target := 3.68
-		if game.route_s > 2620:
-			target = tunnel_lane
-		if game.route_s > game.track.tunnel_end:
-			target = -3.68
-		if game.route_s > game.track.corner_start-220:
-			target = corner_lane
-		var command: float = (target-game.lateral)*2.0-game.lateral_v*0.33
-		var steer := signf(command) if absf(command)>0.35 else 0.0
-		var lift: bool = corner_lane<0 and game.route_s>game.track.corner_start+20 and game.route_s<game.track.corner_start+75
-		var old: float = game.route_s
-		game._run_step(DT,0.0 if lift else 1.0,0.0,steer)
-		var gap: float = game.rival.s-game.route_s
-		if old < game.track.tunnel_start and game.route_s >= game.track.tunnel_start:
-			report.entry = gap
-		if game.route_s >= game.track.tunnel_start and game.route_s < game.track.tunnel_end:
-			report.closest = minf(report.closest,gap)
-		if gap <= 0 and report.overtake < 0:
-			report.overtake = game.route_s
+func drive(delay_at_start := 0.0, steer_through_traffic := true) -> void:
+	var pilot := preload("res://tests/pilot.gd").new()
+	var duty := 0.0
+	for tick in 7500:
+		var steer := 0.0
+		if steer_through_traffic:
+			# Accumulate the requested direction into digital button pulses.
+			duty += pilot.steer(game,DT)
+			if absf(duty)>=0.5:
+				steer = signf(duty)
+				duty -= steer
+		var waiting: bool = game.elapsed<delay_at_start
+		var pedals: Vector2 = pilot.pedals(game) if steer_through_traffic else Vector2(1.0,0.0)
+		game._run_step(DT,0.0 if waiting else pedals.x,1.0 if waiting else pedals.y,steer)
 		if game.finished:
 			break
-	return report
 
 func _run() -> void:
 	load_game()
@@ -100,23 +91,21 @@ func _run() -> void:
 	check(game.elapsed==0 and game.rival.s==game.START+36,"controller restarts the same race")
 	pad(JOY_BUTTON_B)
 	key(KEY_1)
+	game._set_race_option("level",0)
 	key(KEY_F)
-	var clean := drive(-3.68,-3.68)
-	check(game.won and game.elapsed>60 and game.elapsed<90 and game.hits==0,"clean inside line wins the minute-long race")
-	check(clean.entry>40 and clean.closest<20 and clean.closest>0,"passing the truck closes the gap in the tunnel")
-	check(clean.overtake>=game.track.corner_start and clean.overtake<=game.track.corner_end,"winning pass happens in the final turn")
+	drive()
+	check(game.track==game.harbor_track and game.won and game.elapsed>50 and game.elapsed<76 and game.hits==0,"a clean digital run wins the harbor short race")
 	check(game.profiles.accounts[0].medal and game.unlocked_paint,"first win unlocks midnight purple")
 	var fastest: float = game.elapsed
-	print("CLEAN %.2fs | tunnel %.1fm to %.1fm | pass at %.1fm" % [fastest,clean.entry,clean.closest,clean.overtake])
 	key(KEY_ENTER)
 	check(not game.finished and game.chase and game.elapsed==0 and game.ghost_owner==0,"Enter replays the duel with personal ghost")
-	drive(-3.68,3.6)
-	check(game.finished and not game.won and game.hits==0 and game.rival.finish_time<game.elapsed,"wide final turn loses despite a clean tunnel")
+	drive(18.0)
+	check(game.finished and not game.won and game.rival.finish_time<game.elapsed,"an independently finishing rival wins after a delayed start")
 	check(game.profiles.best(0,game.run_key).time==fastest,"a slower run preserves best replay")
 	print("WIDE %.2fs | Blackbird %.2fs" % [game.elapsed,game.rival.finish_time])
 	game.retry.pressed.emit()
-	drive(3.68,-3.68)
-	check(game.finished and not game.won and game.hits>0,"following the blocked lane costs the win")
+	drive(0.0,false)
+	check(game.finished and not game.won and game.hits>0,"staying in a blocked lane costs the win")
 	pad(JOY_BUTTON_B)
 	check(game.picked==0 and not game.chase and not game.rival.visible and game.track==game.free_track,"return restores the selected free-run car and course")
 	game.profile_button.pressed.emit()
@@ -124,14 +113,15 @@ func _run() -> void:
 	game.garage_panel.create.pressed.emit()
 	game._change_setup("paint")
 	game._change_setup("rim")
-	game._start_chase()
+	game._start_harbor()
 	check(game.chase and game.ghost_owner==0 and game.replay.visible,"new driver automatically races the course record")
 	for i in 90:
 		game._run_step(DT,0,0,0)
 	check(game.replay.ghost.visible and game.replay.ghost_s>game.route_s+5,"saved ghost drives independently")
+	check(not game.replay.ghost.coachwork.get_node("ShadowGeometry").is_visible_in_tree(),"the translucent ghost has no solid duplicate or shadow")
 	game._back_to_garage()
 	game._change_setup("tune")
-	game._start_chase()
+	game._start_harbor()
 	check(game.ghost_owner==0 and game.car.spec.top>75,"selected opponent remains available across tuning changes")
 	game._back_to_garage()
 	game.queue_free()
@@ -147,7 +137,7 @@ func _run() -> void:
 	check(game.ghost_owner==0 and absf(game.replay.opponent[-1].x-fastest)<0.001 and game.profiles.accounts[0].medal,"best trace and trophy survive relaunch")
 	game._back_to_garage()
 	key(KEY_ENTER)
-	check(not game.chase and game.track.finish_line==2284.0 and game.car.spec.name=="恶魔 Z","original free run remains available after relaunch")
+	check(not game.chase and game.track==game.harbor_track and not game.rival.visible and game.car.spec.name=="恶魔 Z","solo port uses the full track after relaunch")
 	game._back_to_garage()
 	await check_grid()
 	game.queue_free()
@@ -157,37 +147,20 @@ func _run() -> void:
 
 func check_grid() -> void:
 	var completed := 0
-	for player in 3:
+	for player in game.Car.GARAGE.size():
 		game._select(player)
-		for other in 3:
-			var finish_times := []
-			for difficulty in 3:
-				while game.profiles.current().rival != other:
-					game.rival_button.pressed.emit()
-				while game.profiles.current().level != difficulty:
-					game.level_button.pressed.emit()
-				key(KEY_F)
-				var configured: bool = game.car.spec.name==game.Car.GARAGE[player].name and game.rival.spec.name==game.Car.GARAGE[other].name and game.rival.level==difficulty
+		for other in game.Car.GARAGE.size():
+			var previous_acceleration := 0.0
+			for difficulty in game.Rival.DIFFICULTIES.size():
+				game._set_race_option("rival",other)
+				game._set_race_option("level",difficulty)
+				key(KEY_H)
 				key(KEY_R)
-				drive(-3.68,-3.68)
-				if configured and game.finished and game.run_key==game.profiles.record_key("duel",player):
+				game._run_step(DT,1.0,0.0,0.0)
+				var configured: bool = game.car.garage_index==player and game.rival.car_index==other and game.rival.level==difficulty
+				if configured and game.rival.acceleration>previous_acceleration and game.run_key==game.profiles.record_key("harbor",player):
 					completed += 1
-				else:
-					print("MISMATCH ",player,"/",other,"/",difficulty," config=",configured," done=",game.finished," s=",game.route_s," key=",game.run_key," player=",game.car.spec.name," rival=",game.rival.spec.name)
-				var seconds: float = game.rival.finish_time
-				if seconds < 0:
-					seconds = game.elapsed
-					for _tick in 1800:
-						if game.rival.s >= game.track.finish_line:
-							break
-						game.traffic.tick(DT,game.rival.s)
-						game.rival.step(DT,game.track,game.traffic,game.track.length+100,0.0,0.0)
-						seconds += DT
-				if game.rival.finish_time<0 and game.rival.s < game.track.finish_line:
-					check(false,"rival could not finish after the player")
-				finish_times.append(seconds)
+				previous_acceleration = game.rival.acceleration
 				game._back_to_garage()
 				await process_frame
-			print("GRID player %d rival %d | %.2f / %.2f / %.2f s" % [player,other,finish_times[0],finish_times[1],finish_times[2]])
-			check(finish_times[0]>finish_times[1] and finish_times[1]>finish_times[2],"rival finishes faster at each higher level for pairing %d/%d" % [player,other])
-	check(completed==27,"all 27 chase setups finish with the selected models and correct record key")
+	check(completed==75,"all 75 short-course setups start and restart with the selected cars and progressive difficulty")

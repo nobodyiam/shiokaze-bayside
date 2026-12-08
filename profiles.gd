@@ -5,7 +5,8 @@ const PREVIOUS_PATH := "user://drivers-v2.save"
 const LEGACY_PATH := "user://family-v1.save"
 const PAINT := ["原厂", "海湾青", "珊瑚红", "午夜紫"]
 const RIMS := ["原厂", "银白", "古铜"]
-const TUNES := ["均衡", "动力", "操控"]
+const Car = preload("res://car.gd")
+const TUNES := ["均衡", "动力", "操控", "极速改装"]
 const DEFAULT_SETUP := {"paint": 0, "rim": 0, "tune": 0}
 const NAME_LIMIT := 16
 
@@ -19,7 +20,7 @@ func _init() -> void:
 	accounts.append(_account("车手 1"))
 
 func _account(display_name: String) -> Dictionary:
-	return {"name":display_name, "car":0, "garage":{}, "records":{}, "medal":false, "ghosts":true, "rival":1, "level":0}
+	return {"name":display_name, "car":0, "garage":{}, "records":{}, "medal":false, "ghosts":true, "rival":1, "level":0, "port_night":false}
 
 func current() -> Dictionary:
 	return accounts[driver]
@@ -47,7 +48,7 @@ func read_save() -> void:
 	for entry in data.accounts:
 		if not entry is Dictionary or not entry.get("name") is String or not entry.get("garage") is Dictionary or not entry.get("records") is Dictionary:
 			return
-		entry.car = clampi(int(entry.get("car",0)),0,2)
+		entry.car = clampi(int(entry.get("car",0)),0,Car.GARAGE.size()-1)
 		entry.medal = bool(entry.get("medal",false))
 		if data.version==2:
 			var targets: Dictionary = entry.get("targets",{})
@@ -55,8 +56,9 @@ func read_save() -> void:
 			entry.ghosts = targets.get("free",{}).get("owner",0)!=-1 or targets.get("duel",{}).get("owner",0)!=-1
 			entry.erase("targets")
 		entry.ghosts = bool(entry.get("ghosts",true))
-		entry.rival = clampi(int(entry.get("rival",1)),0,2)
+		entry.rival = clampi(int(entry.get("rival",1)),0,Car.GARAGE.size()-1)
 		entry.level = clampi(int(entry.get("level",0)),0,2)
+		entry.port_night = bool(entry.get("port_night",false))
 	accounts = data.accounts
 	driver = clampi(int(data.get("driver",0)),0,accounts.size()-1)
 	if importing:
@@ -158,7 +160,9 @@ func setup(car: int) -> Dictionary:
 	return result
 
 func _choices(key: String) -> int:
-	return PAINT.size() if key=="paint" and current().medal else 3
+	if key == "tune":
+		return TUNES.size()
+	return PAINT.size() if key=="paint" and current().medal else RIMS.size()
 
 func cycle(car: int, key: String) -> void:
 	var values := setup(car)
@@ -194,7 +198,11 @@ func opponent(course: String) -> Dictionary:
 	for owner in accounts.size():
 		for key in accounts[owner].records:
 			var fields := str(key).split("/")
-			if fields.size()!=3 or fields[0]!=course or fields[1] not in ["0","1","2"] or fields[2] not in ["0","1","2"]:
+			if fields.size()!=3 or fields[0]!=course:
+				continue
+			if not fields[1].is_valid_int() or not fields[2].is_valid_int():
+				continue
+			if int(fields[1]) not in range(Car.GARAGE.size()) or int(fields[2]) not in range(TUNES.size()):
 				continue
 			var record := best(owner,key)
 			if not record.is_empty() and record.time < fastest:

@@ -1,0 +1,41 @@
+--- drivers/gles3/storage/utilities.cpp
++++ drivers/gles3/storage/utilities.cpp
+@@ -49,7 +49,11 @@
+ 
+ Utilities *Utilities::singleton = nullptr;
+ 
++// Apple OpenGL waits for the entire Metal queue at each timestamp.
++static bool query_gpu_clock;
++
+ Utilities::Utilities() {
++	query_gpu_clock = OS::get_singleton()->get_environment("SHIOKAZE_GPU_TIMERS") == "1";
+ 	singleton = this;
+ 	frame = 0;
+ 	for (int i = 0; i < FRAME_COUNT; i++) {
+@@ -330,7 +334,7 @@
+ 	ERR_FAIL_COND(frames[frame].timestamp_count >= max_timestamp_query_elements);
+ 
+ #ifdef GL_API_ENABLED
+-	if (RasterizerUtilGLES3::is_gles_over_gl()) {
++	if (query_gpu_clock && RasterizerUtilGLES3::is_gles_over_gl()) {
+ 		glQueryCounter(frames[frame].queries[frames[frame].timestamp_count], GL_TIMESTAMP);
+ 	}
+ #endif // GL_API_ENABLED
+@@ -344,7 +348,7 @@
+ 	// frame is incremented at the end of the frame so this gives us the queries for frame - 2. By then they should be ready.
+ 	if (frames[frame].timestamp_count) {
+ #ifdef GL_API_ENABLED
+-		if (RasterizerUtilGLES3::is_gles_over_gl()) {
++		if (query_gpu_clock && RasterizerUtilGLES3::is_gles_over_gl()) {
+ 			for (uint32_t i = 0; i < frames[frame].timestamp_count; i++) {
+ 				uint64_t temp = 0;
+ 				glGetQueryObjectui64v(frames[frame].queries[i], GL_QUERY_RESULT, &temp);
+@@ -377,7 +381,7 @@
+ 
+ uint64_t Utilities::get_captured_timestamp_gpu_time(uint32_t p_index) const {
+ 	ERR_FAIL_UNSIGNED_INDEX_V(p_index, frames[frame].timestamp_result_count, 0);
+-	return frames[frame].timestamp_result_values[p_index];
++	return query_gpu_clock ? frames[frame].timestamp_result_values[p_index] : 0;
+ }
+ 
+ uint64_t Utilities::get_captured_timestamp_cpu_time(uint32_t p_index) const {

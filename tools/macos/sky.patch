@@ -1,0 +1,162 @@
+--- drivers/gles3/rasterizer_scene_gles3.h
++++ drivers/gles3/rasterizer_scene_gles3.h
+@@ -825,6 +825,10 @@
+ 		GLuint radiance = 0;
+ 		GLuint radiance_framebuffer = 0;
+ 		GLuint raw_radiance = 0;
++		GLuint next_radiance = 0;
++		uint64_t last_capture_frame = UINT64_MAX;
++		float next_exposure = 1.0f;
++		bool filtering_capture = false;
+ 
+ 		RID material;
+ 		GLuint uniform_buffer;
+--- drivers/gles3/rasterizer_scene_gles3.cpp
++++ drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -529,6 +529,10 @@
+ 		p_sky->radiance = 0;
+ 		GLES3::Utilities::get_singleton()->texture_free_data(p_sky->raw_radiance);
+ 		p_sky->raw_radiance = 0;
++		if (p_sky->next_radiance != 0) {
++			GLES3::Utilities::get_singleton()->texture_free_data(p_sky->next_radiance);
++			p_sky->next_radiance = 0;
++		}
+ 		glDeleteFramebuffers(1, &p_sky->radiance_framebuffer);
+ 		p_sky->radiance_framebuffer = 0;
+ 	}
+@@ -640,6 +644,14 @@
+ 			sky->raw_radiance = _init_radiance_texture(sky->radiance_size, sky->mipmap_count, "Sky raw radiance texture");
+ 		}
+ 
++		if (sky->mode == RSE::SKY_MODE_INCREMENTAL && !sky->next_radiance) {
++			sky->next_radiance = _init_radiance_texture(sky->radiance_size, sky->mipmap_count, "Pending sky radiance");
++		} else if (sky->mode != RSE::SKY_MODE_INCREMENTAL && sky->next_radiance) {
++			GLES3::Utilities::get_singleton()->texture_free_data(sky->next_radiance);
++			sky->next_radiance = 0;
++		}
++		sky->filtering_capture = false;
++		sky->last_capture_frame = UINT64_MAX;
+ 		sky->reflection_dirty = true;
+ 		sky->processing_layer = 0;
+ 
+@@ -967,13 +979,22 @@
+ 	RSE::SkyMode sky_mode = sky->internal_mode;
+ 	bool update_single_frame = sky_mode == RSE::SKY_MODE_REALTIME || sky_mode == RSE::SKY_MODE_QUALITY;
+ 
+-	if (sky->processing_layer == 0 && sky_mode == RSE::SKY_MODE_INCREMENTAL) {
++	if (sky->processing_layer == 0 && !sky->filtering_capture && sky_mode == RSE::SKY_MODE_INCREMENTAL) {
+ 		// On the first frame after creating sky, rebuild in single frame
+ 		update_single_frame = true;
+ 		sky_mode = RSE::SKY_MODE_QUALITY;
+ 	}
+ 
+ 	int max_processing_layer = sky->mipmap_count;
++
++	// Secondary eyes can render this sky again before the frame is presented.
++	// Explicit incremental skies share one capture or filter step across them.
++	const uint64_t frame = RSG::rasterizer->get_frame_number();
++	const bool paced = sky->mode == RSE::SKY_MODE_INCREMENTAL;
++	if (paced && !update_single_frame && sky->last_capture_frame == frame) {
++		glViewport(0, 0, sky->screen_size.x, sky->screen_size.y);
++		return;
++	}
+ 
+ 	// Update radiance cubemap
+ 	if (sky->reflection_dirty && (sky->processing_layer >= max_processing_layer || update_single_frame)) {
+@@ -1027,16 +1048,43 @@
+ 			glDrawArrays(GL_TRIANGLES, 0, 3);
+ 		}
+ 
+-		if (update_single_frame) {
++		if (paced && !update_single_frame) {
++			// All six faces see the same sky uniforms. Filter the completed
++			// capture on later frames while the old radiance remains visible.
++			sky->filtering_capture = true;
++			sky->processing_layer = -1; // Generate the source mips before copying the sharp level.
++			sky->next_exposure = p_sky_energy_multiplier;
++		} else if (update_single_frame) {
+ 			for (int i = 0; i < max_processing_layer; i++) {
+ 				cubemap_filter->filter_radiance(sky->raw_radiance, sky->radiance, sky->radiance_framebuffer, sky->radiance_size, sky->mipmap_count, i);
+ 			}
+ 		} else {
+ 			cubemap_filter->filter_radiance(sky->raw_radiance, sky->radiance, sky->radiance_framebuffer, sky->radiance_size, sky->mipmap_count, 0); // Just copy over the first mipmap.
+ 		}
+-		sky->processing_layer = 1;
+-		sky->baked_exposure = p_sky_energy_multiplier;
++		sky->last_capture_frame = frame;
++		if (!sky->filtering_capture) {
++			sky->processing_layer = paced ? max_processing_layer : 1;
++			sky->baked_exposure = p_sky_energy_multiplier;
++		}
+ 		sky->reflection_dirty = false;
++	} else if (sky->filtering_capture) {
++		scene_state.reset_gl_state();
++		scene_state.set_gl_cull_mode(RSE::CULL_MODE_DISABLED);
++		scene_state.enable_gl_blend(false);
++		if (sky->processing_layer < 0) {
++			glActiveTexture(GL_TEXTURE0);
++			glBindTexture(GL_TEXTURE_CUBE_MAP, sky->raw_radiance);
++			glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
++		} else {
++			cubemap_filter->filter_radiance(sky->raw_radiance, sky->next_radiance, sky->radiance_framebuffer, sky->radiance_size, max_processing_layer, sky->processing_layer, false);
++		}
++		sky->processing_layer++;
++		sky->last_capture_frame = frame;
++		if (sky->processing_layer == max_processing_layer) {
++			SWAP(sky->radiance, sky->next_radiance);
++			sky->baked_exposure = sky->next_exposure;
++			sky->filtering_capture = false;
++		}
+ 	} else {
+ 		if (sky_mode == RSE::SKY_MODE_INCREMENTAL && sky->processing_layer < max_processing_layer) {
+ 			scene_state.reset_gl_state();
+--- drivers/gles3/effects/cubemap_filter.h
++++ drivers/gles3/effects/cubemap_filter.h
+@@ -59,7 +59,7 @@
+ 	CubemapFilter();
+ 	~CubemapFilter();
+ 
+-	void filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubemap, GLuint p_dest_framebuffer, int p_source_size, int p_mipmap_count, int p_layer);
++	void filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubemap, GLuint p_dest_framebuffer, int p_source_size, int p_mipmap_count, int p_layer, bool p_generate_mips = true);
+ };
+ 
+ } //namespace GLES3
+--- drivers/gles3/effects/cubemap_filter.cpp
++++ drivers/gles3/effects/cubemap_filter.cpp
+@@ -126,7 +126,7 @@
+ 	return Vector2(float(i) / float(N), radical_inverse_vdC(i));
+ }
+ 
+-void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubemap, GLuint p_dest_framebuffer, int p_source_size, int p_mipmap_count, int p_layer) {
++void CubemapFilter::filter_radiance(GLuint p_source_cubemap, GLuint p_dest_cubemap, GLuint p_dest_framebuffer, int p_source_size, int p_mipmap_count, int p_layer, bool p_generate_mips) {
+ 	glActiveTexture(GL_TEXTURE0);
+ 	glBindTexture(GL_TEXTURE_CUBE_MAP, p_source_cubemap);
+ 	glBindFramebuffer(GL_FRAMEBUFFER, p_dest_framebuffer);
+@@ -134,7 +134,9 @@
+ 	CubemapFilterShaderGLES3::ShaderVariant mode = CubemapFilterShaderGLES3::MODE_DEFAULT;
+ 
+ 	if (p_layer == 0) {
+-		glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
++		if (p_generate_mips) {
++			glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
++		}
+ 		// Copy over base layer without filtering.
+ 		mode = CubemapFilterShaderGLES3::MODE_COPY;
+ 	}
+--- drivers/gles3/shaders/sky.glsl
++++ drivers/gles3/shaders/sky.glsl
+@@ -263,10 +263,14 @@
+ 
+ #endif // DISABLE_FOG
+ 
++	// A radiance capture is shared by all eyes. Apply their display
++	// exposure and tonemapper only when drawing the visible sky.
++#ifndef USE_CUBEMAP_PASS
+ 	color *= exposure;
+ #ifdef APPLY_TONEMAPPING
+ 	color = apply_tonemapping(color);
+ #endif
++#endif // !USE_CUBEMAP_PASS
+ 	color = linear_to_srgb(color);
+ 
+ 	frag_color.rgb = color * luminance_multiplier;

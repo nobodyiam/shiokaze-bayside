@@ -1,0 +1,9 @@
+[gd_resource type="NoiseTexture3D" load_steps=2 format=3]
+
+[sub_resource type="FastNoiseLite" id="Wind"]
+frequency = 0.102
+fractal_octaves = 3
+
+[resource]
+seamless = true
+noise = SubResource("Wind")

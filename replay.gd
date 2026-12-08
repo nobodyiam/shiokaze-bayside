@@ -10,6 +10,8 @@ var opponent := PackedVector3Array()
 var cursor := 0
 var interval := 0.1
 var ghost_s := 0.0
+var previous_wheels := Vector4.ZERO
+var first_pose := true
 
 func _ready() -> void:
 	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -22,6 +24,7 @@ func _ready() -> void:
 	nameplate.pixel_size = 0.0015
 	nameplate.modulate = Color("#8df8ee")
 	nameplate.position.y = 2.05
+	nameplate.layers = 32
 	add_child(nameplate)
 
 func start(car_index: int, start_s: float, record: Dictionary, owner_name: String) -> void:
@@ -30,6 +33,7 @@ func start(car_index: int, start_s: float, record: Dictionary, owner_name: Strin
 	trail = PackedVector3Array([Vector3(0, start_s, 0)])
 	opponent = record.get("trace", PackedVector3Array())
 	ghost_s = start_s
+	first_pose = true
 	nameplate.text = "影子 · %s" % owner_name
 	visible = not opponent.is_empty()
 	if not visible:
@@ -45,6 +49,9 @@ func start(car_index: int, start_s: float, record: Dictionary, owner_name: Strin
 		add_child(ghost)
 		ghost.pick(car_index)
 		for mesh in ghost.visual.find_children("*", "MeshInstance3D", true, false):
+			if mesh.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				mesh.hide()
+				continue
 			mesh.material_override = tint
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ghost.brake_light.hide()
@@ -71,6 +78,17 @@ func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> voi
 	var duration := maxf(0.001, b.x-a.x)
 	var sample := a.lerp(b, clampf((time-a.x)/duration,0,1))
 	ghost_s = sample.y
+	var was_visible := ghost.visible
 	ghost.visible = time < opponent[-1].x and (absf(sample.y-s)>3.8 or absf(sample.z-x)>1.8)
-	var angle: float = track.heading_at(sample.y) - atan2(b.z-a.z, maxf(1.0,b.y-a.y))
-	ghost.highway_pose(track.point(sample.y,sample.z,0.03), angle, (b.y-a.y)/duration, 0, 0, false, dt)
+	var offset := atan2(b.z-a.z, maxf(1.0,b.y-a.y))
+	var angle: float = track.heading_at(sample.y)-offset
+	var speed := (b.y-a.y)/duration
+	if not track.deck_joints.is_empty():
+		var wheels := ghost.wheel_stations(track,sample.y,sample.z,offset)
+		if not first_pose:
+			ghost.cross_struts(track,previous_wheels,wheels)
+		previous_wheels = wheels
+	ghost.highway_pose(track.point(sample.y,sample.z,0.03),angle,speed,0,0,false,0.0 if first_pose else dt,NAN,0.0,Vector2.ZERO,track.road_basis(sample.y,sample.z).y)
+	first_pose = false
+	if ghost.visible and not was_visible:
+		ghost.reset_physics_interpolation()

@@ -1,7 +1,7 @@
 """Build editable Blender files and the three game meshes. Run with blender -b -P."""
 
 import sys
-from math import cos, pi, sin, sqrt
+from math import cos, exp, pi, sin, sqrt
 from pathlib import Path
 
 import bpy
@@ -22,7 +22,8 @@ from geometry import (
     tube,
     turned,
 )
-from profiles import CARS, B, R, Z
+from profiles import CARS, B, R, Z, MR, HATCH
+import s30_nose
 
 
 def palette(car):
@@ -47,7 +48,7 @@ def palette(car):
     paint = material(car.title + " enamel", car.color, 0.38 if car is not R else 0.19, 0.23, 0.69)
     seal = material("Window seals and satin mouldings", (0.016, 0.019, 0.023), 0.12, 0.38)
     rubber = material("Tyre compound", (0.015, 0.016, 0.018), 0.015, 0.64)
-    void = material("Intake cavities", (0.005, 0.007, 0.009), 0.06, 0.58)
+    void = material("Intake cavities", (0.005, 0.007, 0.009), 0.06, 0.97 if car is Z else 0.58)
     glass = material("Smoked laminated glass", (0.045, 0.081, 0.107), 0.24, 0.135, 0.67)
     bsdf = glass.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Alpha"].default_value = 0.68
@@ -84,6 +85,8 @@ def arch_height(car, y):
 def shell(car):
     lo, hi = car.shell[0][0], car.shell[-1][0]
     stations = set(seq(lo, hi, 115) + [row[0] for row in car.shell])
+    if car is Z:
+        stations.update(seq(1.38, hi, 61))
     for axle in car.axles:
         for a in seq(0, pi, 59):
             stations.add(axle + car.arch * cos(a))
@@ -107,14 +110,39 @@ def shell(car):
             (0.968 * w, bottom + 0.014),
             (0.949 * w, bottom),
         ]
+        if car is Z and -1.78 < y < -0.5:
+            # Drop the luggage well below the belt line, keeping the outer wings intact.
+            blend = min(1.0, (y + 1.78) / 0.14, (-0.5 - y) / 0.15)
+            for i in range(5):
+                x, z = points[i]
+                points[i] = (x, z - blend * 0.137 * max(0.0, min(1.0, (0.72 - x) / 0.18)))
+        if car is Z and -0.88 < y < 0.41:
+            # Front bulkhead, footwells and the step up to the rear luggage deck.
+            # Leave both sill tops and the external door skins on their original stations.
+            depth = min(1.0, (y + 0.88) / 0.26, (0.41 - y) / 0.18)
+            for i in range(5):
+                x, z = points[i]
+                factor = depth * max(0.0, min(1.0, (0.70-x)/0.105))
+                points[i] = (x, z + (0.335-z)*factor)
+        if car is not Z:
+            # Stamp two footwells below the door openings. Keep the nose,
+            # outer sill and rear parcel shelf on their original sections.
+            dash = car.cabin[-1][0]
+            depth = max(0, min(1, (y+0.93)/0.31, (dash-0.09-y)/0.25))
+            cabin_width = curve(car.cabin, y)[0]
+            floor = 0.245 if car is MR else 0.313
+            for i in range(5):
+                x, z = points[i]
+                inset = max(0, min(1, (cabin_width-0.024-x)/0.118))
+                points[i] = (x, z+(floor-z)*inset*depth)
         if car is B and y > 0.6:
             # Front luggage lid lies in a valley between the upright headlamp wings.
             points[2] = (0.60 * w, m + (h - m) * 0.07)
             points[3] = (0.78 * w, m + (h - m) * 0.79)
-        if car is Z and y > 1.48:
+        if car is Z and y > 1.82:
             # Below the open sugar scoops the apron runs under, rather than
             # through, the headlight reflector.
-            t = min(1, (y - 1.48) / 0.29)
+            t = min(1, (y - 1.82) / 0.24)
             t = t * t * (3 - 2 * t)
             cut = []
             for x, z in points:
@@ -128,8 +156,11 @@ def shell(car):
             - car.endsweep[1] * max(0, 1 - (hi - y) / 0.44) ** 2
         )
         half = [(x, y + end_offset * (x / w) ** 2, z) for x, z in points]
+        if car is Z:
+            half = s30_nose.upper_section(points, w, y, end_offset)
         rows.append([(-x, q, z) for x, q, z in half[:0:-1]] + half)
-    body = surface("Continuous pressed body shell", rows, paint)
+    body = (s30_nose.pressed_shell(rows, paint, seal) if car is Z
+            else surface("Continuous pressed body shell", rows, paint))
     # Inside the glass, the top of the shell is the cabin floor and rear parcel shelf.
     body.data.materials.append(cloth)
     for face in body.data.polygons:
@@ -137,15 +168,19 @@ def shell(car):
         if car.cabin[0][0] + 0.022 < y < car.cabin[-1][0] - 0.022:
             cabin_width = curve(car.cabin, y)[0]
             if abs(x) < cabin_width - 0.028:
-                face.material_index = 1
+                face.material_index = len(body.data.materials) - 1
     for front, row in ((False, rows[0]), (True, rows[-1])):
         # Vertical face follows the plan-view sweep, including its lower edge.
-        half = row[len(row) // 2 : len(row) // 2 + 8]
+        half = row[len(row) // 2 :]
+        half = half[:1 + max(range(len(half)), key=lambda i: half[i][0])]
         w = car.shell[-1 if front else 0][1]
         sill = car.shell[-1 if front else 0][-1]
         top = [(-x, y, z) for x, y, z in half[:0:-1]] + half
         base = [(x, y, sill + 0.014 * (abs(x) / w) ** 2) for x, y, z in top]
-        surface("Bumper panel", [top, base], paint, reverse=not front)
+        if car is Z and front:
+            s30_nose.apron(top, base, paint, void)
+        else:
+            surface("Bumper panel", [top, base], paint, reverse=not front)
         inward = -1 if front else 1
         inner = [(x * 0.86, y + inward * 0.39, 0.184) for x, y, z in base]
         surface("Bumper underside", [base, inner], seal)
@@ -203,6 +238,42 @@ def shell(car):
         surface("Pressed sill", sill_rows, paint if car is not B else seal, reverse=side < 0)
 
 
+def s30_hatch(crown, lo, back):
+    # A separate stamped surround, with the stainless reveal pressed
+    # into a continuous rubber gasket. Sample the corners by arc length.
+    a, b = lo + 0.19, back - 0.042
+    r = 0.068
+    turns = [r * (1 - cos(t)) for t in seq(0, pi / 2, 11)]
+    ys = [a+t for t in turns[:-1]] + seq(a+r, b-r, 21) + [b-t for t in reversed(turns[:-1])]
+
+    def width(y):
+        dy = max(0, a+r-y, y-b+r)
+        inset = r-sqrt(max(0, r*r-dy*dy))
+        return 0.881-inset/curve(Z.cabin,y)[1]
+
+    for l, h in ((lo, a), (b, back-0.010)):
+        surface("Hatch pressing", [[crown(y,u) for u in seq(-1,1,35)] for y in seq(l,h,8)],paint)
+    for side in (-1,1):
+        rows = [[crown(y,side*u) for u in seq(width(y),1,7)] for y in ys]
+        surface("Hatch pressing", rows, paint, reverse=side<0)
+    rows = []
+    for y in ys:
+        row = []
+        for u in seq(-1,1,29):
+            p = Vector(crown(y,u*width(y)))
+            p.z += 0.014*(1-u*u)*sin(pi*(y-a)/(b-a))
+            row.append(p)
+        rows.append(row)
+    surface("S30 backlight",rows,glass)
+    edge = rows[0] + [row[-1] for row in rows[1:-1]] + rows[-1][::-1] + [row[0] for row in rows[-2:0:-1]]
+    tube("Hatch glass seal",edge,seal,0.013,closed=True)
+    outward = Vector((0,-0.0047,0.0106))
+    tube("Hatch reveal",[p+outward for p in edge],bright,0.0042,closed=True)
+    for side in (-1,1):
+        tube("Hatch shut line",[crown(y,side*0.967) for y in seq(lo,back+0.05,46)],seal,0.0031)
+    tube("Hinge seam",[crown(back+0.05,u) for u in seq(-0.967,0.967,34)],seal,0.0031)
+
+
 def cabin(car):
     lo, hi = car.cabin[0][0], car.cabin[-1][0]
     back, front = car.roof
@@ -231,10 +302,13 @@ def cabin(car):
             rows = [[crown(y, u) for u in seq(left, right, 15)] for y in seq(a, b, 22)]
             surface("Cabin / " + mat.name, rows, mat)
 
-    glass_top(lo, lo + 0.048, paint)
-    glass_top(lo + 0.048, lo + 0.062, seal)
-    glass_top(lo + 0.062, back - 0.024, glass)
-    glass_top(back - 0.024, back - 0.010, seal)
+    if car is Z:
+        s30_hatch(crown, lo, back)
+    else:
+        glass_top(lo, lo + 0.048, paint)
+        glass_top(lo + 0.048, lo + 0.062, seal)
+        glass_top(lo + 0.062, back - 0.024, glass)
+        glass_top(back - 0.024, back - 0.010, seal)
     glass_top(back - 0.010, front, paint)
     glass_top(front, front + 0.019, seal)
     glass_top(front + 0.019, hi - 0.039, glass)
@@ -319,50 +393,145 @@ def cabin(car):
     # Seats and controls read through the smoked glazing.
     for side in (-1, 1):
         x = 0.35 * side
-        box("Sport seat squab", (x, -0.28, 0.76), (0.43, 0.48, 0.12), cloth, 0.058)
-        box(
-            "Seat backrest",
-            (x, -0.46, 0.915),
-            (0.398, 0.125, 0.38),
-            cloth,
-            0.058,
-            rotation=(0.16, 0, 0),
-        )
-        box("Headrest", (x, -0.50, 1.123), (0.225, 0.110, 0.122), cloth, 0.044, rotation=(0.10, 0, 0))
+        # The right-hand seat slides back on its runners to accommodate the driver's helmet.
+        rail = 0.118 if car is Z and side > 0 else 0
+        seat_h = 0.472 if car is Z else 0.505
+        box("Sport seat squab", (x, -0.28 - rail, seat_h), (0.43, 0.48, 0.12), cloth, 0.058,
+            rotation=(0.10 if car is Z else 0.0, 0, 0))
+        if car is Z:
+            s30_seat_back(x, rail)
+        else:
+            box(
+                "Seat backrest",
+                (x, -0.46, 0.803),
+                (0.398, 0.125, 0.58),
+                cloth,
+                0.058,
+                rotation=(0.16, 0, 0),
+            )
+            box("Headrest", (x, -0.50, 1.123), (0.225, 0.110, 0.122), cloth, 0.044, rotation=(0.10, 0, 0))
+        if car is Z:
+            continue
         for dx in (-0.155, 0.155):
-            ellipsoid("Seat bolster", (x + dx, -0.414, 0.921), (0.063, 0.067, 0.162), cloth, 0.12)
-    y_dash = hi - 0.22
-    box("Instrument panel", (0, y_dash, 0.802), (1.35, 0.31, 0.104), cloth, 0.046)
-    sx = -0.353 if car is B else 0.353  # LHD Porsche, RHD Japanese coupes.
-    turned(
-        "Three spoke steering rim",
-        (sx, y_dash - 0.165, 0.957),
-        (0, -0.80, 0.60),
-        [(-0.009, 0.128), (-0.012, 0.137), (0, 0.145), (0.012, 0.137), (0.009, 0.128), (-0.009, 0.128)],
-        seal,
-    )
-    box("Steering wheel centre", (sx, y_dash - 0.16, 0.94), (0.192, 0.058, 0.063), cloth, 0.024)
+            ellipsoid("Seat bolster", (x + dx, -0.409 - rail, 0.806), (0.063, 0.067, 0.206), cloth, 0.12)
+    if car is Z:
+        s30_luggage_bay()
+        s30_floor()
+        from s30_dash import install
+
+        mirror = material("S30 silvered glass", (0.61, 0.63, 0.63), 0.95, 0.12)
+        install(cloth, seal, mirror, crown, front, hi)
+    else:
+        from club_dash import install
+
+        install(car, seal, paint, crown, front, hi)
+        parked_blade = seal.copy()
+        parked_blade.name = "Parked wiper"
+        for side in (-1, 1):
+            x = side * 0.26
+            y = hi - 0.001
+            p = Vector(crown(y, x / 0.68))
+            q = Vector(crown(y - 0.030, (x + 0.33) / 0.69))
+            tube("Wiper arm", [p + Vector((0, 0, 0.009)), q + Vector((0, 0, 0.008))], parked_blade, 0.006)
+            tube(
+                "Wiper blade",
+                [q + Vector((-0.15, 0, 0.010)), q + Vector((0.12, -0.006, 0.010))],
+                parked_blade,
+                0.008,
+            )
     for side in (-1, 1):
-        x = side * 0.26
-        y = hi - 0.001
-        p = Vector(crown(y, x / 0.68))
-        q = Vector(crown(y - 0.030, (x + 0.33) / 0.69))
-        tube("Wiper arm", [p + Vector((0, 0, 0.009)), q + Vector((0, 0, 0.008))], seal, 0.006)
-        tube(
-            "Wiper blade",
-            [q + Vector((-0.15, 0, 0.010)), q + Vector((0.12, -0.006, 0.010))],
-            seal,
-            0.008,
-        )
         if car is Z:
             pos = (side * 0.718, 0.95, 0.838)
             tube("Wing mirror stalk", [(side * 0.708, 0.97, 0.742), pos], seal, 0.018)
-            ellipsoid("Bullet wing mirror", pos, (0.066, 0.110, 0.054), seal)
-        else:
-            pos = (side * (0.890 if car is R else 0.857), hi - 0.14, 0.898)
-            tube("Mirror pedestal", [(side * 0.715, hi - 0.082, 0.847), pos], paint, 0.031)
-            ellipsoid("Aerodynamic mirror", pos, (0.098, 0.099, 0.061), paint)
-        ellipsoid("Mirror glass", (pos[0], pos[1] - 0.067, pos[2]), (0.056, 0.022, 0.035), reflector)
+            axis = (-0.076 if side>0 else 0.302,-1.0,0.105)
+            turned("Bullet wing mirror",pos,axis,[(-.103,0),(-.098,.012),(-.078,.027),
+                   (-.048,.044),(-.016,.054),(.043,.059),(.063,.058),(.067,.055),
+                   (.065,.052),(.048,.051)],seal)
+            turned("Convex wing mirror",pos,axis,
+                   [(.062-0.72*r*r,r) for r in seq(.053,0.0,13)],mirror)
+
+
+
+def s30_floor():
+    for side in (-1, 1):
+        for dx in (-0.134, 0.134):
+            box("Seat runner", (side*0.35+dx, -0.338, 0.388), (0.036, 0.46, 0.089), seal, 0.008)
+        rows = []
+        for x,z in [(0.547,0.358),(0.589,0.369),(0.656,0.498),(0.695,0.635),(0.707,0.755),(0.704,0.785)]:
+            rows.append([(side*(x-0.037*abs((y+0.22)/0.55)**2),y,z) for y in seq(-0.74,0.29,32)])
+        surface("Door inner trim", rows, cloth, reverse=side>0)
+        box("Padded door pull", (side*0.657,-0.241,0.644), (0.078,0.238,0.048),seal,0.021)
+        box("Interior latch recess", (side*0.681,-0.055,0.724), (0.021,0.099,0.038),seal,0.009)
+        box("Door release lever", (side*0.668,-0.054,0.729), (0.011,0.066,0.012),bright,0.005)
+    rows=[]
+    for y,h,w in [(-0.76,0.60,0.149),(-0.58,0.569,0.131),(-0.26,0.548,0.115),
+                  (0.05,0.559,0.132),(0.23,0.605,0.172),(0.34,0.708,0.231)]:
+        rows.append([(w*cos(a),y,0.324+(h-0.324)*max(0.0, sin(a))**0.61) for a in seq(0,pi,27)])
+    surface("Carpeted transmission tunnel",rows,cloth,reverse=True)
+    box("Console surround", (0,-0.028,0.563), (0.197,0.33,0.042),seal,0.015)
+    turned("Lever gaiter", (0,-0.052,0.583),(0,0,1),
+           [(0,0.060),(0.009,0.055),(0.012,0.043),(0.022,0.050),(0.028,0.033),
+            (0.037,0.037),(0.046,0.023),(0.060,0.014)],seal,32)
+    tube("Selector shaft", [(0,-0.052,0.623),(0,-0.070,0.684)],bright,0.007)
+    ellipsoid("Selector knob",(0,-0.070,0.682),(0.022,0.025,0.027),seal)
+    for x,w in [(0.258,0.058),(0.365,0.064),(0.468,0.037)]:
+        tube("Pedal arm", [(x,0.253,0.610),(x,0.211,0.432)],seal,0.0065)
+        box("Rubber pedal", (x,0.20,0.427),(w,0.016,0.051),seal,0.005,rotation=(0.22,0,0))
+
+
+def s30_seat_back(x, rail):
+    levels = [(0.442, 0.154, 0.045), (0.498, 0.183, 0.054), (0.604, 0.194, 0.064),
+              (0.720, 0.191, 0.062), (0.792, 0.195, 0.065), (0.903, 0.211, 0.069),
+              (0.980, 0.204, 0.064), (1.025, 0.188, 0.057), (1.064, 0.164, 0.050),
+              (1.084, 0.121, 0.043), (1.091, 0.055, 0.027), (1.092, 0.010, 0.012)]
+    def cushion(h, a):
+        width, depth = curve(levels, h)
+        lateral, front = cos(a), sin(a)
+        cy = -0.432 - rail - (h - 0.745) * 0.20
+        px = width * (1 if lateral >= 0 else -1) * abs(lateral)**0.72
+        py = depth * (1 if front >= 0 else -1) * abs(front)**0.72
+        # The rolled sides are sewn into the backrest. Their loft tapers at both ends.
+        wings = 0.070 * exp(-((abs(lateral) - 0.83) / 0.17)**2 - ((h - 0.819) / 0.177)**4)
+        tuck = 0.0026 * (0.5 + 0.5*cos((h - 0.60)*2*pi/0.048))**7 * exp(-(px/0.128)**8)
+        return (x + px, cy + py + max(0.0, front)**0.5 * (wings - tuck), h)
+    heights = sorted(set([v[0] for v in levels] + seq(0.445, 1.089, 82)))
+    surface("Bucket backrest", [[cushion(h, a) for a in angles(64)] for h in heights], cloth, wrap=True)
+    for side in (-1, 1):
+        a = 0.817 if side > 0 else pi - 0.817
+        tube("Backrest inset piping", [cushion(h, a) for h in heights if 0.50 <= h <= 1.065],
+             seal, 0.0019, count=6)
+        turned("Head restraint stay", (x+side*0.059,-0.499-rail,1.083), (0,0,1),
+               [(0,0.0065),(0.039,0.0065)], bright, 12)
+    box("Padded head restraint", (x,-0.507-rail,1.156), (0.211,0.098,0.090), cloth, 0.040,
+        rotation=(0.10,0,0))
+
+
+def s30_luggage_bay():
+    vinyl = material("S30 luggage vinyl", (0.036, 0.041, 0.044), 0.0, 0.59)
+    belt = material("Woven luggage webbing", (0.075, 0.067, 0.052), 0.0, 0.94)
+    # The mat follows the step over the differential. Turn its lip under the hatch sill.
+    rows = []
+    for y, h, width in [(-1.73, 0.766, 0.465), (-1.68, 0.721, 0.50), (-1.56, 0.673, 0.52),
+                        (-1.35, 0.672, 0.52), (-0.91, 0.688, 0.53), (-0.70, 0.698, 0.53),
+                        (-0.58, 0.767, 0.51)]:
+        rows.append([(u * width, y, h + 0.012 * abs(u) ** 6) for u in seq(-1, 1, 19)])
+    surface("Luggage floor mat", rows, vinyl)
+    for side in (-1, 1):
+        cx = side * 0.552
+        turned("Trimmed strut tower", (cx, -1.19, 0.70), (0, 0, 1),
+               [(-0.02, 0.157), (0.06, 0.153), (0.14, 0.131), (0.214, 0.083), (0.22, 0.065)], vinyl, 36)
+        turned("Strut inspection cap", (cx, -1.19, 0.919), (0, 0, 1),
+               [(0, 0.068), (0.007, 0.071), (0.018, 0.060), (0.020, 0.001)], seal, 32)
+        # Webbing lies slack across the floor; a stamped slide buckle doubles the strap back.
+        strap = []
+        for y, h, x in [(-1.59, 0.698, 0.37), (-1.48, 0.680, 0.35), (-1.28, 0.679, 0.31),
+                        (-1.06, 0.691, 0.27), (-0.90, 0.698, 0.23), (-0.73, 0.714, 0.20)]:
+            strap.append([(side*x+dx, y, h) for dx in (-0.019, 0.019)])
+        surface("Luggage retaining belt", strap, belt)
+        bx = side*0.306
+        tube("Luggage belt slide", [(bx+dx, -1.26+dy, 0.685) for dx,dy in
+             [(-0.024,-0.014), (0.024,-0.014), (0.024,0.014), (-0.024,0.014)]],
+             bright, 0.0032, closed=True, count=6)
 
 
 def end_panel(car, front, name, x0, x1, z0, z1, mat, offset=0.006, radius=0.012):
@@ -405,14 +574,34 @@ def number_plate(car, front=False):
     s = 1 if front else -1
     z = 0.34 if front else (0.42 if car is B else 0.48)
     p = 0.037 if not front else 0.031
+    x0 = 0.0
+    if car is Z and front:
+        # Offset on two stays fixed to the bumper, leaving the core exposed.
+        x0, z, p = 0.275, 0.294, 0.045
     y = body_end(car, front, 0) + s * p
-    box("Plate surround", (0, y, z), (0.338, 0.017, 0.165), seal, 0.009)
-    box("Reflective plate", (0, y + s * 0.011, z), (0.314, 0.008, 0.148), plate, 0.008)
+    box("Plate surround", (x0, y, z), (0.338, 0.017, 0.165), seal, 0.009)
+    box("Reflective plate", (x0, y + s * 0.011, z), (0.314, 0.008, 0.148), plate, 0.008)
     num = "• S 30" if car is Z else "9 64" if car is B else "• 3 2"
+    if car in (MR, HATCH):
+        num = "MR  24" if car is MR else "R  16"
     text_badge(
-        "Registration district", "SHIOKAZE  300", 0, y + s * 0.017, z + 0.039, 0.021, seal, front
+        "Registration district", "SHIOKAZE  300", x0, y + s * 0.017, z + 0.039, 0.021, seal, front
     )
-    text_badge("Registration number", num, 0, y + s * 0.017, z - 0.020, 0.066, seal, front)
+    text_badge("Registration number", num, x0, y + s * 0.017, z - 0.020, 0.066, seal, front)
+    if car is Z and not front:
+        # Recessed plate light and two fasteners fixed through the enamel.
+        box("Plate illuminator", (0, y - 0.002, z + 0.097), (0.176, 0.086, 0.024), seal, 0.009)
+        box("Plate illuminator lip", (0, y - 0.043, z + 0.098), (0.155, 0.007, 0.008), bright, 0.003)
+    if car is Z:
+        for x in (x0-0.104, x0+0.104):
+            if front:
+                anchor = body_end(car, True, x) + 0.018
+                box("Plate stay", (x, (anchor+y)/2, z+0.049), (0.024, y-anchor, 0.028), alloy, 0.002)
+            turned("Plate washer", (x, y, z + 0.049), (0, s, 0),
+                   [(0.015, 0.009), (0.017, 0.008), (0.017, 0.004)], alloy, 20)
+            turned("Plate bolt", (x, y, z + 0.049), (0, s, 0),
+                   [(0.016, 0.006), (0.020, 0.006), (0.021, 0.0001)], bright, 6)
+
 
 
 def round_lights(car, side):
@@ -432,44 +621,7 @@ def round_lights(car, side):
     def orbit(c, r, aspect=1):
         return [c + u * r * cos(a) + v * r * aspect * sin(a) for a in angles(64)]
 
-    if is_z:
-        rows = []
-        for dist, r in [
-            (-0.50, 0.048),
-            (-0.33, 0.094),
-            (-0.22, 0.132),
-            (-0.10, 0.149),
-            (0.03, 0.154),
-            (0.086, 0.151),
-            (0.090, 0.144),
-        ]:
-            ring = orbit(center + Vector((0, dist, 0.024 * min(1, max(0, -dist / 0.26)))), r)
-            # Forward lower lip and swept-back brow of the recessed headlamp bucket.
-            rows.append([p + Vector((0, -0.064 * sin(a), 0)) for p, a in zip(ring, angles(64))])
-        surface("Painted sugar scoop", rows, paint, wrap=True)
-        # Carry the outboard edge into the valance beneath the light. The
-        # inner bowl stays open while the wing stays continuous in side view.
-        outer_side = []
-        for ring in rows[1:]:
-            pt = max(ring, key=lambda p: p.x * side)
-            lower = Vector((pt.x - 0.018 * side, pt.y - 0.04, 0.422))
-            outer_side.append([pt, pt.lerp(lower, 0.55) + Vector((0.006 * side, 0, 0)), lower])
-        surface("Headlight wing return", outer_side, paint)
-        # Traverse just the lower semicircle in order, including its endpoints.
-        ring = rows[-1]
-        apron = []
-        for k in range(32, 65):
-            pt = ring[k % 64]
-            bottom = Vector((pt.x * 0.989, pt.y - 0.028, 0.427))
-            apron.append([pt, pt.lerp(bottom, 0.48) + Vector((0, 0.009, 0)), bottom])
-        surface("Lower scoop apron", apron, paint)
-        surface(
-            "Deep headlamp bucket",
-            [rows[-1], orbit(center + axis * 0.007, radius * 0.93)],
-            seal,
-            wrap=True,
-        )
-    else:
+    if not is_z:
         rows = []
         for dist, rx, rz, drop in [
             (-1.02, 0.138, 0.067, 0.002),
@@ -496,6 +648,9 @@ def round_lights(car, side):
         bright if is_z else seal,
         64,
     )
+    if is_z:
+        s30_nose.sealed_beam(center,axis,u,v,radius,seal,reflector,lens,optic,bright)
+        return
     turned(
         "Concave parabolic reflector",
         center,
@@ -646,60 +801,44 @@ def spoiler(car):
             mesh("Ducktail end cap", row, [tuple(range(len(row)))], paint, False)
 
 
+def s30_cluster(side, reverse_lens):
+    """The gasket, plated case and moulded covers follow the curved rear wing."""
+    def mould(name, x, z, width, height, radius, proud, bevel, finish):
+        half = width / 2
+        rows = []
+        edge = seq(0, radius, 8)
+        cuts = sorted(set(seq(-half, half, 19) + [t * (half - d) for t in (-1, 1) for d in edge]))
+        for u in cuts:
+            corner = max(0, abs(u) - half + radius)
+            extent = height / 2 - radius + sqrt(max(0, radius**2 - corner**2))
+            section = []
+            for v in (1, 0.965, 0.90, 0.74, 0.38, 0, -0.38, -0.74, -0.90, -0.965, -1):
+                inset = min(half - abs(u), (1 - abs(v)) * extent)
+                roundover = sqrt(max(0, 1 - max(0, 1 - inset / bevel) ** 2))
+                face = proud - bevel * (1 - roundover) + 0.002 * (1 - v * v)
+                section.append((x + u, body_end(Z, False, x + u) - face, z + extent * v))
+            rows.append(section)
+        surface(name, rows, finish)
+
+    x = side * 0.46
+    mould("Tail lamp gasket", x, 0.586, 0.445, 0.209, 0.028, 0.018, 0.008, seal)
+    mould("Die-cast lamp surround", x, 0.586, 0.426, 0.198, 0.024, 0.027, 0.009, bright)
+    mould("Stop lamp", x, 0.626, 0.406, 0.100, 0.014, 0.040, 0.013, red)
+    mould("Amber flasher", x, 0.533, 0.406, 0.072, 0.014, 0.038, 0.011, amber)
+    mould("Reversing lens", side * 0.342, 0.533, 0.087, 0.063, 0.009, 0.044, 0.006, reverse_lens)
+
+
 def front_rear(car):
     if car is Z:
+        reverse_lens = material("Reverse lamp glass", (0.25, 0.27, 0.26), 0.24, 0.21)
         end_panel(car, False, "Satin S30 rear panel", -0.704, 0.704, 0.467, 0.706, seal, 0.010, 0.029)
         for s in (-1, 1):
             round_lights(car, s)
-        end_panel(car, True, "Radiator aperture", -0.572, 0.572, 0.350, 0.516, void, 0.010, 0.032)
-        stripes(car, True, -0.541, 0.541, 0.363, 0.487, 0.024, alloy)
-        end_panel(car, True, "Intercooler aperture", -0.453, 0.453, 0.202, 0.327, seal, 0.013, 0.016)
-        stripes(car, True, -0.401, 0.401, 0.211, 0.309, 0.012, iron, 0.023)
+        s30_nose.cooling_pack(lambda x: body_end(car, True, x), alloy, iron, seal, bright)
         for s in (-1, 1):
             x = s * 0.60
-            end_panel(
-                car, True, "Rubber bumper overrider", x - 0.107, x + 0.107, 0.312, 0.369, seal, 0.024
-            )
             end_panel(car, True, "Front amber signal", x - 0.078, x + 0.078, 0.250, 0.291, amber, 0.024)
-            x = s * 0.46
-            end_panel(
-                car,
-                False,
-                "S30 tail lamp frame",
-                x - 0.212,
-                x + 0.212,
-                0.487,
-                0.685,
-                bright,
-                0.016,
-                0.028,
-            )
-            end_panel(car, False, "Stop lamp", x - 0.203, x + 0.203, 0.576, 0.676, red, 0.025)
-            end_panel(car, False, "Amber flasher", x - 0.203, x + 0.203, 0.497, 0.569, amber, 0.025)
-            end_panel(
-                car,
-                False,
-                "Reversing lens",
-                x - s * 0.118 - 0.042,
-                x - s * 0.118 + 0.042,
-                0.509,
-                0.569,
-                lens,
-                0.033,
-            )
-            for z in (0.513, 0.534, 0.553, 0.593, 0.617, 0.641, 0.659):
-                end_panel(
-                    car,
-                    False,
-                    "Fresnel lens rib",
-                    x - 0.191,
-                    x + 0.191,
-                    z,
-                    z + 0.003,
-                    garnet,
-                    0.029,
-                    0.001,
-                )
+            s30_cluster(s, reverse_lens)
         text_badge(
             "Rear hatch script",
             "Fairlady Z",
@@ -710,7 +849,6 @@ def front_rear(car):
             bright,
             italic=True,
         )
-        end_panel(car, False, "Rear bumper blade", -0.683, 0.683, 0.352, 0.402, bright, 0.024, 0.023)
     elif car is B:
         for s in (-1, 1):
             round_lights(car, s)
@@ -930,10 +1068,11 @@ def front_rear(car):
             italic=True,
         )
     number_plate(car)
-    if car is not Z:
-        number_plate(car, True)
+    number_plate(car, True)
     # Lower edge follows the curved plan of the bumper.
     for front in (True, False):
+        if car is Z:
+            continue  # Both S30 valances have a full wraparound pressing.
         row = car.shell[-1 if front else 0]
         w = row[1]
         b = row[-1]
@@ -952,9 +1091,9 @@ def front_rear(car):
             )
         surface("Lower bumper lip", rows, seal if front else paint, wrap=True)
     # Working, hollow exhaust outlets.
-    for x in [-0.49, -0.55] if car is Z else [-0.54, 0.54] if car is B else [-0.58]:
+    for x in [-0.48, -0.56] if car is Z else [-0.54, 0.54] if car is B else [-0.58]:
         y = body_end(car, False, x)
-        radius = 0.031 if car is Z else 0.053
+        radius = 0.037 if car is Z else 0.053
         turned(
             "Exhaust rolled tip",
             (x, y, 0.205),
@@ -968,6 +1107,10 @@ def front_rear(car):
             ],
             bright,
         )
+        if car is Z:
+            turned("Sooted inner sleeve", (x, y, 0.205), (0, -1, 0),
+                   [(0.039, radius * 0.806), (-0.031, radius * 0.80), (-0.031, 0.0001)], void)
+            continue
         turned(
             "Tailpipe interior",
             (x, y, 0.205),
@@ -997,14 +1140,14 @@ def bumper_contour(car, front, reach=0.42):
 def bumpers(car):
     for front in (True, False):
         reach = 0.41 if front else 0.38
-        path = bumper_contour(car, front, reach)
         d = 1 if front else -1
         if car is B:
             profile = [(0.256, 0.009), (0.275, 0.021), (0.299, 0.036), (0.314, 0.041), (0.323, 0.037)]
             upper = [(0.405, 0.007), (0.418, 0.031), (0.439, 0.037), (0.452, 0.021), (0.457, 0.001)]
         elif car is Z:
             profile = [(0.155, 0.004), (0.166, 0.021), (0.188, 0.035), (0.200, 0.020), (0.204, 0.003)]
-            upper = [(0.325, 0.010), (0.339, 0.026), (0.350, 0.030), (0.359, 0.014)]
+            upper = [(0.323,0.002),(0.325,0.039),(0.332,0.064),(0.343,0.073),
+                     (0.357,0.071),(0.365,0.064),(0.370,0.047),(0.371,0.020),(0.367,0.002)]
         else:
             profile = [(0.159, 0.003), (0.176, 0.021), (0.193, 0.032), (0.202, 0.024), (0.212, 0.001)]
             upper = [(0.414, 0.001), (0.426, 0.016), (0.447, 0.020), (0.476, 0.007), (0.479, 0.001)]
@@ -1022,11 +1165,19 @@ def bumpers(car):
                 upper = [(0.398, 0.002), (0.412, 0.019), (0.455, 0.036), (0.471, 0.022), (0.478, 0.004)]
                 profile = [(0.223, 0.002), (0.234, 0.021), (0.259, 0.029), (0.271, 0.009)]
             else:
-                upper = [(0.352, 0.003), (0.368, 0.022), (0.390, 0.030), (0.400, 0.009)]
+                upper = [
+                    (0.330, 0.002), (0.332, 0.044), (0.339, 0.071),
+                    (0.355, 0.082), (0.376, 0.084), (0.387, 0.077),
+                    (0.396, 0.059), (0.399, 0.025), (0.397, 0.002),
+                ]
+                profile = [(0.184, -0.164), (0.193, -0.085), (0.201, -0.058),
+                           (0.218, -0.043), (0.270, 0.008), (0.304, 0.006), (0.341, 0.001)]
         for band, mat, name in [
             (profile, seal if front and car is not Z else paint, "Lower valance"),
             (upper, bright if car is Z else paint, "Integral bumper moulding"),
         ]:
+            wrap_length = 0.59 if car is Z and front and band is profile else reach
+            path = bumper_contour(car, front, wrap_length)
             rows = []
             for i, (x, y) in enumerate(path):
                 a = Vector(path[max(0, i - 1)])
@@ -1034,13 +1185,31 @@ def bumpers(car):
                 tangent = (b - a).normalized()
                 normal = Vector((-d * tangent.y, d * tangent.x))
                 taper = min(1, i / 6, (len(path) - 1 - i) / 6)
+                lift = 0.0
+                inset = 0.0
+                if car is Z and front:
+                    # Roll the end of the blade and the valance back into the wing.
+                    inset = 0.018 * (1 - taper)**2
+                    taper = 0.55 + 0.45 * taper
+                if car is Z and not front and band is profile:
+                    # Arched clearance over both exhaust tips.
+                    t = min(1.0, max(0.0, (abs(x + 0.52) - 0.065) / 0.048))
+                    lift = 0.077 * (1 - t * t * (3 - 2 * t))
+                    # Tuck the return inside the quarter where the outer
+                    # pressing reaches below the apron.
+                    inset = 0.052 * min(1.0, max(0.0, (y + 1.895) / 0.15))
                 rows.append(
                     [
-                        (x + normal.x * offset * taper * 0.52, y + normal.y * offset * taper * 0.65, z)
+                        (x + normal.x * (offset * taper * 0.52 - inset), y + normal.y * offset * taper * 0.65,
+                         z + lift * max(0.0, (0.30 - z) / 0.116))
                         for z, offset in band
                     ]
                 )
-            surface(name, rows, mat)
+            surface(name, rows, mat, reverse=car is Z and not front)
+            if car is Z and front:
+                for k, cap in enumerate((rows[0], rows[-1])):
+                    face = tuple(range(len(cap)))
+                    mesh(name + " rolled end", cap, [face if k else face[::-1]], mat, False)
         if car is B or car is R:
             for side in (-1, 1):
                 # The bumper joint continues around the corner into the front/rear wing.
@@ -1121,27 +1290,14 @@ def service_panels(car):
         for f in seq(0, 1, 49):
             y = y0 + (y1 - y0) * f
             x = s * ((0.60 if car is not B else 0.52) - (0.08 if car is not B else 0.14) * f)
-            pts.append((x, y, hood_height(y, x)))
-        tube("Bonnet perimeter", pts, seal, 0.0030)
+            if car is Z:
+                # The bonnet edge turns inboard before the recessed lamp mouth.
+                x -= s * (0.108 * s30_nose.ease((y-1.30)/0.42))
+            pts.append((x, y, hood_height(y, x) - (0.0035 if car is Z else 0.0)))
+        tube("Bonnet perimeter", pts, seal, 0.0016 if car is Z else 0.0030)
         y = 0.86 if car is not Z else 1.62
         w, _, h, _ = curve(car.shell, y)
         ellipsoid("Wing repeater", (s * (w + 0.001), y, h - 0.121), (0.007, 0.045, 0.018), amber)
-    if car is Z:
-        rows = []
-        for y in seq(y0, 1.78, 45):
-            t = (y - y0) / (1.78 - y0)
-            w = 0.222 * (1 - 0.59 * t)
-            rows.append(
-                [
-                    (
-                        w * u,
-                        y,
-                        hood_height(y, w * u) + 0.029 * (1 - u * u) ** 2 * sin(pi * (0.07 + 0.93 * t)),
-                    )
-                    for u in seq(-1, 1, 19)
-                ]
-            )
-        surface("Stamped bonnet power bulge", rows, paint)
     if car is R:
         for s in (-1, 1):
             pts = []
@@ -1155,6 +1311,29 @@ def service_panels(car):
                     pts.append((s * (w - 0.001), y, h - 0.179))
             if len(pts) > 1:
                 tube("Side protector", pts, paint, 0.011)
+
+
+def disc_and_caliper(side, rim):
+    axis = (side, 0, 0)
+    # A two-cheek vented rotor and the raised bell that bolts to the hub.
+    turned("Brake disc", (0, 0, 0), axis, [
+        (-0.019, 0.001), (-0.019, rim * 0.78), (-0.012, rim * 0.78),
+        (-0.012, rim * 0.715), (0.002, rim * 0.715), (0.002, rim * 0.78),
+        (0.009, rim * 0.78), (0.010, rim * 0.765), (0.010, rim * 0.48),
+        (0.016, rim * 0.44), (0.017, 0.001),
+    ], iron, 72)
+    y = -rim * 0.57
+    box("Brake calliper", (side * 0.022, y, 0.060), (0.049, 0.066, 0.11), alloy, 0.015)
+    # The pad backing and spring clip stay with the caliper as the disc turns.
+    box("Caliper pad", (side * 0.014, y + 0.021, 0.058), (0.009, 0.046, 0.101), seal, 0.004)
+    for z in (0.027, 0.092):
+        center = (0, y - 0.002, z)
+        turned("Caliper bridge boss", center, axis, [(0.043, 0.014), (0.047, 0.013),
+               (0.048, 0.011), (0.048, 0.001)], alloy, 24)
+        turned("Caliper bridge bolt", center, axis, [(0.048, 0.0075), (0.050, 0.0075),
+               (0.051, 0.0065), (0.051, 0.004), (0.049, 0.0035)], iron, 6)
+    tube("Caliper spring clip", [(side * 0.047, y + dy, 0.060 + dz) for dy, dz in
+         [(0.015, -0.024), (0.004, -0.010), (0.014, 0.006), (0.004, 0.024)]], bright, 0.0016)
 
 
 def wheels(car):
@@ -1237,16 +1416,7 @@ def wheels(car):
                 bright,
                 64,
             )
-            turned(
-                "Brake disc",
-                (0, 0, 0),
-                axis,
-                [(-0.019, 0.001), (-0.019, rim * 0.78), (0.009, rim * 0.78), (0.010, 0.001)],
-                iron,
-            )
-            box(
-                "Brake calliper", (side * 0.022, -rim * 0.57, 0.060), (0.049, 0.066, 0.11), alloy, 0.018
-            )
+            disc_and_caliper(side, rim)
             col = alloy if car is not B else gold
             count = 8 if car is Z else 12 if car is B else 5
             for k in range(count):
@@ -1300,15 +1470,62 @@ def wheels(car):
                 obj.parent = pivot
 
 
+def club_trim(car):
+    mid = car is MR
+    # Both fascias follow the swept plan of the body. The MR has lamps in
+    # raised, body-colour pods; the short hatch uses fixed rectangular lamps.
+    head_z = 0.605 if mid else 0.545
+    tail_z = 0.645 if mid else 0.732
+    for side in (-1, 1):
+        cx = side * (0.590 if mid else 0.603)
+        if mid:
+            box("Raised headlamp pod", (cx, 1.66, head_z), (.271,.29,.145), paint, .020)
+            box("Pop-up quartz lamp", (cx,1.810,head_z), (.231,.014,.101), lens,.010)
+        else:
+            end_panel(car, True, "Headlamp frame", cx-.131,cx+.131,head_z-.065,head_z+.065,seal,.016)
+            end_panel(car, True, "Headlamp glass", cx-.119,cx+.119,head_z-.053,head_z+.053,lens,.024)
+        end_panel(car,True,"Bumper repeater",cx-.060,cx+.060,.295,.324,amber,.041)
+        cx = side * (.52 if mid else .65)
+        hw = .221 if mid else .099
+        end_panel(car,False,"Tail surround",cx-hw,cx+hw,tail_z-.071,tail_z+.071,seal,.018)
+        end_panel(car,False,"Stop lamp",cx-hw+.009,cx+hw-.009,tail_z-.052,tail_z+.052,red,.024)
+        if mid:
+            for j in range(6):
+                box("Engine deck louvre", (side*.30,-1.34-j*.078,.778),(.48,.038,.020),seal,.006)
+        else:
+            box("Liftgate spoiler foot",(side*.48,-1.45,1.376),(.08,.14,.065),seal,.012)
+    if not mid:
+        box("Liftgate visor",(0,-1.54,1.414),(1.39,.23,.041),paint,.016)
+    end_panel(car,True,"Radiator opening",-.40,.40,.209,.337,void,.022)
+    stripes(car,True,-.38,.38,.215,.324,.025,alloy,.029)
+    end_panel(car,False,"Lower valance",-.63,.63,.20,.303,seal,.021)
+    for x in ([-.51,.51] if mid else [-.48]):
+        pipe = (x,car.shell[0][0]-.028,.229)
+        turned("Exhaust tip",pipe,(0,-1,0),[(0,.046),(.056,.046),(.058,.034),(.019,.032)],bright)
+    number_plate(car,False)
+    text_badge("Tail script","AKASHIO MR" if mid else "TSUBAME R",0,
+               body_end(car,False,0)-.014,tail_z,.034,bright)
+
+
 def assemble(car):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     palette(car)
     shell(car)
     cabin(car)
+    if car is MR:
+        for obj in bpy.context.scene.objects:
+            if obj.name.startswith(("Sport seat", "Seat backrest", "Headrest", "Seat bolster")):
+                obj.location.z -= .145
+                obj.location.y += .10
+            if obj.name.startswith(("Three spoke steering rim", "Steering wheel centre", "Instrument panel")):
+                obj.location.z -= .145
     service_panels(car)
-    front_rear(car)
-    bumpers(car)
-    spoiler(car)
+    if car in (MR, HATCH):
+        club_trim(car)
+    else:
+        front_rear(car)
+        bumpers(car)
+        spoiler(car)
     wheels(car)
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -1322,10 +1539,18 @@ def assemble(car):
                 area.spaces.active.shading.color_type = "MATERIAL"
                 area.spaces.active.overlay.show_overlays = False
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(HERE / (car.slug + ".blend")), compress=True)
+    if car not in (MR, HATCH):
+        bpy.ops.wm.save_as_mainfile(filepath=str(HERE / (car.slug + ".blend")), compress=True)
+    if car is Z:
+        from s30_mirror import bake
+        bake(ROOT / "assets" / "garage" / "s30-flanks.png")
     from export import export_car
 
     export_car(ROOT / "assets" / "garage" / (car.slug + ".glb"))
+    if car is Z:
+        from s30_driver import build_driver
+        build_driver(ROOT / "assets" / "garage" / "s30-driver.glb")
+
 
 
 if __name__ == "__main__":

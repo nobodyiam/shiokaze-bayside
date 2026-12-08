@@ -1,0 +1,328 @@
+--- drivers/gles3/effects/copy_effects.cpp
++++ drivers/gles3/effects/copy_effects.cpp
+@@ -109,6 +109,7 @@
+ 
+ CopyEffects::~CopyEffects() {
+ 	singleton = nullptr;
++	glDeleteFramebuffers(1, &screen_color_fbo);
+ 	glDeleteBuffers(1, &screen_triangle);
+ 	glDeleteVertexArrays(1, &screen_triangle_array);
+ 	glDeleteBuffers(1, &quad);
+@@ -179,6 +180,30 @@
+ 	copy.shader.version_set_uniform(CopyShaderGLES3::SOURCE_SECTION, p_rect.position.x, p_rect.position.y, p_rect.size.x, p_rect.size.y, copy.shader_version, CopyShaderGLES3::MODE_COPY_SECTION_SOURCE);
+ 
+ 	draw_screen_quad();
++}
++
++void CopyEffects::filter_screen_color(GLuint p_texture, Size2i p_size, float p_luminance_multiplier) {
++	if (!copy.shader.version_bind_shader(copy.shader_version, CopyShaderGLES3::MODE_SCREEN_COLOR_MIP)) {
++		return;
++	}
++	if (!screen_color_fbo) {
++		glGenFramebuffers(1, &screen_color_fbo);
++	}
++	glBindFramebuffer(GL_FRAMEBUFFER, screen_color_fbo);
++	copy.shader.version_set_uniform(CopyShaderGLES3::COLOR_SCALE, p_luminance_multiplier, copy.shader_version, CopyShaderGLES3::MODE_SCREEN_COLOR_MIP);
++	int level = 0;
++	while (p_size.x > 1 || p_size.y > 1) {
++		// Exclude the attached destination from the sampler's accessible images.
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, level);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, level);
++		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, p_texture, ++level);
++		p_size = (p_size / 2).maxi(1);
++		glViewport(0, 0, p_size.x, p_size.y);
++		draw_screen_triangle();
++	}
++	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, level);
+ }
+ 
+ void CopyEffects::copy_screen(float p_multiply) {
+--- drivers/gles3/effects/copy_effects.h
++++ drivers/gles3/effects/copy_effects.h
+@@ -46,6 +46,7 @@
+ 	static CopyEffects *singleton;
+ 
+ 	// Use for full-screen effects. Slightly more efficient than screen_quad as this eliminates pixel overdraw along the diagonal.
++	GLuint screen_color_fbo = 0;
+ 	GLuint screen_triangle = 0;
+ 	GLuint screen_triangle_array = 0;
+ 
+@@ -64,6 +65,7 @@
+ 	void copy_to_rect_3d(const Rect2 &p_rect, float p_layer, int p_type, float p_lod = 0.0f, bool p_linear_to_srgb = false);
+ 	void copy_with_lens_distortion(const Rect2 &p_rect, float p_layer, const Vector2 &p_eye_center, float p_k1, float p_k2, float p_upscale, float p_aspect_ration, bool p_linear_to_srgb = false);
+ 	void copy_to_and_from_rect(const Rect2 &p_rect);
++	void filter_screen_color(GLuint p_texture, Size2i p_size, float p_luminance_multiplier);
+ 	void copy_screen(float p_multiply = 1.0);
+ 	void copy_with_exposure(float p_exposure, float p_multiply);
+ 	void copy_cube_to_rect(const Rect2 &p_rect);
+--- drivers/gles3/rasterizer_scene_gles3.cpp
++++ drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -236,6 +236,9 @@
+ 
+ 	if (p_material->shader_data->uses_screen_texture) {
+ 		flags |= GeometryInstanceSurface::FLAG_USES_SCREEN_TEXTURE;
++		if (p_material->shader_data->uses_screen_texture_mipmaps) {
++			flags |= GeometryInstanceSurface::FLAG_USES_SCREEN_MIPMAPS;
++		}
+ 	}
+ 
+ 	if (p_material->shader_data->uses_depth_texture) {
+@@ -1328,6 +1331,7 @@
+ 
+ 	if (p_render_list == RENDER_LIST_OPAQUE) {
+ 		scene_state.used_screen_texture = false;
++		scene_state.used_screen_mipmaps = false;
+ 		scene_state.used_normal_texture = false;
+ 		scene_state.used_depth_texture = false;
+ 		scene_state.used_opaque_stencil = false;
+@@ -1535,6 +1539,7 @@
+ 
+ 				if (surf->flags & GeometryInstanceSurface::FLAG_USES_SCREEN_TEXTURE) {
+ 					scene_state.used_screen_texture = true;
++					scene_state.used_screen_mipmaps |= (surf->flags & GeometryInstanceSurface::FLAG_USES_SCREEN_MIPMAPS) != 0;
+ 				}
+ 				if (surf->flags & GeometryInstanceSurface::FLAG_USES_NORMAL_TEXTURE) {
+ 					scene_state.used_normal_texture = true;
+@@ -2937,17 +2942,26 @@
+ 			glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+ 			glReadBuffer(GL_COLOR_ATTACHMENT0);
+ 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, backbuffer_fbo);
++			GLbitfield mask = (scene_state.used_screen_texture ? GL_COLOR_BUFFER_BIT : 0) | (scene_state.used_depth_texture ? (GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT) : 0);
++			glBlitFramebuffer(0, 0, size.x, size.y, 0, 0, size.x, size.y, mask, GL_NEAREST);
++			if (scene_state.used_screen_mipmaps && rb->get_view_count() == 1) {
++				scene_state.enable_gl_blend(false);
++				scene_state.enable_gl_depth_test(false);
++				scene_state.enable_gl_depth_draw(false);
++				scene_state.enable_gl_stencil_test(false);
++				scene_state.set_gl_cull_mode(RSE::CULL_MODE_DISABLED);
++				glActiveTexture(GL_TEXTURE0);
++				glBindTexture(GL_TEXTURE_2D, backbuffer);
++				rb->ensure_color_mipmaps();
++				GLES3::CopyEffects::get_singleton()->filter_screen_color(backbuffer, size, render_data.luminance_multiplier);
++				Rect2i region = render_data.render_region.has_area() ? render_data.render_region : Rect2i(Point2i(), size);
++				glViewport(region.position.x, region.position.y, region.size.x, region.size.y);
++			}
+ 			if (scene_state.used_screen_texture) {
+-				glBlitFramebuffer(0, 0, size.x, size.y,
+-						0, 0, size.x, size.y,
+-						GL_COLOR_BUFFER_BIT, GL_NEAREST);
+ 				glActiveTexture(GL_TEXTURE0 + config->max_texture_image_units - 6);
+ 				glBindTexture(GL_TEXTURE_2D, backbuffer);
+ 			}
+ 			if (scene_state.used_depth_texture) {
+-				glBlitFramebuffer(0, 0, size.x, size.y,
+-						0, 0, size.x, size.y,
+-						GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
+ 				glActiveTexture(GL_TEXTURE0 + config->max_texture_image_units - 7);
+ 				glBindTexture(GL_TEXTURE_2D, backbuffer_depth);
+ 			}
+@@ -3225,6 +3239,7 @@
+ 
+ 	GLES3::SceneMaterialData *prev_material_data = nullptr;
+ 	GLES3::SceneShaderData *prev_shader = nullptr;
++	RSE::CanvasItemTextureFilter screen_filter = RSE::CANVAS_ITEM_TEXTURE_FILTER_MAX;
+ 	GeometryInstanceGLES3 *prev_inst = nullptr;
+ 	SceneShaderGLES3::ShaderVariant prev_variant = SceneShaderGLES3::ShaderVariant::MODE_COLOR;
+ 	SceneShaderGLES3::ShaderVariant shader_variant = SceneShaderGLES3::MODE_COLOR; // Assigned to silence wrong -Wmaybe-initialized
+@@ -3350,6 +3365,15 @@
+ 
+ 		if constexpr (p_pass_mode == PASS_MODE_COLOR_TRANSPARENT) {
+ 			scene_state.enable_gl_depth_test(shader->depth_test != GLES3::SceneShaderData::DEPTH_TEST_DISABLED);
++			if (shader->uses_screen_texture && p_render_data->view_count == 1 && screen_filter != shader->screen_filter) {
++				// The reserved screen unit is shared by all transparent materials.
++				glActiveTexture(GL_TEXTURE0 + GLES3::Config::get_singleton()->max_texture_image_units - 6);
++				GLES3::Texture sampler;
++				sampler.target = GL_TEXTURE_2D;
++				sampler.mipmaps = p_render_data->render_buffers->get_color_mipmap_count();
++				sampler.gl_set_filter(shader->screen_filter);
++				screen_filter = shader->screen_filter;
++			}
+ 		}
+ 
+ 		if (shader->depth_test == GLES3::SceneShaderData::DEPTH_TEST_ENABLED_INVERTED) {
+--- drivers/gles3/rasterizer_scene_gles3.h
++++ drivers/gles3/rasterizer_scene_gles3.h
+@@ -259,6 +259,7 @@
+ 			FLAG_USES_NORMAL_TEXTURE = 8192,
+ 			FLAG_USES_DOUBLE_SIDED_SHADOWS = 16384,
+ 			FLAG_USES_STENCIL = 32768,
++			FLAG_USES_SCREEN_MIPMAPS = 65536,
+ 		};
+ 
+ 		union {
+@@ -637,6 +638,7 @@
+ 
+ 		bool texscreen_copied = false;
+ 		bool used_screen_texture = false;
++		bool used_screen_mipmaps = false;
+ 		bool used_normal_texture = false;
+ 		bool used_depth_texture = false;
+ 		bool used_opaque_stencil = false;
+--- drivers/gles3/shaders/effects/copy.glsl
++++ drivers/gles3/shaders/effects/copy.glsl
+@@ -9,6 +9,7 @@
+ mode_lens_distortion = #define USE_COPY_SECTION \n#define MODE_SIMPLE_COPY \n#define USE_TEXTURE_2D_ARRAY \n#define APPLY_LENS_DISTORTION
+ mode_screen = #define MODE_SIMPLE_COPY \n#define MODE_MULTIPLY
+ mode_gaussian_blur = #define MODE_GAUSSIAN_BLUR
++mode_screen_color_mip = #define MODE_SCREEN_COLOR_MIP
+ mode_mipmap = #define MODE_MIPMAP
+ mode_simple_color = #define MODE_SIMPLE_COLOR \n#define USE_COPY_SECTION
+ mode_cube_to_octahedral = #define CUBE_TO_OCTAHEDRAL \n#define USE_COPY_SECTION
+@@ -123,7 +124,50 @@
+ 	return max(vec3(1.055) * pow(color, vec3(0.416666667)) - vec3(0.055), vec3(0.0));
+ }
+ 
++#ifdef MODE_SCREEN_COLOR_MIP
++uniform highp float color_scale;
++
++// The compatibility scene buffer holds extended sRGB scaled for the current
++// viewport. Average scene light, keeping the linear alpha channel independent.
++vec4 scene_light(ivec2 pixel) {
++	vec4 value = texelFetch(source, pixel, 0);
++	vec3 c = value.rgb / color_scale;
++	return vec4(mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThanEqual(c, vec3(0.04045))), value.a);
++}
++
++vec4 mean_scene_light() {
++	ivec2 src = textureSize(source, 0);
++	ivec2 dst = max(src / 2, ivec2(1));
++	ivec2 p = ivec2(gl_FragCoord.xy);
++	if (all(equal(src, dst * 2))) {
++		ivec2 q = p * 2;
++		return 0.25 * (scene_light(q) + scene_light(q + ivec2(1, 0)) +
++				scene_light(q + ivec2(0, 1)) + scene_light(q + ivec2(1, 1)));
++	}
++	// Exact area weights also retain the last row/column of odd-sized levels.
++	ivec2 start = p * src;
++	ivec2 end = start + src;
++	ivec2 first = start / dst;
++	vec4 sum = vec4(0.0);
++	for (int y = 0; y < 3; y++) {
++		for (int x = 0; x < 3; x++) {
++			ivec2 q = first + ivec2(x, y);
++			ivec2 overlap = min(end, (q + 1) * dst) - max(start, q * dst);
++			if (all(greaterThan(overlap, ivec2(0)))) {
++				sum += scene_light(q) * float(overlap.x * overlap.y);
++			}
++		}
++	}
++	return sum / float(src.x * src.y);
++}
++#endif
++
+ void main() {
++#ifdef MODE_SCREEN_COLOR_MIP
++	vec4 c = mean_scene_light();
++	vec3 encoded = mix(1.055 * pow(c.rgb, vec3(1.0 / 2.4)) - 0.055, c.rgb * 12.92, lessThanEqual(c.rgb, vec3(0.0031308)));
++	frag_color = vec4(encoded * color_scale, c.a);
++#endif
+ #ifdef MODE_SIMPLE_COPY
+ 
+ 	vec2 uv = uv_interp;
+--- drivers/gles3/storage/material_storage.cpp
++++ drivers/gles3/storage/material_storage.cpp
+@@ -3147,7 +3147,8 @@
+ 	vertex_input_mask |= uses_weights << RSE::ARRAY_WEIGHTS;
+ 
+ 	uses_screen_texture = gen_code.uses_screen_texture;
+-	uses_screen_texture_mipmaps = gen_code.uses_screen_texture_mipmaps;
++	screen_filter = gen_code.screen_filter == ShaderLanguage::FILTER_DEFAULT ? RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST : filter_from_uniform[gen_code.screen_filter];
++	uses_screen_texture_mipmaps = gen_code.uses_screen_texture_mipmaps && gen_code.screen_filter != ShaderLanguage::FILTER_DEFAULT;
+ 	uses_depth_texture = gen_code.uses_depth_texture;
+ 	uses_normal_texture = gen_code.uses_normal_roughness_texture;
+ 	uses_vertex_time = gen_code.uses_vertex_time;
+--- drivers/gles3/storage/material_storage.h
++++ drivers/gles3/storage/material_storage.h
+@@ -328,6 +328,7 @@
+ 	bool uses_transmittance;
+ 	bool uses_screen_texture;
+ 	bool uses_screen_texture_mipmaps;
++	RSE::CanvasItemTextureFilter screen_filter = RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST;
+ 	bool uses_depth_texture;
+ 	bool uses_normal_texture;
+ 	bool uses_bent_normal_texture;
+--- drivers/gles3/storage/render_scene_buffers_gles3.cpp
++++ drivers/gles3/storage/render_scene_buffers_gles3.cpp
+@@ -460,6 +460,21 @@
+ 	}
+ }
+ 
++// The resolved, single-view color texture is bound to GL_TEXTURE_2D.
++void RenderSceneBuffersGLES3::ensure_color_mipmaps() {
++	if (color_mipmap_count > 1) {
++		return;
++	}
++	Size2i size = internal_size;
++	uint32_t bytes = size.x * size.y * color_format_size;
++	while (size.x > 1 || size.y > 1) {
++		size = (size / 2).maxi(1);
++		glTexImage2D(GL_TEXTURE_2D, color_mipmap_count++, color_internal_format, size.x, size.y, 0, color_format, color_type, nullptr);
++		bytes += size.x * size.y * color_format_size;
++	}
++	GLES3::Utilities::get_singleton()->texture_resize_data(backbuffer3d.color, bytes);
++}
++
+ void RenderSceneBuffersGLES3::check_backbuffer(bool p_need_color, bool p_need_depth) {
+ 	GLES3::TextureStorage *texture_storage = GLES3::TextureStorage::get_singleton();
+ 
+@@ -551,6 +566,7 @@
+ 	if (backbuffer3d.color != 0) {
+ 		GLES3::Utilities::get_singleton()->texture_free_data(backbuffer3d.color);
+ 		backbuffer3d.color = 0;
++		color_mipmap_count = 1;
+ 	}
+ 
+ 	if (backbuffer3d.depth != 0) {
+--- drivers/gles3/storage/render_scene_buffers_gles3.h
++++ drivers/gles3/storage/render_scene_buffers_gles3.h
+@@ -80,6 +80,7 @@
+ 
+ 	FBDEF internal3d; // buffers used to either render 3D (scaled/post) or to resolve MSAA into
+ 
++	int color_mipmap_count = 1;
+ 	FBDEF backbuffer3d; // our back buffer
+ 
+ 	// Buffers for our glow implementation
+@@ -144,6 +145,8 @@
+ 		_check_render_buffers();
+ 		return internal3d.depth;
+ 	}
++	void ensure_color_mipmaps();
++	int get_color_mipmap_count() const { return color_mipmap_count; }
+ 	GLuint get_backbuffer_fbo() const { return backbuffer3d.fbo; }
+ 	GLuint get_backbuffer() const { return backbuffer3d.color; }
+ 	GLuint get_backbuffer_depth() const { return backbuffer3d.depth; }
+--- servers/rendering/shader_compiler.cpp
++++ servers/rendering/shader_compiler.cpp
+@@ -945,6 +945,11 @@
+ 						StringName name;
+ 						if (u.hint == ShaderLanguage::ShaderNode::Uniform::HINT_SCREEN_TEXTURE) {
+ 							name = "color_buffer";
++							// Compatibility aliases screen hints to one sampler. Prefer the
++							// most detailed explicit filter when aliases share a shader.
++							if (u.filter != ShaderLanguage::FILTER_DEFAULT && (r_gen_code.screen_filter == ShaderLanguage::FILTER_DEFAULT || u.filter > r_gen_code.screen_filter)) {
++								r_gen_code.screen_filter = u.filter;
++							}
+ 							if (u.filter >= ShaderLanguage::FILTER_NEAREST_MIPMAP) {
+ 								r_gen_code.uses_screen_texture_mipmaps = true;
+ 							}
+@@ -1640,6 +1645,7 @@
+ 	r_gen_code.uses_fragment_time = false;
+ 	r_gen_code.uses_vertex_time = false;
+ 	r_gen_code.uses_global_textures = false;
++	r_gen_code.screen_filter = ShaderLanguage::FILTER_DEFAULT;
+ 	r_gen_code.uses_screen_texture_mipmaps = false;
+ 	r_gen_code.uses_screen_texture = false;
+ 	r_gen_code.uses_depth_texture = false;
+--- servers/rendering/shader_compiler.h
++++ servers/rendering/shader_compiler.h
+@@ -86,6 +86,7 @@
+ 		bool uses_global_textures = false;
+ 		bool uses_fragment_time = false;
+ 		bool uses_vertex_time = false;
++		ShaderLanguage::TextureFilter screen_filter = ShaderLanguage::FILTER_DEFAULT;
+ 		bool uses_screen_texture_mipmaps = false;
+ 		bool uses_screen_texture = false;
+ 		bool uses_depth_texture = false;

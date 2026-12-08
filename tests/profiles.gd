@@ -44,6 +44,10 @@ func _run() -> void:
 	var store: ProfileStore = game.profiles
 	check(store.accounts.size()==2 and store.driver==1 and game.picked==1 and store.setup(1).paint==3 and store.current().medal,"0.6 active account, car, garage and unlock imported")
 	check(store.opponent("free").is_empty() and store.best(1,"free/1/1").trace==trace and FileAccess.get_sha256(legacy)==original,"legacy records and off preference retained, old save untouched")
+	# The two new solo runs belong to the port. The old free-road
+	# records above remain readable without being projected onto this layout.
+	store.accounts[0].records["harbor_solo/2/0"] = store.best(0,"free/2/0").duplicate()
+	store.accounts[1].records["harbor_solo/1/1"] = store.best(1,"free/1/1").duplicate()
 	enter_name("  Jason  ",true)
 	check(store.current().name=="Jason" and store.driver==1,"rename migrated driver without changing identity")
 	enter_name("Ethan")
@@ -76,8 +80,8 @@ func _run() -> void:
 	game._run_step(DT,1,0,0)
 	check(game.replay.opponent==trace and "Jason" in game.race_info.text and game.replay.nameplate.text=="影子 · Jason" and game.replay.nameplate.get_parent()==game.replay.ghost,"selected driver's recorded trace and name reach the race")
 	game._back_to_garage()
-	game._start_chase()
-	check(game.ghost_owner==1 and game.replay.ghost_index==0,"duel uses its own separate fastest ghost")
+	game._start_harbor()
+	check(game.ghost_owner==-1 and store.best(1,"duel/0/0").time==67.0,"retired course records survive without racing a ghost on a different road")
 	game._back_to_garage()
 	game.queue_free()
 	await process_frame
@@ -123,7 +127,7 @@ func _run() -> void:
 	panel.confirm.pressed.emit()
 	check(game.profiles.current().name!=last and game.profiles.accounts.size()==1 and game.profiles.current().records.is_empty(),"deleting last driver leaves an empty playable garage")
 	panel.close()
-	game._start_chase()
+	game._start_harbor()
 	check(game.driving and game.ghost_owner==-1,"blank replacement driver can play immediately")
 	game.queue_free()
 	await process_frame

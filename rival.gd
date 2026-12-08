@@ -10,6 +10,8 @@ const PASS_DELAY := [2.6,1.95,1.55]
 const ATTACK_DELAY := [1.20,0.70,0.32]
 var tag := Label3D.new()
 var car_index := -1
+var in_port := false
+var moonlit := false
 var level := 0
 var straight_speed := 0.0
 var corner_speed := 0.0
@@ -23,6 +25,10 @@ var blocked_for := 0.0
 var finish_time := -1.0
 var previous_s := 0.0
 var touching := false
+const Exhaust = preload("res://exhaust_recordings.gd")
+var exhaust := AudioStreamPlayer3D.new()
+var exhaust_blend := Vector2.ZERO
+var gearbox := preload("res://drivetrain.gd").new()
 
 func _ready() -> void:
 	tag.font_size = 30
@@ -32,12 +38,34 @@ func _ready() -> void:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.modulate = Color("#ffbd79")
 	tag.position.y = 2.5
+	tag.layers = 32 # Race information belongs only in the primary view.
 	add_child(tag)
+	exhaust.unit_size = 5.0
+	exhaust.max_distance = 140.0
+	exhaust.max_db = -6.0
+	exhaust.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
+	exhaust.bus = preload("res://traffic_sound.gd").BUS
+	add_child(exhaust)
+	visibility_changed.connect(_visibility_changed)
 
-func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary) -> void:
-	if model_index != car_index:
+func _visibility_changed() -> void:
+	if not is_visible_in_tree():
+		exhaust.stop()
+
+func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary, audible := true) -> void:
+	var harbor: bool = track.course_id=="harbor"
+	var moon: bool = harbor and track.weather.after_dark
+	var change_voice := model_index!=car_index or exhaust.stream==null
+	if model_index != car_index or in_port!=harbor or moonlit!=moon:
 		pick(model_index)
 		car_index = model_index
+		in_port = harbor
+		moonlit = moon
+		if in_port:
+			_mount_lamp_returns(track)
+			for part: GeometryInstance3D in visual.find_children("*","GeometryInstance3D",true,false):
+				if part.layers & 3 and part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+					part.layers |= Rearview.TRAFFIC_LAYER
 	level = difficulty
 	tag.text = "%s ▾" % spec.name
 	body_gap = 0.5*(spec.size.z+player_spec.size.z)+0.125
@@ -50,16 +78,28 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	previous_s = s
 	x = track.LANE_WIDTH
 	pace = 27
+	gearbox.reset(pace,spec.top)
+	exhaust.stop()
+	if change_voice:
+		exhaust.stream = Exhaust.spatial_stream(spec.voice)
+	exhaust.area_mask = preload("res://port_reverb.gd").AREA_LAYER if track.course_id=="harbor" else 1
+	exhaust.position = preload("res://s30_outlet.gd").TIP if spec.voice==0 else Vector3(-0.24,0.35,spec.size.z*0.48)
+	exhaust.pitch_scale = Exhaust.crank_rpm(spec.voice,gearbox.rpm)*Exhaust.HALF_ORDER_PER_RPM[spec.voice]/Exhaust.REFERENCE_HZ[spec.voice]
+	exhaust.volume_db = -11.0
+	blend_exhaust(Vector2.ZERO)
 	target_lane = 1
 	blocked_for = 0
 	finish_time = -1
 	touching = false
 	show()
-	highway_pose(track.point(s,x,0.025), track.heading_at(s), pace, 0, 0, false, 0)
+	highway_pose(track.point(s,x),track.heading_at(s),pace,0,0,false,0,NAN,0.0,Vector2.ZERO,track.road_basis(s,x).y)
+	if audible and DisplayServer.get_name()!="headless":
+		exhaust.play()
 
 func step(dt: float, track, traffic, player_s: float, player_x: float, player_speed: float) -> void:
 	previous_s = s
 	var old_x := x
+	var old_pace := pace
 	var cruise := straight_speed
 	var traffic_delay: float = PASS_DELAY[level]
 	if s < track.tunnel_start:
@@ -67,9 +107,7 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 	if s >= track.corner_start and s <= track.corner_end:
 		cruise = corner_speed
 	if track.course_id == "harbor":
-		var bend := maxf(absf(track.curvature_at(s)),absf(track.curvature_at(s+42.0)))
-		var grip_budget: float = 10.8+spec.grip+level*2.0
-		cruise = minf(cruise,sqrt(grip_budget/maxf(0.0001,bend)))
+		cruise = minf(cruise,track.approach_pace(s,spec,0.78+0.085*level,5.4+0.8*level))
 		traffic_delay *= 0.72
 	var lead_speed := cruise
 	var clearance := INF
@@ -108,14 +146,71 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 	x = move_toward(x, target_lane*track.LANE_WIDTH, dt*4.5)
 	var braking := cruise < pace - 1.0
 	pace = move_toward(pace, cruise, dt*(32.0 if braking else acceleration))
-	var next := s + pace*dt
+	var metric: float = track.metres_per_station(s,x)
+	var next := s + pace*dt/metric
 	for row in traffic.active:
 		if row.s >= s and absf(row.x-x)<1.97:
 			next = minf(next, maxf(s, row.s-row.l-2.3))
 	if player_s >= s and absf(x-player_x)<1.76:
 		next = minf(next, maxf(s, player_s-body_gap))
 	s = minf(track.length-3.0, next)
-	pace = (s-previous_s)/dt
+	pace = (s-previous_s)*metric/dt
+	var load := clampf(0.57+(pace-old_pace)/(dt*17.0),0.05,1.0)
+	gearbox.torque(dt,pace,spec.top,load)
+	load = maxf(load*gearbox.coupling,gearbox.rev_match)
+	var revs := Exhaust.crank_rpm(spec.voice,gearbox.rpm)
+	var pitch := revs*Exhaust.HALF_ORDER_PER_RPM[spec.voice]/Exhaust.REFERENCE_HZ[spec.voice]
+	if exhaust.stream is AudioStreamSynchronized:
+		var blend := Vector2(Exhaust.high_mix(spec.voice,revs),Exhaust.coast_mix(load,revs))
+		blend_exhaust(exhaust_blend.lerp(blend,1.0-exp(-dt*16.0)))
+	exhaust.pitch_scale = lerpf(exhaust.pitch_scale,pitch,1.0-exp(-dt*18.0))
+	exhaust.volume_db = lerpf(exhaust.volume_db,lerpf(-17.0,-4.5,load),1.0-exp(-dt*12.0))
+	var covered := smoothstep(track.tunnel_start,track.tunnel_start+10,s)*(1.0-smoothstep(track.tunnel_end-10,track.tunnel_end,s))
+	var listener_cover := smoothstep(track.tunnel_start,track.tunnel_start+10,player_s)*(1.0-smoothstep(track.tunnel_end-10,track.tunnel_end,player_s))
+	exhaust.attenuation_filter_cutoff_hz = lerpf(6300.0,1800.0,absf(covered-listener_cover))
 	var steering := (x-old_x)/dt
-	highway_pose(track.point(s,x,0.025),track.heading_at(s)-atan2(steering,maxf(18,pace)),pace,
-		0.025*steering/4.5, steering/4.5, braking, dt)
+	var offset := atan2(steering,maxf(18,pace))
+	if not track.deck_joints.is_empty() and s>previous_s:
+		var before := wheel_stations(track,previous_s,old_x,angle_difference(yaw,track.heading_at(previous_s)))
+		cross_struts(track,before,wheel_stations(track,s,x,offset))
+	var bank: float = track.bank_at(s)
+	var crest_load: float = track.vertical_profile(s).z*pace*pace*cos(bank)
+	var side_load: float = angle_difference(yaw,track.heading_at(s)-offset)*pace/dt*cos(bank)-9.81*sin(bank)
+	highway_pose(track.point(s,x),track.heading_at(s)-offset,pace,
+		0.025*steering/4.5,steering/4.5,braking,dt,side_load,0.0,Vector2.ZERO,track.road_basis(s,x).y,Vector2(NAN,NAN),0.0,crest_load)
+
+func blend_exhaust(blend: Vector2) -> void:
+	exhaust_blend = blend
+	var layers := exhaust.stream as AudioStreamSynchronized
+	if layers:
+		var gains := Vector3((1.0-blend.x)*(1.0-blend.y),blend.x*(1.0-blend.y),blend.y)
+		for i in 3:
+			layers.set_sync_stream_volume(i,linear_to_db(maxf(0.00001,gains[i])))
+
+func _mount_lamp_returns(track) -> void:
+	for caster: MeshInstance3D in coachwork.get_parent().find_children("ShadowGeometry","MeshInstance3D",true,false):
+		caster.add_to_group("port_lamp_occluder")
+	if not sprung_z:
+		fit_port_coupe(track,car_index==2)
+		return
+	fit_headlights(0,track.coat_material(preload("res://shaders/s30_lamp_bowl.gdshader")))
+	driver.light_instruments()
+	var visor: ShaderMaterial = track.coat_material(preload("res://shaders/s30_visor.gdshader"))
+	driver.glaze_visor(visor)
+	reflective_trim.append(visor)
+	fit_tail()
+	for surface in coachwork.mesh.get_surface_count():
+		var base := coachwork.get_active_material(surface) as StandardMaterial3D
+		if not base:
+			continue
+		var nameplate := base.resource_name=="Enamel number plate"
+		var reflector := base.resource_name=="Ruby reflector"
+		if not (nameplate or reflector or base.resource_name.ends_with(" enamel")):
+			continue
+		var coat := base.duplicate() as StandardMaterial3D
+		var illuminated := ShaderMaterial.new()
+		illuminated.shader = preload("res://shaders/headlamp_return.gdshader")
+		illuminated.set_shader_parameter("finish_color",base.albedo_color)
+		illuminated.set_shader_parameter("beads",0.76 if nameplate or reflector else 0.0)
+		coat.next_pass = illuminated
+		coachwork.set_surface_override_material(surface,coat)

@@ -1,0 +1,32 @@
+[gd_resource type="AudioBusLayout" format=3 uid="uid://bsavkylvf2oed"]
+
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_j3pel"]
+resource_name = "Concrete bore"
+predelay_msec = 34.0
+predelay_feedback = 0.0
+room_size = 0.73
+damping = 0.64
+spread = 0.93
+dry = 0.0
+wet = 1.0
+
+[sub_resource type="AudioEffectHighShelfFilter" id="Glass"]
+resource_name = "Closed side glass"
+cutoff_hz = 1050.0
+resonance = 0.64
+gain = 1.0
+
+[resource]
+bus/1/name = &"Outside vehicles"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("Glass")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Port tunnel"
+bus/2/volume_db = -8.0
+bus/2/send = &"Outside vehicles"
+bus/2/effect/0/effect = SubResource("AudioEffectReverb_j3pel")
+bus/2/effect/0/enabled = true
