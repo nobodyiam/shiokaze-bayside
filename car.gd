@@ -4,44 +4,44 @@ extends Node3D
 # The Z keeps its individually specified strut and roll-bar rates.
 const GARAGE = [
 	{
-		"name": "恶魔 Z", "model": preload("res://assets/garage/devil-z.glb"),
+		"name": "Devil Z", "model": preload("res://assets/garage/devil-z.glb"),
 		"lens": Vector4(0.154,0.154,0.406,0.100), "head": Vector3(0.628,0.648,-1.876), "stop": Vector3(0.460,0.626,2.025),
 		"chassis": Vector4(1000,36,0,0),
 		"max_kmh": 380, "brake_bias": 0.72, "antilock": false, "voice": 0, "spokes": 8, "balance": Vector2(0.46,0.52), "shadow": 0, "rear_drive": 1.0,
 		"top": 75.0, "accel": 16.8, "turn": 1.30, "grip": 4.3,
-		"radius": 0.305, "size": Vector3(1.72, 1.26, 4.12), "designation": "Fairlady Z  /  S30", "hint": "湿地重刹易锁轮，松一点再入弯"
+		"radius": 0.305, "size": Vector3(1.72, 1.26, 4.12), "designation": "Fairlady Z  /  S30", "hint": "Ease off the brakes before turning on wet roads"
 	},
 	{
-		"name": "黑鸟", "model": preload("res://assets/garage/blackbird.glb"),
+		"name": "Blackbird", "model": preload("res://assets/garage/blackbird.glb"),
 		"lens": Vector4(0.175,0.175,0.290,0.113), "head": Vector3(0.637,0.698,-1.687), "stop": Vector3(0.553,0.616,2.026),
 		"chassis": Vector4(1250,39,1.77,1.86),
 		"max_kmh": 420, "brake_bias": 0.62, "antilock": true, "voice": 1, "spokes": 12, "balance": Vector2(0.46,0.40), "shadow": 1, "rear_drive": 1.0,
 		"top": 85.0, "accel": 18.8, "turn": 1.04, "grip": 2.7,
-		"radius": 0.320, "size": Vector3(1.80, 1.30, 4.23), "designation": "911 Turbo 3.6  /  964", "hint": "直线最快，弯前多减速"
+		"radius": 0.320, "size": Vector3(1.80, 1.30, 4.23), "designation": "911 Turbo 3.6  /  964", "hint": "Fastest on the straights. Brake early for corners"
 	},
 	{
-		"name": "零奈的白色 R32", "model": preload("res://assets/garage/reina-r32.glb"),
+		"name": "Reina’s R32", "model": preload("res://assets/garage/reina-r32.glb"),
 		"lens": Vector4(0.35,0.128,0.368,0.176), "head": Vector3(0.640,0.556,-2.212), "stop": Vector3(0.490,0.688,2.291),
 		"chassis": Vector4(1305,40,1.72,1.85),
 		"max_kmh": 365, "brake_bias": 0.75, "antilock": true, "voice": 2, "spokes": 5, "balance": Vector2(0.49,0.58), "shadow": 2, "rear_drive": 0.55,
 		"top": 69.0, "accel": 16.2, "turn": 1.54, "grip": 6.2,
-		"radius": 0.316, "size": Vector3(1.76, 1.33, 4.55), "designation": "Skyline GT-R  /  BNR32", "hint": "四驱 · ABS 重刹时可转向"
+		"radius": 0.316, "size": Vector3(1.76, 1.33, 4.55), "designation": "Skyline GT-R  /  BNR32", "hint": "AWD · ABS lets you steer under hard braking"
 	},
 	{
-		"name": "赤潮 MR", "model": preload("res://assets/garage/akashio-mr.glb"),
+		"name": "Akashio MR", "model": preload("res://assets/garage/akashio-mr.glb"),
 		"lens": Vector4(0.231,0.101,0.424,0.104), "head": Vector3(0.590,0.605,-1.810), "stop": Vector3(0.52,0.645,2.079),
 		"chassis": Vector4(1070,34,2.00,2.10),
 		"max_kmh": 405, "brake_bias": 0.65, "antilock": true, "voice": 3, "spokes": 5, "balance": Vector2(0.42,0.44), "shadow": 6, "rear_drive": 1.0,
 		"top": 82.0, "accel": 18.5, "turn": 1.41, "grip": 5.2,
-		"radius": 0.310, "size": Vector3(1.82,1.17,4.22), "designation": "Akashio MR  /  MR-24", "hint": "中置跑车，出弯加速强"
+		"radius": 0.310, "size": Vector3(1.82,1.17,4.22), "designation": "Akashio MR  /  MR-24", "hint": "Mid-engine coupe with strong corner exits"
 	},
 	{
-		"name": "海燕 R", "model": preload("res://assets/garage/umitsubame-r.glb"),
+		"name": "Umitsubame R", "model": preload("res://assets/garage/umitsubame-r.glb"),
 		"lens": Vector4(0.238,0.106,0.18,0.104), "head": Vector3(0.603,0.545,-1.868), "stop": Vector3(0.65,0.732,1.842),
 		"chassis": Vector4(884,29,1.70,1.84),
 		"max_kmh": 340, "brake_bias": 0.79, "antilock": false, "voice": 4, "spokes": 5, "balance": Vector2(0.47,0.62), "shadow": 7, "rear_drive": 0.0,
 		"top": 67.0, "accel": 17.1, "turn": 1.58, "grip": 6.7,
-		"radius": 0.295, "size": Vector3(1.64,1.42,3.8), "designation": "Umitsubame R  /  Club 16", "hint": "轻量掀背，窄弯灵活"
+		"radius": 0.295, "size": Vector3(1.64,1.42,3.8), "designation": "Umitsubame R  /  Club 16", "hint": "Light hatchback, agile in tight corners"
 	}
 ]
 var spec: Dictionary

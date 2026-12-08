@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Shiokaze Bayside / 潮风湾岸"
-config/version="0.10.0"
+config/version="0.11.0"
 run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.024, 0.055, 0.133, 1)
@@ -71,6 +71,10 @@ look_right={
 , Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":2,"axis_value":1.0,"script":null)
 ]
 }
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/zh.po")
 
 [physics]
 
@@ -134,6 +138,10 @@ west_optic={
 port_front={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0.55)
+}
+port_sunny={
+"type": "bool",
+"value": false
 }
 port_night={
 "type": "bool",

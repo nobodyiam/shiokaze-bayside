@@ -50,6 +50,23 @@ func drive(dt: float, side: float, steering: float, start: float) -> Vector4:
 	check(max_marks>1 and marked_surface and game.rail.rub<0.001,"rubbing transfers a trace to the contact face and falls silent after release")
 	return first
 
+func release_from_bend(side: float, pace: float, power_slide: bool) -> void:
+	var dt := 1.0/60
+	game._restart(1706.0)
+	game.speed_value = pace
+	game.lateral = side*4.8
+	game.transmission.reset(pace,game.car.spec.top)
+	game._place(0.0)
+	for tick in 44:
+		var handbrake := float(power_slide and tick>=5 and tick<23)
+		game._run_step(dt,float(power_slide),0.0,side,handbrake,0.0,true)
+	var rub_lane: float = game.lateral
+	var settle_ticks := 108 if power_slide else 66
+	for tick in settle_ticks:
+		game._run_step(dt,float(power_slide),0.0,0.0,0.0,0.0,true)
+	check(game.hits==1 and game.rail.side==0.0 and side*(rub_lane-game.lateral)>0.65,
+		"releasing steering frees the car on the exit bend at %.0f km/h, full throttle %s"%[pace*3.6,power_slide])
+
 func _test() -> void:
 	game = load("res://game.tscn").instantiate()
 	var path := "user://rail-test-%d.save"%OS.get_process_id()
@@ -68,6 +85,9 @@ func _test() -> void:
 	check(widths[3]>widths[4]+0.055,"the wider MR and narrow hatch have different side clearance")
 	game.buttons[0].pressed.emit()
 	game._start_harbor(false)
+	for side: float in [-1,1]:
+		release_from_bend(side,42.0,false)
+	release_from_bend(1.0,62.0,true)
 	var light := drive(1.0/60,1.0,0.18,300.0)
 	var heavy := drive(1.0/60,1.0,1.0,300.0)
 	var mirror := drive(1.0/60,-1.0,1.0,300.0)

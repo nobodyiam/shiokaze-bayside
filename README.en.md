@@ -1,20 +1,22 @@
-# Shiokaze Bayside Run / 潮风湾岸 · v0.10.0
+# Shiokaze Bayside Run / 潮风湾岸 · v0.11.0
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://nobodyiam.com/shiokaze-bayside/?lang=en) · [Download v0.10.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.10.0) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://nobodyiam.com/shiokaze-bayside/?lang=en) · [Download v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race a rival for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
 ## Download and take your first drive
 
-| Your computer | Download v0.10.0 | Open after extracting |
+| Your computer | Download v0.11.0 | Open after extracting |
 | --- | --- | --- |
-| Apple silicon Mac | [macOS Metal build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Apple silicon Mac | [macOS Metal build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 If GitHub downloads are slow, the [website download section](https://nobodyiam.com/shiokaze-bayside/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
+
+The game uses Simplified Chinese on Chinese-language systems and English elsewhere. Choose **Full Screen** in the garage or press **F11** at any time, including during a race. Your display choice is saved for the next launch.
 
 Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps use an ad hoc signature. On first launch, you may need to allow the app in **System Settings → Privacy & Security**. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
@@ -26,18 +28,18 @@ The visual, sound and driving reference for development is *Forza Horizon 6*. Th
 
 ## Cars and rivals
 
-Use **1–5** in the garage to choose the Devil Z, Blackbird, R32, Akashio MR or Umitsubame R. Under Tuning (调校), the top-speed kit (极速改装) adds power and taller gearing. In garage order, the tuned cars top out at 380, 420, 365, 405 and 340 km/h. Choose a car under Rival (对手) and a level under Difficulty (难度), or cycle through them with **O** and **L**. The sprint uses your selection, including same-car matchups. Each local driver profile keeps its own settings.
+Use **1–5** in the garage to choose the Devil Z, Blackbird, R32, Akashio MR or Umitsubame R. Under **Tune**, the **Top Speed** kit adds power and taller gearing. In garage order, the tuned cars top out at 380, 420, 365, 405 and 340 km/h. Choose a car under **Rival** and a level under **Level**, or cycle through them with **O** and **L**. The sprint uses your selection, including same-car matchups. Click the **Harbor** weather button to cycle through dusk, moonlight and a clear, dry day in either mode. Each local driver profile keeps its own settings.
 
 - A beginner rival starts closer and waits longer behind slow traffic. An advanced rival accelerates harder, takes gaps sooner and carries more speed out of corners.
 - Look for an open lane around the truck before the tunnel. Lift for the final bend and turn in. An orange nameplate and distance marker track your rival. A slow exit gives them a chance to come back past in the next lane.
-- Press **Enter / R** on the results screen or click Race Again (再来一局) to keep the same cars and difficulty. Each profile's first win unlocks Midnight Purple paint.
+- Press **Enter / R** on the results screen or click **Race Again** to keep the same cars and difficulty. Each profile's first win unlocks Midnight Purple paint.
 - On a controller, steer with the left stick, accelerate with **RT** and brake with **LT**. **Y** changes camera, **Start** restarts and **B** returns to the garage. Use the D-pad and **A** in menus. The six-speed automatic shifts according to road speed and gear ratios. During a close pass, you can hear which side the other car is on.
 
 ## Harbor Sprint
 
-On your first visit, the game prepares the lights, wet-road reflections and cockpits for your cars and time of day. The loading view looks out over the left bend beyond the tunnel. Progress tracks completed scenes. The race clock and both engines start when the camera returns to the grid. Pick the same cars and time of day again in the same session and you can go straight to the start. Run `godot --path . --script res://tests/port_launch.gd` with a graphical display to check the transition.
+On your first visit, the game prepares the lights, wet-road reflections and cockpits for your cars and time of day. The sunny loading screen shows the bridge from the starting grid. Progress tracks completed scenes. The race clock and both engines start when the camera returns to the grid. Pick the same cars and time of day again in the same session and you can go straight to the start. Run `godot --path . --script res://tests/port_launch.gd` with a graphical display to check the transition.
 
-Press **H** or select 港湾短道赛 for the 4.17 km sprint. Cross the Harbor Bridge, enter the dock tunnel, take the left-right combination and the tightening right-hand ramp, then race to the line on the container terminal straight. A practiced driver can finish in about a minute. Look for overhead gantries and red-and-white reflective chevrons on the outside of each bend.
+Press **H** or select **Harbor Sprint** for the 4.17 km sprint. Cross the Harbor Bridge, enter the dock tunnel, take the left-right combination and the tightening right-hand ramp, then race to the line on the container terminal straight. A practiced driver can finish in about a minute. Look for overhead gantries and red-and-white reflective chevrons on the outside of each bend.
 
 A railway arch crosses the exit ramp at 3.19 km. The right-hander tightens once the nose of the car crosses the bridge shadow. A shunting locomotive and ten flatcars travel back and forth along the harbor line. Their position follows elapsed time in the run. You can hear the wheels clatter over the rail joints, muffled in the cockpit. Free Drive follows the same road. Run `python3 tools/record_harbor.py freight-bridge.mp4 --freight --cockpit` for a continuous 20-second recording of the approach, the crossing and the turn.
 
@@ -45,9 +47,9 @@ The left bend out of the tunnel climbs 6.8 m up the quay viaduct. Set the car up
 
 In the rain, look for a deep rut where the reflections join up on the right of the tunnel exit. Hit it at speed and standing water takes some of the load off the right front. Turn under braking and the car briefly pushes wide. An inside line or a slower entry leaves more grip up front. The rear tire follows water the front has just swept aside.
 
-To drift, stay right before the exit and slow the car with the foot brake. Steer left, tap **Shift / controller A**, release the handbrake and countersteer right. As the rear comes back, unwind the steering and feed the throttle back in. A thicker film of water increases braking distance. All five cars calculate brake force from the load on each tire. Brake late in the Devil Z and the inside front can lock while the outside tire still holds the turn. As you release the brake, the tire rolls again and the turning radius changes. Cars with ABS modulate pressure at each wheel. The driver's seat pitches forward under braking. If the wheels cross a bridge joint at an angle, each side transmits the impact separately and the car's own damping settles it again.
+To drift, stay right before the exit and slow the car with the foot brake. Steer left, tap **Shift / controller A**, release the handbrake and countersteer right. As the rear comes back, unwind the steering and feed the throttle back in. If you scrape a barrier, release the steering key or steer away to clear it. A thicker film of water increases braking distance. All five cars calculate brake force from the load on each tire. Brake late in the Devil Z and the inside front can lock while the outside tire still holds the turn. As you release the brake, the tire rolls again and the turning radius changes. Cars with ABS modulate pressure at each wheel. The driver's seat pitches forward under braking. If the wheels cross a bridge joint at an angle, each side transmits the impact separately and the car's own damping settles it again.
 
-At the finish, click 回看我的左弯 or press **X** on the keyboard or controller. Two roadside cameras replay your line out of the tunnel, the way the body moved and the traffic that was there. Press **X** to return to the results. Replays live in memory for the session.
+At the finish, click **Replay My Corner** or press **X** on the keyboard or controller. Two roadside cameras replay your line out of the tunnel, the way the body moved and the traffic that was there. Press **X** to return to the results. Replays live in memory for the session.
 
 Run the following command from the project directory for an automated Devil Z run with game audio. It uses a separate save, takes about 11 seconds to reach the middle of the bridge and defaults to the chase camera. Use `--cockpit` for the right-hand driving seat and cabin mix, `--low-camera` to follow the left rear wheel, or `--walkaround` for a shot that moves from the nose to the tail. With `--pursuit`, the Z passes Blackbird on the left, brakes in the tunnel and catches up on the exit. The camera follows both cars, and the same line works with `--cockpit`. Use `--passenger` for a fixed passenger-seat view of the driver's head under braking and hands at turn-in. Add `--night` to any view for moonlight.
 
@@ -69,11 +71,11 @@ Look at the side windows in a shower. Drops collect on the windward side first. 
 
 ## Local drivers and ghost challenges
 
-Select Driver (车手) in the garage or press **P**, enter a name and choose 新建并登录 to create a profile and sign in. Existing drivers can sign in from the list or rename their current profile. Each driver's car, paint, wheels, tuning, first-win reward and finish records are saved on this computer. The game returns to the last driver at startup.
+Select **Driver** in the garage or press **P**, enter a name and choose **Create and Sign In** to create a profile and sign in. Existing drivers can sign in from the list or rename their current profile. Each driver's car, paint, wheels, tuning, first-win reward and finish records are saved on this computer. The game returns to the last driver at startup.
 
-Click 追逐影子 or press **G** to toggle the ghost. When enabled, it follows the fastest completed run on this computer for the current course, across all drivers, cars, tunes and difficulties. Free Drive and the Harbor Sprint keep separate times. Older pursuit and test-route records stay in their original profiles. The cyan ghost displays the record holder's name above the car, for example 影子 · Jason. If there is no record yet, complete a run. Finishes are recorded even when the ghost is off. Each profile remembers its toggle setting.
+Click **Chase Ghost** or press **G** to toggle the ghost. When enabled, it follows the fastest completed run on this computer for the current course, across all drivers, cars, tunes and difficulties. Free Drive and the Harbor Sprint keep separate times. Older pursuit and test-route records stay in their original profiles. The cyan ghost displays the record holder's name above the car, for example Ghost · Jason. If there is no record yet, complete a run. Finishes are recorded even when the ghost is off. Each profile remembers its toggle setting.
 
-To delete a driver, select the profile, click 删除选中账号, check the name and confirm. This removes that driver's garage, rewards and ghost records for this version. Deleting the last profile creates a new, empty driver.
+To delete a driver, select the profile, click **Delete Selected Profile…**, check the name and confirm. This removes that driver's garage, rewards and ghost records for this version. Deleting the last profile creates a new, empty driver.
 
 Version 0.9 carried over local drivers, settings and original-course ghosts from 0.8. The game imports older saves on the first upgrade from 0.6 or 0.7.
 
@@ -127,7 +129,7 @@ In Godot's macOS export preset, select the resulting ZIP as the custom release t
 | Handbrake | Shift / controller A |
 | Cycle chase, hood and cockpit views | C / controller Y |
 | Switch garage front / rear view | V |
-| Toggle music | M |
+| Toggle music / next track | M / N |
 | Restart the same route | R |
 | Return to the garage | Esc |
 
@@ -141,12 +143,12 @@ In Godot's macOS export preset, select the resulting ZIP as the custom release t
 
 ## Music and development
 
-**Redline Tide** is an original 154 BPM electronic loop written for this game. The game files contain no *Wangan Midnight* soundtrack, maps, logos or dialogue. Engine audio is generated at runtime. Pressing **M** mutes the music alone.
+The three original tracks play in rotation. **Redline Tide** is a 154 BPM synth track, **Quay Lights** pairs a syncopated electric piano with a 112 BPM groove, and **Blue Current** uses a 140 BPM half-time breakbeat and sustained bass. The game files contain no *Wangan Midnight* soundtrack, maps, logos or dialogue. Engine audio is generated at runtime. Pressing **M** mutes the music alone.
 
 - `track.gd` and `harbor.gd` define the route, guardrails, harbor facilities, tunnel and night scenery.
 - `traffic.gd` handles traffic spawning, following, passes and collisions.
 - `game.gd` handles steering, grip, cameras, timing and results.
-- `music/redline-tide.ogg` is the music. To edit the score, use `tools/render_score.py` with Python and NumPy, then convert the WAV to Ogg with FFmpeg.
+- The Ogg tracks are in `music/`. With Python and NumPy, run `python3 tools/render_score.py mix.wav quay-lights` to render a score. The other track IDs are `redline-tide` and `blue-current`.
 - Vehicle asset sources and licenses are listed in the [asset credits](assets/ATTRIBUTION.md).
 - The game uses a route-based arcade driving model. Real highway physics and road rules are outside its scope.
 

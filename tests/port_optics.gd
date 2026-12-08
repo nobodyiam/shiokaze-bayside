@@ -53,7 +53,7 @@ func check_port_exposure() -> void:
 	game.profiles.legacy_path = game.profiles.path+".old"
 	root.add_child(game)
 	var initial: Vector2 = Vector2(game.environment.tonemap_exposure,game.environment.tonemap_white)
-	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,int(game.profiles.current().port_night))] = true
+	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,int(game.profiles.current().port_weather))] = true
 	await game._start_harbor()
 	game.menu.get_parent().hide()
 	var card := MeshInstance3D.new()

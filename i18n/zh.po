@@ -1,0 +1,445 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Shiokaze Bayside\n"
+"Language: zh\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Shiokaze Bayside"
+msgstr "潮风湾岸"
+
+msgid "SHIOKAZE  /  BAYSIDE"
+msgstr "SHIOKAZE  /  潮风湾岸"
+
+msgid "Harbor Garage"
+msgstr "港区车库"
+
+msgid "Full Screen   F11"
+msgstr "全屏   F11"
+
+msgid "Exit Full Screen   F11"
+msgstr "退出全屏   F11"
+
+msgid "Could not save display settings. Please try again."
+msgstr "显示设置保存失败，请重试。"
+
+msgid "P   Manage local driver profiles"
+msgstr "P   管理本机车手账号"
+
+msgid "G   Toggle the fastest local ghost for this course"
+msgstr "G   开关本机当前赛道的最快影子"
+
+msgid "Change the harbor weather and time of day"
+msgstr "港区大桥的天气与时段"
+
+msgid "O   Change the sprint rival’s car"
+msgstr "O   切换短道赛对手车型"
+
+msgid "L   Change rival difficulty"
+msgstr "L   切换对手难度"
+
+msgid "Harbor Sprint   H"
+msgstr "港湾短道赛   H"
+
+msgid "Free Drive   ↵"
+msgstr "港区自由驾驶   ↵"
+
+msgid "Drag or use the right stick to orbit   ·   V to flip the view"
+msgstr "拖动车身或右摇杆环视   ·   V 切换前后"
+
+msgid "WASD / arrows Drive   Shift Handbrake   C Camera   R Restart   Esc Garage"
+msgstr "WASD / 方向键 驾驶   Shift 手刹   C 镜头   R 重跑   Esc 车库"
+
+msgid "Race Again    ↵ / R"
+msgstr "再来一局    ↵ / R"
+
+msgid "Replay My Corner    X"
+msgstr "回看我的左弯    X"
+
+msgid "Back to Results    X"
+msgstr "回到成绩    X"
+
+msgid "Driver · %s"
+msgstr "车手 · %s"
+
+msgid "Paint · %s"
+msgstr "漆 · %s"
+
+msgid "Rims · %s"
+msgstr "轮圈 · %s"
+
+msgid "Tune · %s"
+msgstr "调校 · %s"
+
+msgid "Sprint %.2f s"
+msgstr "短道 %.2fs"
+
+msgid "Save failed"
+msgstr "存档失败"
+
+msgid "Chase Ghost · %s"
+msgstr "追逐影子 · %s"
+
+msgid "On"
+msgstr "开"
+
+msgid "Off"
+msgstr "关"
+
+msgid "Rival · %s  ›"
+msgstr "对手 · %s  ›"
+
+msgid "Level · %s  ›"
+msgstr "难度 · %s  ›"
+
+msgid "Harbor · %s  ›"
+msgstr "港区 · %s  ›"
+
+msgid "Could not save settings. Please try again."
+msgstr "设置保存失败，请重试。"
+
+msgid "%s  ·  Free Drive"
+msgstr "%s  ·  自由驾驶"
+
+msgid "Preparing course"
+msgstr "准备赛道"
+
+msgid "Preparing road reflections"
+msgstr "准备湿路倒影"
+
+msgid "Lighting · %s"
+msgstr "准备灯光  ·  %s"
+
+msgid "Preparing cockpit and mirrors"
+msgstr "准备座舱与后视镜"
+
+msgid "Ready to race"
+msgstr "准备就绪"
+
+msgid "%s   ·   Showers"
+msgstr "%s   ·   阵雨"
+
+msgid "Harbor Approach"
+msgstr "港区匝道"
+
+msgid "Stay on the throttle · Find a gap"
+msgstr "保持油门 · 找空位变道"
+
+msgid "%s · Drive %s and catch %s"
+msgstr "%s · 驾驶%s，追上%s"
+
+msgid "♫ %s    M Mute · N Next"
+msgstr "♫ %s    M 静音 · N 切歌"
+
+msgid "Music muted    M Unmute · N Next"
+msgstr "音乐已静音    M 恢复 · N 切歌"
+
+msgid "Brushed the guardrail"
+msgstr "擦到护栏"
+
+msgid "Contact with %s"
+msgstr "与%s擦碰"
+
+msgid "Contact with traffic"
+msgstr "与车流擦碰"
+
+msgid "Close pass   +1"
+msgstr "贴身超车   +1"
+
+msgid "RT Throttle   LT Brake   A Handbrake   Left stick Steer   Y Camera"
+msgstr "RT 油门   LT 刹车   A 手刹   左摇杆 转向   Y 镜头"
+
+msgid "RT Throttle   LT Brake   Left stick Steer   Right stick Look   Y Camera"
+msgstr "RT 油门   LT 刹车   左摇杆 转向   右摇杆 侧看   Y 镜头"
+
+msgid "WASD Drive   Q / E Look   Shift Handbrake   C Camera"
+msgstr "WASD 驾驶   Q / E 侧看   Shift 手刹   C 镜头"
+
+msgid "%s    Lap %d   ·   %.2f km driven"
+msgstr "%s    第 %d 圈   ·   已行驶 %.2f km"
+
+msgid "Behind %s   %d m     %s"
+msgstr "落后%s   %d m     %s"
+
+msgid "Ahead of %s   %d m     %s"
+msgstr "领先%s   %d m     %s"
+
+msgid "%s finished     %s"
+msgstr "%s已冲线     %s"
+
+msgid "Course best · %s   %.2f s"
+msgstr "赛道最快 · %s   %.2f s"
+
+msgid "You beat %s!"
+msgstr "你赢了%s！"
+
+msgid "%s wins · Try again"
+msgstr "%s先到 · 再挑战"
+
+msgid "Run complete"
+msgstr "自由试跑完成"
+
+msgid "Clean passes %d   Close passes %d   Hits %d"
+msgstr "干净超车 %d   贴身 %d   碰撞 %d"
+
+msgid "Won by %d m"
+msgstr "领先 %d 米"
+
+msgid "Behind by %.2f s"
+msgstr "落后 %.2f 秒"
+
+msgid "Beat %s’s ghost by %.2f s"
+msgstr "比%s的影子快 %.2f 秒"
+
+msgid "Behind %s’s ghost by %.2f s"
+msgstr "比%s的影子慢 %.2f 秒"
+
+msgid "First win · Midnight Purple unlocked"
+msgstr "首胜奖励 · 午夜紫车漆"
+
+msgid "New personal best"
+msgstr "刷新个人纪录"
+
+msgid "Personal best %.2f s"
+msgstr "个人最佳 %.2f 秒"
+
+msgid "Run recorded · Save failed"
+msgstr "本局纪录 · 存档失败"
+
+msgid "Race Again    A / Start"
+msgstr "再来一局    A / Start"
+
+msgid "Back to Garage"
+msgstr "返回车库"
+
+msgid "Delete Selected Profile…"
+msgstr "删除选中账号…"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Confirm Deletion"
+msgstr "确认删除"
+
+msgid "Enter a new driver name"
+msgstr "输入新的车手名"
+
+msgid "Create and Sign In"
+msgstr "新建并登录"
+
+msgid "Rename Current Driver"
+msgstr "给当前车手改名"
+
+msgid "Local Drivers"
+msgstr "本机车手账号"
+
+msgid "Current driver · %s"
+msgstr "当前车手 · %s"
+
+msgid "%s    · Current"
+msgstr "%s    · 当前"
+
+msgid "Sign In as Selected Driver"
+msgstr "登录选中的车手"
+
+msgid "Could not save the profile. Please try again."
+msgstr "账号保存失败，请重试。"
+
+msgid "Delete Driver Profile"
+msgstr "删除车手账号"
+
+msgid "Delete “%s” and their garage, unlocks and records?"
+msgstr "删除「%s」后，其车库、解锁和成绩也会移除。"
+
+msgid "A new driver profile will be created."
+msgstr "删除后会创建一个空白车手。"
+
+msgid "Could not delete the profile. Please try again."
+msgstr "未能保存删除操作，请重试。"
+
+msgid "Driver 1"
+msgstr "车手 1"
+
+msgid "Enter a driver name between 1 and %d characters."
+msgstr "请输入 1～%d 个字的车手名。"
+
+msgid "Driver names cannot contain control characters."
+msgstr "车手名中不能包含控制字符。"
+
+msgid "That name is taken. Select it from the list to sign in."
+msgstr "这个名字已经有人用了，可以从上方列表登录。"
+
+msgid "Could not save. Check your disk and try again."
+msgstr "保存失败，请检查磁盘后重试。"
+
+msgid "Ghost · %s"
+msgstr "影子 · %s"
+
+msgid "Devil Z"
+msgstr "恶魔 Z"
+
+msgid "Blackbird"
+msgstr "黑鸟"
+
+msgid "Reina’s R32"
+msgstr "零奈的白色 R32"
+
+msgid "Akashio MR"
+msgstr "赤潮 MR"
+
+msgid "Umitsubame R"
+msgstr "海燕 R"
+
+msgid "Ease off the brakes before turning on wet roads"
+msgstr "湿地重刹易锁轮，松一点再入弯"
+
+msgid "Fastest on the straights. Brake early for corners"
+msgstr "直线最快，弯前多减速"
+
+msgid "AWD · ABS lets you steer under hard braking"
+msgstr "四驱 · ABS 重刹时可转向"
+
+msgid "Mid-engine coupe with strong corner exits"
+msgstr "中置跑车，出弯加速强"
+
+msgid "Light hatchback, agile in tight corners"
+msgstr "轻量掀背，窄弯灵活"
+
+msgid "Stock"
+msgstr "原厂"
+
+msgid "Bay Teal"
+msgstr "海湾青"
+
+msgid "Coral Red"
+msgstr "珊瑚红"
+
+msgid "Midnight Purple"
+msgstr "午夜紫"
+
+msgid "Silver"
+msgstr "银白"
+
+msgid "Bronze"
+msgstr "古铜"
+
+msgid "Balanced"
+msgstr "均衡"
+
+msgid "Power"
+msgstr "动力"
+
+msgid "Handling"
+msgstr "操控"
+
+msgid "Top Speed"
+msgstr "极速改装"
+
+msgid "Dusk"
+msgstr "黄昏"
+
+msgid "Moonlight"
+msgstr "月夜"
+
+msgid "Sunny"
+msgstr "晴天"
+
+msgid "Beginner"
+msgstr "初级"
+
+msgid "Intermediate"
+msgstr "中级"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "West Seawall Bend"
+msgstr "西堤回港弯"
+
+msgid "West Tide Bridge"
+msgstr "西堤潮门桥"
+
+msgid "Outer Headland"
+msgstr "外港岩岬"
+
+msgid "Outer Breakwater"
+msgstr "外港防波堤"
+
+msgid "East Seawall Entrance"
+msgstr "东堤入口"
+
+msgid "Harbor Bridge"
+msgstr "港区大桥"
+
+msgid "Dock Tunnel"
+msgstr "码头隧道"
+
+msgid "Quay S-Bends"
+msgstr "码头连续弯"
+
+msgid "Harbor Exit Ramp"
+msgstr "港区出口匝道"
+
+msgid "Container Quay Straight"
+msgstr "集装箱码头直道"
+
+msgid "Tunnel ahead · Watch for slow traffic"
+msgstr "前方隧道 · 留意慢车"
+
+msgid "Left at exit · Lift early"
+msgstr "出口左弯 · 提前松油"
+
+msgid "Uphill left · Lift before entry"
+msgstr "上坡左弯 · 弯前松油"
+
+msgid "Crest · Prepare for a right"
+msgstr "坡顶 · 准备向右"
+
+msgid "Right bend · Sight the exit before accelerating"
+msgstr "右弯 · 看准出口再给油"
+
+msgid "Harbor ramp ahead"
+msgstr "前方港区匝道"
+
+msgid "Right under the rail bridge · Lift before it tightens"
+msgstr "货运桥下向右 · 收紧前松油"
+
+msgid "Tightening right · Leave room to turn"
+msgstr "右弯逐渐收紧 · 留出转向余量"
+
+msgid "Quay straight · Full throttle to the line"
+msgstr "码头直道 · 全油门冲线"
+
+msgid "East Bay Exit"
+msgstr "东湾出口"
+
+msgid "Harbor Tunnel"
+msgstr "港湾隧道"
+
+msgid "Bay Bridge"
+msgstr "跨海桥"
+
+msgid "Coastal Viaduct"
+msgstr "临海高架"
+
+msgid "Finish!"
+msgstr "冲线！"
+
+msgid "Final left · Lift and take the inside"
+msgstr "末弯向左 · 收油切内线"
+
+msgid "Exit · Move left"
+msgstr "出口 · 准备靠左"
+
+msgid "Tunnel · Pass the truck on the left"
+msgstr "隧道 · 走左线绕过货车"
+
+msgid "Stay on your rival’s tail"
+msgstr "咬住对手尾灯"
+
+msgid "%s   /   %.2f km\n%.2f s    Close passes %d    Hits %d\n%s"
+msgstr "%s   /   %.2f km\n%.2f s    贴身 %d    碰撞 %d\n%s"
+
+msgid "%s\n%.2f s    %s\n%s"
+msgstr "%s\n%.2f 秒    %s\n%s"

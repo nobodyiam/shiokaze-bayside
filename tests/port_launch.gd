@@ -22,7 +22,10 @@ func _run() -> void:
 	game.profiles.legacy_path = game.profiles.path+".old"
 	root.add_child(game)
 	current_scene = game
-	if "--night" in OS.get_cmdline_user_args():
+	if "--sunny" in OS.get_cmdline_user_args():
+		game.time_button.pressed.emit()
+		game.time_button.pressed.emit()
+	elif "--night" in OS.get_cmdline_user_args():
 		game.time_button.pressed.emit()
 	game.harbor_button.pressed.emit()
 	check(game.launch!=null,"a cover appears before building the port")

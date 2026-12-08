@@ -78,7 +78,7 @@ func _run() -> void:
 		for click in 3:
 			game.setup_buttons.tune.pressed.emit()
 		var target := float(game.car.spec.max_kmh)
-		check(game.car.spec.top*3.6>target-0.01 and "极速" in game.setup_buttons.tune.text,"selecting the top-speed kit changes the car and garage readout")
+		check(game.car.spec.top*3.6>target-0.01 and tr("Top Speed") in game.setup_buttons.tune.text,"selecting the top-speed kit changes the car and garage readout")
 		game._start()
 		var dry := straight_pull(game,0.05)
 		var wet := straight_pull(game,0.95)

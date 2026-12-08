@@ -294,21 +294,21 @@ func _road_signs() -> void:
 
 func section_name(s: float) -> String:
 	if s >= tunnel_end:
-		return "东湾出口"
+		return tr("East Bay Exit")
 	if s >= tunnel_start:
-		return "港湾隧道"
-	return "跨海桥" if s >= 510.0*course_scale else "临海高架"
+		return tr("Harbor Tunnel")
+	return tr("Bay Bridge") if s >= 510.0*course_scale else tr("Coastal Viaduct")
 
 func race_cue(s: float) -> String:
 	if s > corner_end:
-		return "冲线！"
+		return tr("Finish!")
 	if s > corner_start-150.0:
-		return "末弯向左 · 收油切内线"
+		return tr("Final left · Lift and take the inside")
 	if s > tunnel_end:
-		return "出口 · 准备靠左"
+		return tr("Exit · Move left")
 	if s > tunnel_start-210.0:
-		return "隧道 · 走左线绕过货车"
-	return "咬住对手尾灯"
+		return tr("Tunnel · Pass the truck on the left")
+	return tr("Stay on your rival’s tail")
 
 func _lamp(s:float,side:float)->void:
 	var n:=frame(s)

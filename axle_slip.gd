@@ -137,7 +137,10 @@ func advance(dt: float, speed: float, steering: float, demand: float, braking: f
 	var sliding := maxf(smoothstep(0.035,0.19,absf(angle)),release*smoothstep(0.008,0.095,absf(rear_slip)))
 	var lock_range := minf(0.58,absf(angle)+0.21) if steering*angle<0.0 else 0.07
 	var caster := lerpf(0.45,0.80,release)
-	var counter_lock := (steering*lock_range-caster*absf(steering)*front_slip)*sliding
+	# When the driver unwinds, caster helps the rolling fronts point along
+	# the exit. Explicit opposite lock still has the full rack available.
+	var unwind := (1.0-absf(steering))*0.32*smoothstep(0.095,0.24,absf(angle))
+	var counter_lock := (steering*lock_range-(caster*absf(steering)+unwind)*front_slip)*sliding
 	var front := balance.y
 	var transfer := balance.x/wheelbase*((braking-forward)/9.81)
 	var front_limit := grip*clampf(front+transfer,0.20,0.86)*free_side.x

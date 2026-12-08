@@ -34,7 +34,7 @@ func start(car_index: int, start_s: float, record: Dictionary, owner_name: Strin
 	opponent = record.get("trace", PackedVector3Array())
 	ghost_s = start_s
 	first_pose = true
-	nameplate.text = "影子 · %s" % owner_name
+	nameplate.text = tr("Ghost · %s") % owner_name
 	visible = not opponent.is_empty()
 	if not visible:
 		return

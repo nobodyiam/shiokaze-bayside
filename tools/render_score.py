@@ -1,5 +1,5 @@
-"""Generate 'Redline Tide', the original Shiokaze Bayside synth track.
-Usage: python3 tools/render_score.py mix.wav
+"""Render an original Shiokaze Bayside track.
+Usage: python3 tools/render_score.py mix.wav [redline-tide|quay-lights|blue-current]
 No samples, tracks or melody borrowed from an existing recording.
 """
 import math
@@ -8,9 +8,11 @@ import wave
 import numpy as np
 
 sample_rate=32000
-bpm=154.0
+track = sys.argv[2] if len(sys.argv) > 2 else "redline-tide"
+scores = {"redline-tide": (154, 16), "quay-lights": (112, 32), "blue-current": (140, 32)}
+bpm, bars = scores[track]
 beat=60/bpm
-seconds=16*4*beat
+seconds=bars*4*beat
 n=round(seconds*sample_rate)
 mix=np.zeros((n,2),dtype=np.float64)
 rng=np.random.default_rng(37507)
@@ -83,26 +85,97 @@ B=[
 [(0,78,.64),(0.85,74,.85),(1.85,73,.45),(2.55,69,.65),(3.4,71,.43)],
 [(0,73,.50),(0.66,76,.47),(1.3,81,.72),(2.25,83,.47),(2.91,81,.89)],
 [(0,80,.54),(0.72,76,.55),(1.5,73,.66),(2.45,71,.53),(3.12,68,.78)]]
-for bar in range(16):
-    pos=bar*4*beat
-    root,ch=chords[bar%4]
-    pad(ch,pos)
-    for j in range(4):
-        b=pos+j*beat
-        put(b,kick(time(.25)),.52)
-        put(b+beat*.52,hats(time(.12),.030 if j%2 else .022),.12,.41 if j%2 else -.38)
-        put(b+beat*.76,hats(time(.09),.016),.056,-.45)
-        if j%2: put(b,clap(time(.16)),.24,.05)
-        for k,off in enumerate((.20,.50,.75)):
-            bass(root+(12 if k==1 and (j+bar)%3==0 else (7 if k==2 and j==3 else 0)),beat*.225,b+beat*off)
-        for k in range(4):
-            arp(ch[(j+k)%len(ch)]+12,b+beat*k/4)
-    if bar%4==3:
-        for i in range(5): put(pos+beat*(3+.175*i),clap(time(.1)),.065+i*.018,(-1)**i*.26)
-    motifs=B if 8<=bar<12 or bar==15 else A
-    for b,m,d in motifs[bar%4]:
-        lead(m,beat*d,pos+beat*b,.138 if 4<=bar<12 else .114)
+def redline_tide():
+    for bar in range(16):
+        pos=bar*4*beat
+        root,ch=chords[bar%4]
+        pad(ch,pos)
+        for j in range(4):
+            b=pos+j*beat
+            put(b,kick(time(.25)),.52)
+            put(b+beat*.52,hats(time(.12),.030 if j%2 else .022),.12,.41 if j%2 else -.38)
+            put(b+beat*.76,hats(time(.09),.016),.056,-.45)
+            if j%2: put(b,clap(time(.16)),.24,.05)
+            for k,off in enumerate((.20,.50,.75)):
+                bass(root+(12 if k==1 and (j+bar)%3==0 else (7 if k==2 and j==3 else 0)),beat*.225,b+beat*off)
+            for k in range(4):
+                arp(ch[(j+k)%len(ch)]+12,b+beat*k/4)
+        if bar%4==3:
+            for i in range(5): put(pos+beat*(3+.175*i),clap(time(.1)),.065+i*.018,(-1)**i*.26)
+        motifs=B if 8<=bar<12 or bar==15 else A
+        for b,m,d in motifs[bar%4]:
+            lead(m,beat*d,pos+beat*b,.138 if 4<=bar<12 else .114)
+def keys(midi, beats, start, gain, pan=0):
+    # A decaying FM tine gives the electric piano a bright attack and soft tail.
+    t = time(beats * beat)
+    phase = tau * hz(midi) * t
+    tine = np.sin(phase + 2.4 * np.exp(-t / .12) * np.sin(phase * 2))
+    voice = tine * np.exp(-t / .52) * note_env(t, .005, .07)
+    put(start, voice, gain, pan)
+    put(start + beat * .75, voice, gain * .16, -pan)
+
+
+def quay_lights():
+    # A syncopated electric-piano groove. The middle eight answers in G minor.
+    verse = [(41, (57, 60, 64, 67)), (38, (53, 57, 60, 64)),
+             (43, (58, 62, 65, 69)), (36, (52, 58, 62, 67))]
+    bridge = [(43, (55, 58, 62, 65)), (46, (57, 62, 65, 69)),
+              (45, (55, 61, 64, 67)), (38, (53, 57, 60, 65))]
+    hook = [(0.5, 76), (1.25, 72), (2.5, 69), (3.25, 67)]
+    for bar in range(bars):
+        start = bar * 4 * beat
+        root, chord = (bridge if 16 <= bar < 24 else verse)[bar % 4]
+        for offset in (0, 1.75, 2.5):
+            put(start + offset * beat, kick(time(.25)), .48)
+        for offset in (1, 3):
+            put(start + offset * beat, clap(time(.16)), .21)
+        for j in range(8):
+            put(start + (j * .5 + .055 * (j % 2)) * beat, hats(time(.13), .030), .09, .3)
+        for offset, interval, length in [(0, 0, .66), (.80, 12, .23), (1.5, 7, .32), (2.25, 0, .64), (3.5, 7, .31)]:
+            bass(root + interval, length * beat, start + offset * beat)
+        for offset in (.5, 1.75, 3):
+            for i, midi in enumerate(chord):
+                keys(midi, .64, start + offset * beat, .077, (i - 1.5) * .28)
+        if bar % 4 in (0, 2):
+            for offset, midi in hook:
+                keys(midi + (5 if 16 <= bar < 24 else 0), .72, start + offset * beat, .19, -.22)
+        elif bar % 4 == 3:
+            for j, midi in enumerate(reversed(chord)):
+                keys(midi + 12, .65, start + (1 + j * .67) * beat, .16, .18)
+
+
+def blue_current():
+    # A half-time breakbeat, sustained low bass and a repeating call and response.
+    changes = [(40, (55, 59, 64, 66)), (36, (55, 59, 62, 64)),
+               (43, (55, 59, 62, 69)), (38, (54, 57, 62, 64))]
+    calls = [(0, 71, 1.3), (1.75, 67, .55), (2.75, 66, .90)]
+    answers = [(.5, 62, .60), (1.5, 66, .75), (3, 64, .90)]
+    for bar in range(bars):
+        start = bar * 4 * beat
+        root, chord = changes[(bar // 2) % 4]
+        pad(chord, start)
+        bass(root, 1.45 * beat, start)
+        bass(root + (7 if bar % 2 else 0), .90 * beat, start + 2.75 * beat)
+        for offset in (0, 1.5, 3.25) if bar % 2 else (0, 2.75):
+            put(start + offset * beat, kick(time(.29)), .54)
+        put(start + 2 * beat, clap(time(.2)), .29)
+        if bar % 4 == 3:
+            put(start + 3.75 * beat, clap(time(.09)), .10)
+        for j in range(8):
+            put(start + j * .5 * beat, hats(time(.14), .04 if j % 2 else .015), .10, -.34)
+        for offset, midi, duration in (calls if bar % 2 == 0 else answers):
+            if 16 <= bar < 24:
+                arp(chord[int(offset) % 4] + 12, start + offset * beat)
+            else:
+                lead(midi + (12 if bar >= 24 else 0), duration * beat, start + offset * beat, .14)
+
+
+{"redline-tide": redline_tide, "quay-lights": quay_lights, "blue-current": blue_current}[track]()
 mix=np.tanh(mix*1.94)*.90
+if track != "redline-tide":
+    fade = np.linspace(0, 1, round(.015 * sample_rate))[:, None]
+    mix[:len(fade)] *= fade
+    mix[-len(fade):] *= fade[::-1]
 with wave.open(sys.argv[1],"wb") as w:
     w.setnchannels(2);w.setsampwidth(2);w.setframerate(sample_rate)
     w.writeframes((mix*32767).astype("<i2").tobytes())

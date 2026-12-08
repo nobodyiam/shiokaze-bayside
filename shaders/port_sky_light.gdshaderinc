@@ -39,6 +39,10 @@ vec3 mountains(vec3 sky,vec3 eye,vec3 d,vec4 hit) {
 		: vec3(0.22,0.31,0.42)+hit.z*vec3(1.35,0.88,0.53);
 	vec3 haze = after_dark ? mix(vec3(0.019,0.030,0.050),vec3(0.053,0.066,0.081),west)
 		: mix(vec3(0.154,0.181,0.226),vec3(0.40,0.244,0.166),west);
+	if (port_sunny) {
+		haze = vec3(0.51,0.68,0.80);
+		incident = vec3(0.53,0.68,0.81)+hit.z*vec3(1.10,1.02,0.84);
+	}
 	return pow(mix(haze,diffuse*incident,trans),vec3(1.0/2.2));
 }
 
@@ -62,7 +66,7 @@ vec4 city_layer(vec2 hit,vec3 d) {
 }
 
 vec3 bay_view(vec3 eye,vec3 d) {
-	vec3 c = sky_source(port_sky_radiance(d),d,after_dark,0.0);
+	vec3 c = port_sunny ? daylight_sky(d,0.0) : sky_source(port_sky_radiance(d),d,after_dark,0.0);
 	vec4 hit = terrain_hit(eye,d,after_dark);
 	c = mountains(c,eye,d,hit);
 	float limit = hit.x>0.0 ? hit.x : 100000.0;

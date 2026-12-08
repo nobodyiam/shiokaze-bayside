@@ -50,35 +50,36 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size",27)
 	var back := Button.new()
 	header.add_child(back)
-	back.text = "返回车库"
+	back.text = tr("Back to Garage")
 	back.pressed.connect(close)
 	stack.add_child(caption)
 	caption.modulate = Color("#bdd8df")
 	stack.add_child(entries)
 	entries.custom_minimum_size = Vector2(520,156)
 	entries.allow_reselect = true
+	entries.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	entries.add_theme_constant_override("v_separation",7)
 	entries.item_activated.connect(func(_index): _activate())
 	stack.add_child(account_actions)
 	account_actions.add_child(action)
 	action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	account_actions.add_child(remove)
-	remove.text = "删除选中账号…"
+	remove.text = tr("Delete Selected Profile…")
 	remove.pressed.connect(_ask_delete)
 	stack.add_child(confirmation)
 	confirmation.add_child(cancel)
 	confirmation.add_child(confirm)
 	for b in [cancel,confirm]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cancel.text = "取消"
+	cancel.text = tr("Cancel")
 	cancel.pressed.connect(_cancel_delete)
-	confirm.text = "确认删除"
+	confirm.text = tr("Confirm Deletion")
 	confirm.pressed.connect(_confirm_delete)
 	action.custom_minimum_size.y = 36
 	action.pressed.connect(_activate)
 	stack.add_child(name_box)
 	name_box.add_child(name_entry)
-	name_entry.placeholder_text = "输入新的车手名"
+	name_entry.placeholder_text = tr("Enter a new driver name")
 	name_entry.max_length = Profiles.NAME_LIMIT
 	name_entry.text_submitted.connect(func(_text): _name(false))
 	var edit_buttons := HBoxContainer.new()
@@ -86,9 +87,9 @@ func _ready() -> void:
 	for b in [create,rename]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		edit_buttons.add_child(b)
-	create.text = "新建并登录"
+	create.text = tr("Create and Sign In")
 	create.pressed.connect(_name.bind(false))
-	rename.text = "给当前车手改名"
+	rename.text = tr("Rename Current Driver")
 	rename.pressed.connect(_name.bind(true))
 	stack.add_child(feedback)
 	feedback.modulate = Color("#ffcc92")
@@ -104,18 +105,18 @@ func show_accounts() -> void:
 	feedback.hide()
 	show()
 	entries.grab_focus()
-	heading.text = "本机车手账号"
-	caption.text = "当前车手 · " + str(profiles.current().name)
+	heading.text = tr("Local Drivers")
+	caption.text = tr("Current driver · %s") % profiles.driver_name(profiles.driver)
 	entries.clear()
 	for owner in profiles.accounts.size():
-		var label: String = profiles.accounts[owner].name
+		var label := profiles.driver_name(owner)
 		if owner == profiles.driver:
-			label += "    · 当前"
+			label = tr("%s    · Current") % label
 		entries.add_item(label)
 	entries.select(profiles.driver)
 	entries.ensure_current_is_visible()
 	name_entry.clear()
-	action.text = "登录选中的车手"
+	action.text = tr("Sign In as Selected Driver")
 
 func _activate() -> void:
 	var selected := entries.get_selected_items()
@@ -124,17 +125,17 @@ func _activate() -> void:
 	if profiles.login(selected[0]):
 		close()
 	else:
-		_error("账号保存失败，请重试。")
+		_error(tr("Could not save the profile. Please try again."))
 
 func _ask_delete() -> void:
 	var selected := entries.get_selected_items()
 	if selected.is_empty():
 		return
 	pending_delete = selected[0]
-	heading.text = "删除车手账号"
-	caption.text = "删除「%s」后，其车库、解锁和成绩也会移除。" % profiles.accounts[pending_delete].name
+	heading.text = tr("Delete Driver Profile")
+	caption.text = tr("Delete “%s” and their garage, unlocks and records?") % profiles.driver_name(pending_delete)
 	if profiles.accounts.size()==1:
-		caption.text += "\n删除后会创建一个空白车手。"
+		caption.text += "\n" + tr("A new driver profile will be created.")
 	entries.hide()
 	account_actions.hide()
 	name_box.hide()
@@ -152,7 +153,7 @@ func _confirm_delete() -> void:
 	if profiles.delete_account(pending_delete):
 		show_accounts()
 	else:
-		_error("未能保存删除操作，请重试。")
+		_error(tr("Could not delete the profile. Please try again."))
 
 func _name(is_rename: bool) -> void:
 	var message := profiles.name_account(name_entry.text,is_rename)

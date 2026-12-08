@@ -1,13 +1,17 @@
 extends Control
 ## Opaque cover while the driver links the first-use lighting variants.
-## The photographs are taken in this course, looking into the first bend.
-const MOON := preload("res://assets/harbor/start-moon.jpg")
-const DUSK := preload("res://assets/harbor/start-dusk.jpg")
+## Each photograph shows the selected weather on the course.
+const PHOTOS := [
+	preload("res://assets/harbor/start-dusk.jpg"),
+	preload("res://assets/harbor/start-moon.jpg"),
+	preload("res://assets/harbor/start-sunny.jpg"),
+]
 const MINT := Color("#83eed6")
 const ICE := Color("#dfeaf5")
-var night := false
+const Profiles = preload("res://profiles.gd")
+var weather_mode := Profiles.Weather.DUSK
 var entrants := ""
-var stage := "准备赛道"
+var stage := tr("Preparing course")
 var progress := 0.0
 var last_paint := 0
 var title := SystemFont.new()
@@ -32,13 +36,13 @@ func show_stage(caption: String, done: float) -> void:
 	last_paint = Time.get_ticks_msec()
 
 func reveal() -> void:
-	await show_stage("准备就绪",1.0)
+	await show_stage(tr("Ready to race"),1.0)
 	var fade := create_tween()
 	fade.tween_property(self,"modulate:a",0.0,0.38).set_trans(Tween.TRANS_SINE)
 	await fade.finished
 
 func _draw() -> void:
-	var art := MOON if night else DUSK
+	var art: Texture2D = PHOTOS[weather_mode]
 	var crop := maxf(size.x/art.get_width(),size.y/art.get_height())
 	var area := art.get_size()*crop
 	draw_texture_rect(art,Rect2((size-area)*0.5,area),false)
@@ -52,10 +56,11 @@ func _draw() -> void:
 		extent,Vector2(0,bottom)]),PackedColorArray([edge,edge,deep,deep]))
 	var left := 60.0
 	var right := extent.x-left
-	var phase := "月夜" if night else "黄昏"
+	var phase := tr(Profiles.WEATHER_NAMES[weather_mode])
+	if weather_mode!=Profiles.Weather.SUNNY: phase = tr("%s   ·   Showers")%phase
 	var font := ThemeDB.fallback_font
-	draw_string(font,Vector2(left,bottom-191),"S H I O K A Z E     /     %s   ·   阵雨"%phase,HORIZONTAL_ALIGNMENT_LEFT,-1,17,MINT)
-	draw_string(title,Vector2(left-3,bottom-115),"港区匝道",HORIZONTAL_ALIGNMENT_LEFT,-1,60,Color.WHITE)
+	draw_string(font,Vector2(left,bottom-191),"S H I O K A Z E     /     %s"%phase,HORIZONTAL_ALIGNMENT_LEFT,-1,17,MINT)
+	draw_string(title,Vector2(left-3,bottom-115),tr("Harbor Approach"),HORIZONTAL_ALIGNMENT_LEFT,-1,60,Color.WHITE)
 	draw_string(title,Vector2(left,bottom-68),entrants,HORIZONTAL_ALIGNMENT_LEFT,-1,23,ICE)
 	draw_string(font,Vector2(right-322,bottom-68),stage,HORIZONTAL_ALIGNMENT_RIGHT,247,17,ICE)
 	draw_string(title,Vector2(right-69,bottom-68),"%d%%"%roundi(progress*100),HORIZONTAL_ALIGNMENT_RIGHT,69,22,MINT)

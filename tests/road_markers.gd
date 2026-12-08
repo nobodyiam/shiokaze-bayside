@@ -130,7 +130,7 @@ func check_paint() -> void:
 	game.profiles.legacy_path = game.profiles.path+".old"
 	game.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(game)
-	if not game.profiles.current().port_night:
+	while game.profiles.current().port_weather!=game.Profiles.Weather.NIGHT:
 		game.time_button.pressed.emit()
 	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,1)] = true
 	await game._start_harbor()

@@ -13,6 +13,7 @@ var mass := 1.0
 var yaw_inertia := 1.0
 var side := 0.0
 var separated := 0.0
+var release_guide := 0.0 # signed proximity to the last barrier touched
 var lane := 0.0
 var velocity := Vector2.ZERO # right, forward
 var yaw_kick := 0.0
@@ -54,6 +55,7 @@ static func append_bumper_points(points: PackedVector2Array, mesh: Mesh, pose: T
 
 func reset() -> void:
 	side = 0.0
+	release_guide = 0.0
 	separated = 0.0
 	entered = false
 	seat_load = 0.0
@@ -78,13 +80,18 @@ func move(dt: float, track: Track, station: float, old_lane: float, motion: Vect
 	var sn := sin(body_angle)
 	var gap := _clearance(track,station,lane,cs,sn)
 	if gap>0.0:
-		if gap>0.035:
+		if release_guide*toward>0.0:
+			release_guide = toward*(1.0-smoothstep(0.20,0.95,gap))
+		else:
+			release_guide = 0.0
+		if gap>0.12:
 			separated += dt
 			if separated>=0.075: side = 0.0
 		return
 	separated = 0.0
 	entered = side!=toward
 	side = toward
+	release_guide = toward
 	lane += toward*gap
 	# Within a few millimetres both shoulders can bear against the rail.
 	# Share the load across this span without favouring a finely tessellated fender.

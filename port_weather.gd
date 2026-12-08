@@ -7,7 +7,13 @@ var rival_film := 0.0
 var local_film := 0.0
 var wheel_sweep := Vector4.ZERO
 var wheel_water_mm := Vector4.ZERO
-var after_dark := false
+const Weather = preload("res://profiles.gd").Weather
+var mode := Weather.DUSK
+var after_dark: bool:
+	get: return mode==Weather.NIGHT
+	set(value): mode = Weather.NIGHT if value else Weather.DUSK
+var sunny: bool:
+	get: return mode==Weather.SUNNY
 var rain_material := ShaderMaterial.new()
 var rain_mesh: MultiMeshInstance3D
 const DROP_BATCH := 32
@@ -77,16 +83,28 @@ static func light_space(moon: bool) -> Transform3D:
 	var euler := (MOON if moon else SUN)*(PI/180.0)
 	return Transform3D(Basis.from_euler(euler),AIR_CENTRE)
 
-static func key_color(moon: bool, rain: float) -> Color:
-	return Color("#c1cee4") if moon else Color("#ffddb9").lerp(Color("#e1d9d3"),rain)
+func light_rotation() -> Vector3:
+	if sunny: return Vector3(-42.0,-156.5,0.0)
+	return MOON if after_dark else SUN
 
-static func key_energy(moon: bool) -> float:
-	return 0.205 if moon else 1.64
+func direct_light(point: Vector3, seconds: float) -> float:
+	if sunny: return 1.0
+	return Sunlight.direct_fraction(Sunlight.transmission(point,seconds,after_dark))
+
+func key_color(rain: float) -> Color:
+	if sunny: return Color("#fff4dd")
+	return Color("#c1cee4") if after_dark else Color("#ffddb9").lerp(Color("#e1d9d3"),rain)
+
+func key_energy() -> float:
+	if sunny: return 1.90
+	return 0.205 if after_dark else 1.64
 
 func regional_rain(t: float) -> float:
+	if sunny: return 0.0
 	return 0.16*(1.0-smoothstep(0.0,22.0,t)) if after_dark else 0.05+0.84*smoothstep(1,10,t)*(1.0-smoothstep(17,43,t))
 
 func local_rain(xz: Vector2, t: float) -> float:
+	if sunny: return 0.0
 	# Two slanting bands blown across the bridge and the container apron.
 	var phase := Showers.clock(t)
 	var local := 0.0
@@ -222,11 +240,13 @@ func _bow_drops(random: RandomNumberGenerator) -> ArrayMesh:
 func reset() -> void:
 	last_view_time = -1.0
 	field_clock = Vector2.ZERO
-	wetness = 0.87 if after_dark else 0.70
+	wetness = 0.0 if sunny else (0.87 if after_dark else 0.70)
+	pavement.set_shader_parameter("retained_water",wetness)
+	mist.visible = not sunny
 	rainfall = 0.0
 	rain_mesh.hide()
 	_set_drop_count(0.0)
-	body_film = 0.17 if after_dark else 0.38
+	body_film = 0.0 if sunny else (0.17 if after_dark else 0.38)
 	rival_film = body_film
 	local_film = 0.0
 	wheel_sweep = Vector4.ZERO
@@ -251,11 +271,12 @@ func reset() -> void:
 func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Camera3D, traffic: Array = []) -> void:
 	# The scalar is the opening shower's reservoir. Later each section takes
 	# its stored water from the passing field at its own world position.
-	field_clock = Showers.clock(time_s)
+	field_clock = Vector2.ZERO if sunny else Showers.clock(time_s)
 	var mean_rain := regional_rain(time_s)
 	var point: Vector3 = car.global_position
 	rainfall = local_rain(Vector2(point.x,point.z),time_s)
-	wetness = clampf(wetness+dt*(mean_rain*0.015-(1.0-mean_rain)*0.004),0.08,0.94)
+	if not sunny:
+		wetness = clampf(wetness+dt*(mean_rain*0.015-(1.0-mean_rain)*0.004),0.08,0.94)
 	pavement.set_shader_parameter("retained_water",wetness)
 	local_film = stored_water(point)*_exposure(s,track.tunnel_start,track.tunnel_end,30.0)
 	var outside := _exposure(s,track.tunnel_start,track.tunnel_end,3.0)
@@ -333,14 +354,14 @@ func _process(_dt: float) -> void:
 
 func _clock(seconds: float) -> void:
 	rain_time = seconds
-	RenderingServer.global_shader_parameter_set("shower_clock",Showers.clock(seconds))
+	RenderingServer.global_shader_parameter_set("shower_clock",Vector2.ZERO if sunny else Showers.clock(seconds))
 	RenderingServer.global_shader_parameter_set("west_optic",preload("res://west_light.gd").direction(seconds))
 	var drift := WIND*seconds
-	front = Vector4(drift.x,drift.y,1.0,regional_rain(seconds))
+	front = Vector4(drift.x,drift.y,float(not sunny),regional_rain(seconds))
 	RenderingServer.global_shader_parameter_set("port_front",front)
 	if portal_pair.size()==2:
-		var near_beam := Sunlight.direct_fraction(Sunlight.transmission(portal_pair[0],seconds,after_dark))
-		var far_beam := Sunlight.direct_fraction(Sunlight.transmission(portal_pair[1],seconds,after_dark))
+		var near_beam := direct_light(portal_pair[0],seconds)
+		var far_beam := direct_light(portal_pair[1],seconds)
 		RenderingServer.global_shader_parameter_set("portal_beam",Vector2(near_beam,far_beam))
 	pavement.set_shader_parameter("contact_clock",seconds)
 	rain_material.set_shader_parameter("clock_s",seconds)

@@ -1,9 +1,23 @@
 #include "res://shaders/sunbreak.gdshaderinc"
 
+global uniform bool port_sunny;
+
 // Extra source radiance is added in linear light to photographic sky swatches.
 vec3 sky_add(vec3 background,vec3 light) {
 	vec3 linear = mix(background/12.92,pow((background+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),background)) + light;
 	return mix(linear*12.92,1.055*pow(linear,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),linear));
+}
+
+vec3 daylight_sky(vec3 ray,float blur) {
+	// Matches the port's directional light at 42 degrees elevation.
+	vec3 sun = vec3(-0.29635,0.66913,-0.68151);
+	float angle = length(ray-sun);
+	float radius = max(0.00465,blur);
+	float edge = clamp(fwidth(angle)*0.56,0.00055,0.008);
+	float disc = (1.0-smoothstep(radius-edge,radius+edge,angle))*pow(0.00465/radius,2.0);
+	float altitude = pow(clamp(ray.y,0.0,1.0),0.46);
+	vec3 sky = mix(vec3(0.82,0.91,0.96),vec3(0.29,0.56,0.87),altitude);
+	return sky_add(sky,vec3(1.0,0.93,0.78)*(7.0*disc+0.28*exp(-angle*angle/0.009)));
 }
 
 vec3 sky_source(vec3 color,vec3 ray,bool night,float blur) {

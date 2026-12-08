@@ -75,10 +75,12 @@ func _run() -> void:
 	game._select(2)
 	game._change_setup("tune")
 	game._change_setup("tune")
+	game.time_button.pressed.emit()
+	game.time_button.pressed.emit()
 	game._start()
 	check(game.driving and not game.chase and game.picked==2 and game.ghost_owner==1 and game.replay.ghost_index==1,"Ethan's handling R32 races Jason's power Blackbird")
 	game._run_step(DT,1,0,0)
-	check(game.replay.opponent==trace and "Jason" in game.race_info.text and game.replay.nameplate.text=="影子 · Jason" and game.replay.nameplate.get_parent()==game.replay.ghost,"selected driver's recorded trace and name reach the race")
+	check(game.replay.opponent==trace and "Jason" in game.race_info.text and game.replay.nameplate.text==tr("Ghost · %s")%"Jason" and game.replay.nameplate.get_parent()==game.replay.ghost,"selected driver's recorded trace and name reach the race")
 	game._back_to_garage()
 	game._start_harbor()
 	check(game.ghost_owner==-1 and store.best(1,"duel/0/0").time==67.0,"retired course records survive without racing a ghost on a different road")
@@ -87,7 +89,8 @@ func _run() -> void:
 	await process_frame
 	load_game()
 	await process_frame
-	check(game.profiles.current().name=="Ethan" and game.picked==2 and game.profiles.setup(2).tune==2,"active account, setup and login survive relaunch")
+	check(game.profiles.current().name=="Ethan" and game.picked==2 and game.profiles.setup(2).tune==2
+		and game.profiles.current().port_weather==ProfileStore.Weather.SUNNY,"active account, setup and sunny weather survive relaunch")
 	game._start()
 	check(game.ghost_owner==1 and game.replay.ghost_index==1,"saved opponent survives relaunch")
 	game._back_to_garage()
@@ -109,7 +112,7 @@ func _run() -> void:
 	check(game.profiles.current().name=="Ethan" and game.profiles.accounts.size()==3,"deleting an earlier account preserves the logged-in driver")
 	panel.close()
 	game._start()
-	check(game.ghost_owner==0 and game.replay.ghost_index==2 and game.replay.opponent[-1].x==34 and game.replay.nameplate.text=="影子 · 孩子","deletion promotes the next fastest valid ghost")
+	check(game.ghost_owner==0 and game.replay.ghost_index==2 and game.replay.opponent[-1].x==34 and game.replay.nameplate.text==tr("Ghost · %s")%"孩子","deletion promotes the next fastest valid ghost")
 	game._back_to_garage()
 	game.queue_free()
 	await process_frame
@@ -142,11 +145,12 @@ func verify_v2_upgrade() -> void:
 	store.legacy_path = legacy
 	var old := FileAccess.open(test_path+".v2",FileAccess.WRITE)
 	old.store_var({"version":2,"driver":0,"accounts":[{"name":"Jason","car":2,"garage":{},
-		"medal":true,"records":{"free/1/1":{"time":30.0,"trace":trace}},
+		"medal":true,"port_night":true,"records":{"free/1/1":{"time":30.0,"trace":trace}},
 		"targets":{"free":{"owner":0,"key":"free/1/1"}}}]})
 	old.close()
 	store.read_save()
 	check(store.current().name=="Jason" and store.current().car==2 and store.current().medal and store.opponent("free").owner==0,"0.7 profiles and records upgrade to the automatic ghost")
+	check(store.current().port_weather==ProfileStore.Weather.NIGHT,"an existing moonlit preset survives migration")
 	var original := FileAccess.get_sha256(test_path+".v2")
 	store.path = "user://missing-delete-test-%d/save" % OS.get_process_id()
 	check(not store.delete_account(0) and store.current().name=="Jason","failed save rolls back account deletion")

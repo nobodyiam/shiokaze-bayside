@@ -85,7 +85,8 @@ vec4 dock_probe(vec3 ray, float s, float lod) {
 	vec4 nearby = vec4(port,mix(base_weight,1.0,cut));
 	if (opening>0.001 && ray.y>0.0) {
 		vec3 air = front_sample(world_position,ray,port_night);
-		vec3 source = sky_source(port,ray,port_night,0.0011*exp2(lod));
+		float blur = 0.0011*exp2(lod);
+		vec3 source = port_sunny ? daylight_sky(ray,blur) : sky_source(port,ray,port_night,blur);
 		vec3 sky = cloud_light(source,air,ray,port_night);
 		sky = rain_curtain(sky,air,ray,port_night);
 		nearby.rgb = mix(port,sky,opening);

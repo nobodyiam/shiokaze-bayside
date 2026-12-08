@@ -1,7 +1,7 @@
 extends "res://car.gd"
 ## The rival drives through the same traffic as the player. Position is never set
 ## from the player's progress; a modest bridge pace adjustment keeps it in sight.
-const DIFFICULTIES := ["初级","中级","高级"]
+const DIFFICULTIES := ["Beginner","Intermediate","Advanced"]
 const START_LEADS := [20.0,36.0,38.0]
 const POWER := [0.84,1.0,1.12]
 const STRAIGHT_ADJUST := [-4.0,0.0,0.50]
@@ -67,7 +67,7 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 				if part.layers & 3 and part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 					part.layers |= Rearview.TRAFFIC_LAYER
 	level = difficulty
-	tag.text = "%s ▾" % spec.name
+	tag.text = "%s ▾" % tr(spec.name)
 	body_gap = 0.5*(spec.size.z+player_spec.size.z)+0.125
 	# Pace the duel to the player's class. The rival retains its stock top
 	# speed, acceleration and cornering traits at all three difficulty levels.

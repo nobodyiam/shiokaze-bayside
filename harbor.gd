@@ -139,43 +139,43 @@ func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, acr
 	return sqrt(squared)
 
 func section_name(s: float) -> String:
-	if s>=ReturnRoad.LAST-ReturnRoad.WEST_ARC: return "西堤回港弯"
-	if s>=ReturnRoad.TideBridge.FIRST and s<=ReturnRoad.TideBridge.LAST: return "西堤潮门桥"
-	if s>=6970.0 and s<=7380.0: return "外港岩岬"
-	if s>=ReturnRoad.FIRST+ReturnRoad.EAST_ARC: return "外港防波堤"
-	if free_drive and s>=finish_line: return "东堤入口"
+	if s>=ReturnRoad.LAST-ReturnRoad.WEST_ARC: return tr("West Seawall Bend")
+	if s>=ReturnRoad.TideBridge.FIRST and s<=ReturnRoad.TideBridge.LAST: return tr("West Tide Bridge")
+	if s>=6970.0 and s<=7380.0: return tr("Outer Headland")
+	if s>=ReturnRoad.FIRST+ReturnRoad.EAST_ARC: return tr("Outer Breakwater")
+	if free_drive and s>=finish_line: return tr("East Seawall Entrance")
 	if s < tunnel_start:
-		return "港区大桥"
+		return tr("Harbor Bridge")
 	if s < tunnel_end:
-		return "码头隧道"
+		return tr("Dock Tunnel")
 	if s < S_EXIT:
-		return "码头连续弯"
+		return tr("Quay S-Bends")
 	if s < corner_end:
-		return "港区出口匝道"
-	return "集装箱码头直道"
+		return tr("Harbor Exit Ramp")
+	return tr("Container Quay Straight")
 
 func race_cue(s: float) -> String:
 	if s < tunnel_start-180:
 		return ""
 	if s < tunnel_start:
-		return "前方隧道 · 留意慢车"
+		return tr("Tunnel ahead · Watch for slow traffic")
 	if s < tunnel_end-175:
 		return ""
 	if s < LEFT_ENTRY:
-		return "出口左弯 · 提前松油"
+		return tr("Left at exit · Lift early")
 	if s < RIGHT_ENTRY-70:
-		return "上坡左弯 · 弯前松油"
+		return tr("Uphill left · Lift before entry")
 	if s < RIGHT_ENTRY+26:
-		return "坡顶 · 准备向右"
+		return tr("Crest · Prepare for a right")
 	if s < S_EXIT:
-		return "右弯 · 看准出口再给油"
+		return tr("Right bend · Sight the exit before accelerating")
 	if s < corner_start-200:
-		return "前方港区匝道"
+		return tr("Harbor ramp ahead")
 	if s < railway.STATION+12.0:
-		return "货运桥下向右 · 收紧前松油"
+		return tr("Right under the rail bridge · Lift before it tightens")
 	if s < corner_end-55:
-		return "右弯逐渐收紧 · 留出转向余量"
-	return "码头直道 · 全油门冲线"
+		return tr("Tightening right · Leave room to turn")
+	return tr("Quay straight · Full throttle to the line")
 
 func _road_signs() -> void:
 	_gantry(124,"PORT BRIDGE","港区大桥   ↓   ↓   ↓",false)
@@ -344,20 +344,25 @@ func _lamp(s: float, side: float) -> void:
 	street_sides.insert(index,side)
 
 func set_night(enabled: bool, sky: ShaderMaterial) -> void:
-	weather.after_dark = enabled
-	pavement.set_shader_parameter("mast_power",1.0 if enabled else 0.4)
-	RenderingServer.global_shader_parameter_set("port_night",enabled)
-	var city := preload("res://assets/harbor/city-moon.png") if enabled else preload("res://assets/harbor/city-dusk.png")
+	set_weather(weather.Weather.NIGHT if enabled else weather.Weather.DUSK,sky)
+
+func set_weather(mode: int, sky: ShaderMaterial) -> void:
+	weather.mode = mode
+	var night := weather.after_dark
+	RenderingServer.global_shader_parameter_set("port_sunny",weather.sunny)
+	pavement.set_shader_parameter("mast_power",1.0 if night else 0.4)
+	RenderingServer.global_shader_parameter_set("port_night",night)
+	var city := preload("res://assets/harbor/city-moon.png") if night else preload("res://assets/harbor/city-dusk.png")
 	for view: ShaderMaterial in [sky,harbor_water]:
-		view.set_shader_parameter("after_dark",enabled)
+		view.set_shader_parameter("after_dark",night)
 		view.set_shader_parameter("skyline",city)
-	harbor_water.set_shader_parameter("inlet_atlas",preload("res://assets/harbor/inlet-moon.png") if enabled else preload("res://assets/harbor/inlet-dusk.png"))
-	harbor_water.set_shader_parameter("berth_atlas",preload("res://assets/harbor/waterline-moon.png") if enabled else preload("res://assets/harbor/waterline-dusk.png"))
-	harbor_water.set_shader_parameter("ferry_atlas",preload("res://assets/harbor/ferry-moon.png") if enabled else preload("res://assets/harbor/ferry-dusk.png"))
+	harbor_water.set_shader_parameter("inlet_atlas",preload("res://assets/harbor/inlet-moon.png") if night else preload("res://assets/harbor/inlet-dusk.png"))
+	harbor_water.set_shader_parameter("berth_atlas",preload("res://assets/harbor/waterline-moon.png") if night else preload("res://assets/harbor/waterline-dusk.png"))
+	harbor_water.set_shader_parameter("ferry_atlas",preload("res://assets/harbor/ferry-moon.png") if night else preload("res://assets/harbor/ferry-dusk.png"))
 	RenderingServer.global_shader_parameter_set("portal_light_field",
-		preload("res://assets/harbor/portal-moon.png") if enabled else preload("res://assets/harbor/portal-dusk.png"))
-	var key := weather.key_color(enabled,0.0).srgb_to_linear()
-	RenderingServer.global_shader_parameter_set("portal_direct",Vector3(key.r,key.g,key.b)*weather.key_energy(enabled))
+		preload("res://assets/harbor/portal-moon.png") if night else preload("res://assets/harbor/portal-dusk.png"))
+	var key := weather.key_color(0.0).srgb_to_linear()
+	RenderingServer.global_shader_parameter_set("portal_direct",Vector3(key.r,key.g,key.b)*weather.key_energy())
 	for lamp in street_lights:
 		lamp.hide()
 
@@ -598,7 +603,7 @@ func reflect_wet_road(camera: Camera3D, station := -1.0) -> void:
 	var old_scale: float = mirror.texcoord_scale
 	var old_rows: float = mirror.color_rows
 	var plane := _mirror_plane(camera.global_position,station)
-	mirror.follow(camera,_wet_pavement_in_view(camera),plane)
+	mirror.follow(camera,not weather.sunny and _wet_pavement_in_view(camera),plane)
 	pavement.set_shader_parameter("wet_reference",Vector4(plane.normal.x,plane.normal.y,plane.normal.z,plane.d))
 	if old_rows!=mirror.color_rows:
 		pavement.set_shader_parameter("wet_color_rows",mirror.color_rows)

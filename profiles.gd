@@ -3,11 +3,14 @@ extends RefCounted
 const SAVE_PATH := "user://drivers-v3.save"
 const PREVIOUS_PATH := "user://drivers-v2.save"
 const LEGACY_PATH := "user://family-v1.save"
-const PAINT := ["原厂", "海湾青", "珊瑚红", "午夜紫"]
-const RIMS := ["原厂", "银白", "古铜"]
+const PAINT := ["Stock", "Bay Teal", "Coral Red", "Midnight Purple"]
+const RIMS := ["Stock", "Silver", "Bronze"]
 const Car = preload("res://car.gd")
-const TUNES := ["均衡", "动力", "操控", "极速改装"]
+const TUNES := ["Balanced", "Power", "Handling", "Top Speed"]
 const DEFAULT_SETUP := {"paint": 0, "rim": 0, "tune": 0}
+enum Weather { DUSK, NIGHT, SUNNY }
+const WEATHER_NAMES := ["Dusk","Moonlight","Sunny"]
+const LEGACY_DEFAULT_NAME := "车手 1"
 const NAME_LIMIT := 16
 
 var path := SAVE_PATH
@@ -17,13 +20,17 @@ var driver := 0
 var saved_ok := true
 
 func _init() -> void:
-	accounts.append(_account("车手 1"))
+	accounts.append(_account(LEGACY_DEFAULT_NAME,true))
 
-func _account(display_name: String) -> Dictionary:
-	return {"name":display_name, "car":0, "garage":{}, "records":{}, "medal":false, "ghosts":true, "rival":1, "level":0, "port_night":false}
+func _account(display_name: String, default_name := false) -> Dictionary:
+	return {"name":display_name, "default_name":default_name, "car":0, "garage":{}, "records":{}, "medal":false, "ghosts":true, "rival":1, "level":0, "port_weather":Weather.DUSK}
 
 func current() -> Dictionary:
 	return accounts[driver]
+
+func driver_name(owner: int) -> String:
+	var account: Dictionary = accounts[owner]
+	return tr("Driver 1") if account.default_name else str(account.name)
 
 func read_save() -> void:
 	var importing := not FileAccess.file_exists(path)
@@ -48,6 +55,7 @@ func read_save() -> void:
 	for entry in data.accounts:
 		if not entry is Dictionary or not entry.get("name") is String or not entry.get("garage") is Dictionary or not entry.get("records") is Dictionary:
 			return
+		entry.default_name = bool(entry.get("default_name",entry.name==LEGACY_DEFAULT_NAME))
 		entry.car = clampi(int(entry.get("car",0)),0,Car.GARAGE.size()-1)
 		entry.medal = bool(entry.get("medal",false))
 		if data.version==2:
@@ -58,7 +66,9 @@ func read_save() -> void:
 		entry.ghosts = bool(entry.get("ghosts",true))
 		entry.rival = clampi(int(entry.get("rival",1)),0,Car.GARAGE.size()-1)
 		entry.level = clampi(int(entry.get("level",0)),0,2)
-		entry.port_night = bool(entry.get("port_night",false))
+		var legacy_weather := Weather.NIGHT if entry.get("port_night",false) else Weather.DUSK
+		entry.port_weather = clampi(int(entry.get("port_weather",legacy_weather)),Weather.DUSK,Weather.SUNNY)
+		entry.erase("port_night")
 	accounts = data.accounts
 	driver = clampi(int(data.get("driver",0)),0,accounts.size()-1)
 	if importing:
@@ -115,7 +125,7 @@ func delete_account(owner: int) -> bool:
 	var old_driver := driver
 	accounts.remove_at(owner)
 	if accounts.is_empty():
-		accounts.append(_account("车手 1"))
+		accounts.append(_account(LEGACY_DEFAULT_NAME,true))
 	if owner < driver:
 		driver -= 1
 	driver = mini(driver,accounts.size()-1)
@@ -128,17 +138,19 @@ func delete_account(owner: int) -> bool:
 func name_account(raw: String, rename: bool) -> String:
 	var display_name := raw.strip_edges()
 	if display_name.is_empty() or display_name.length()>NAME_LIMIT:
-		return "请输入 1～%d 个字的车手名。" % NAME_LIMIT
+		return tr("Enter a driver name between 1 and %d characters.") % NAME_LIMIT
 	for i in display_name.length():
 		if display_name.unicode_at(i)<32:
-			return "车手名中不能包含控制字符。"
+			return tr("Driver names cannot contain control characters.")
 	for i in accounts.size():
-		if (not rename or i!=driver) and display_name.nocasecmp_to(accounts[i].name)==0:
-			return "这个名字已经有人用了，可以从上方列表登录。"
+		if (not rename or i!=driver) and (display_name.nocasecmp_to(accounts[i].name)==0 or display_name.nocasecmp_to(driver_name(i))==0):
+			return tr("That name is taken. Select it from the list to sign in.")
 	var previous_id := driver
 	var previous_name: String = current().name
+	var previous_default: bool = current().default_name
 	if rename:
 		current().name = display_name
+		current().default_name = false
 	else:
 		accounts.append(_account(display_name))
 		driver = accounts.size()-1
@@ -146,10 +158,11 @@ func name_account(raw: String, rename: bool) -> String:
 		return ""
 	if rename:
 		current().name = previous_name
+		current().default_name = previous_default
 	else:
 		accounts.pop_back()
 		driver = previous_id
-	return "保存失败，请检查磁盘后重试。"
+	return tr("Could not save. Check your disk and try again.")
 
 func setup(car: int) -> Dictionary:
 	var result := DEFAULT_SETUP.duplicate()

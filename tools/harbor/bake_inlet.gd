@@ -46,7 +46,7 @@ func _bake() -> void:
 	section.material_override = inlet.finish_material
 	var saved := true
 	for night: bool in [false,true]:
-		game.profiles.current().port_night = night
+		game.profiles.current().port_weather = game.Profiles.Weather.NIGHT if night else game.Profiles.Weather.DUSK
 		game.harbor_track.set_night(night,game.port_sky.sky_material)
 		game._update_camera(1.0,true)
 		RenderingServer.global_shader_parameter_set("port_front",Vector4.ZERO)

@@ -226,6 +226,19 @@ func _run() -> void:
 	game._back_to_garage()
 	check(game.environment.sky==game.open_sky and game.skylight.light_energy>0.6,"returning from a moonlit race restores the garage exposure")
 	game.time_button.pressed.emit()
+	game._start_harbor(false)
+	for seconds: float in [0.0,12.0,298.0,7200.0]:
+		for station: float in [824.0,1460.0,1890.0]:
+			game.route_s = station
+			game._place(0.0)
+			weather.advance(DT,seconds,station,game.track,game.car,game.rival,game.camera,game.traffic.active)
+			check(weather.sunny and not weather.after_dark and weather.local_film==0.0 and weather.wetness==0.0
+				and weather.body_film==0.0 and weather.wheel_water_mm==Vector4.ZERO and weather.field_clock==Vector2.ZERO
+				and weather.rainfall==0.0 and not weather.rain_mesh.visible and game.car.wipers.stroke.x==0.0,
+				"clear daylight stays dry at %d m after %d s"%[station,seconds])
+	game._back_to_garage()
+	game.time_button.pressed.emit()
+	check(game.profiles.current().port_weather==game.Profiles.Weather.DUSK,"the harbor selector cycles back to dusk")
 	game.profiles.name_account("Ethan",false)
 	game._select(2)
 	game._start_harbor()
@@ -242,7 +255,7 @@ func _run() -> void:
 	Input.flush_buffered_events()
 	for tick in 120:
 		game._run_step(DT,0,0,0)
-	check(game.picked==2 and game.rival.car_index==1 and game.replay.ghost_index==0 and game.replay.nameplate.is_visible_in_tree() and game.replay.nameplate.text=="影子 · Jason","H starts Ethan's R32 against the named course-record Z")
+	check(game.picked==2 and game.rival.car_index==1 and game.replay.ghost_index==0 and game.replay.nameplate.is_visible_in_tree() and game.replay.nameplate.text==tr("Ghost · %s")%"Jason","H starts Ethan's R32 against the named course-record Z")
 	check(game.dipped.lens==game.car.spec.head,"the two dipped beams follow the R32 lens centres")
 	for racer in [game.car,game.rival]:
 		var body: MeshInstance3D = racer.coachwork
