@@ -38,6 +38,7 @@ a:focus-visible, button:focus-visible, video:focus-visible { outline: 3px solid 
 .wrap { width: min(100% - var(--pad) * 2, 82rem); margin-inline: auto; }
 .skip { position: fixed; z-index: 20; top: .7rem; left: .7rem; padding: .6rem 1rem; color: var(--ink); background: white; transform: translateY(-180%); }
 .skip:focus { transform: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .masthead { background: #101113; border-bottom: 1px solid #323235; }
 .header-inner { min-height: 4.1rem; display: flex; align-items: center; gap: clamp(1.3rem, 4vw, 4.25rem); }
 .brand, .footer-brand { display: inline-flex; align-items: center; gap: .75rem; }
