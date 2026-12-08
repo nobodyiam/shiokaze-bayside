@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://nobodyiam.com/shiokaze-bayside/?lang=en) · [Download v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race a rival for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
@@ -14,7 +14,7 @@ Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of fiv
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-If GitHub downloads are slow, the [website download section](https://nobodyiam.com/shiokaze-bayside/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
+If GitHub downloads are slow, the [website download section](https://g.nobodyiam.com/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
 
 The game uses Simplified Chinese on Chinese-language systems and English elsewhere. Choose **Full Screen** in the garage or press **F11** at any time, including during a race. Your display choice is saved for the next launch.
 

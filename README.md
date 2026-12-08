@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://nobodyiam.com/shiokaze-bayside/?lang=zh) · [下载 v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
@@ -14,7 +14,7 @@
 | Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-从中国大陆下载较慢时，可以在[官网下载区](https://nobodyiam.com/shiokaze-bayside/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
+从中国大陆下载较慢时，可以在[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
 
 完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
