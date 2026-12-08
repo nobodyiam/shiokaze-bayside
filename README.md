@@ -14,6 +14,8 @@
 | Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
+从中国大陆下载较慢时，可以在[官网下载区](https://nobodyiam.com/shiokaze-bayside/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
+
 完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
 第一次开，推荐在车库按 **1** 选恶魔 Z，再按 **Enter** 进入自由驾驶。用 **W / S** 给油和刹车、**A / D** 转向。按两次 **C** 切进驾驶席，听听排气声进入隧道时的变化。出洞前提前刹车，轻轻松开，让前轮咬住第一个左弯。

@@ -133,7 +133,12 @@ h2 { font-size: clamp(2.85rem, 4.8vw, 5rem); line-height: .98; letter-spacing: -
 .guide-link { text-decoration: underline; text-underline-offset: .25em; font-weight: 600; }
 .guide-link:hover { color: var(--orange); }
 .build { display: flex; align-items: center; gap: 1rem; min-height: 4.4rem; padding: .65rem 1.2rem; border: 1px solid var(--line); background: var(--panel); }
-.build + .build { margin-top: .45rem; }
+.build-routes { color: var(--muted); font-size: .9rem; margin-bottom: .65rem; }
+.build-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem; }
+.build-row + .build-row { margin-top: .45rem; }
+.origin-link { display: grid; place-items: center; padding-inline: .8rem; border: 1px solid var(--line); font-size: .86rem; }
+.origin-link:hover { border-color: var(--orange); color: var(--orange); }
+.checksum-link { display: inline-block; font-size: .86rem; margin-top: .8rem; }
 .build:hover { border-color: var(--orange); background: #25262a; }
 .build-name { font: 700 1.45rem/1.2 var(--display); }
 .build-name small { font: 400 .86rem/1.4 "Helvetica Neue", Arial, sans-serif; color: var(--muted); display: block; }
@@ -161,6 +166,8 @@ body:has(dialog[open]) { overflow: hidden; }
 .close { font-size: 1.8rem; line-height: 1; }
 .close:hover, .viewer-controls button:hover { color: var(--orange); }
 .full-photo, video { display: block; width: 100%; max-height: 73dvh; object-fit: contain; background: #090a0c; }
+.film-route { display: flex; align-items: center; justify-content: flex-end; gap: .65rem; padding: .5rem 1rem; font-size: .9rem; }
+.film-route select { color: var(--paper); background: var(--panel); border: 1px solid var(--line); padding: .35rem; font: inherit; }
 .counter { font-size: .85rem; color: var(--muted); }
 :lang(zh-CN) h2 { font-size: clamp(2.4rem, 3.75vw, 4rem); font-style: normal; line-height: 1.17; }
 :lang(zh-CN) .viewer-head h2 { font-size: 1.2rem; }
@@ -220,6 +227,9 @@ body:has(dialog[open]) { overflow: hidden; }
   .footer-links { gap: 1rem; }
 }
 @media (max-width: 22.5rem) {
+  .build-row .os-icon { display: none; }
+  .build-row .build { gap: .5rem; }
+  .origin-link { padding-inline: .55rem; }
   .hero-foot { flex-wrap: wrap; position: static; margin-top: 1.2rem; gap: .35rem 1rem; }
   .hero-inner { padding-bottom: 1rem; }
   .hero-platforms, .scene-caption { white-space: nowrap; }

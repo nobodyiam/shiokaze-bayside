@@ -14,6 +14,8 @@ Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of fiv
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
+If GitHub downloads are slow, the [website download section](https://nobodyiam.com/shiokaze-bayside/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
+
 Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps use an ad hoc signature. On first launch, you may need to allow the app in **System Settings → Privacy & Security**. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
 For a first drive, press **1** in the garage to pick the Devil Z, then **Enter** for Free Drive. Use **W / S** for throttle and brake and **A / D** to steer. Press **C** twice for the driver's seat. Listen to the exhaust as you enter the tunnel, brake before the exit, and ease off the pedal as the front tires bite into the first left.

@@ -15,8 +15,8 @@
   <title>Shiokaze Bayside Run · Public playtest</title>
   <link rel="icon" href="media/icon.png">
   <link rel="preload" href="fonts/barlow-condensed-800-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script src="site.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="site.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-zh="跳到主要内容">Skip to content</a>
@@ -114,15 +114,26 @@
           <p class="guide"><a class="guide-link" href="https://github.com/nobodyiam/shiokaze-bayside/blob/main/README.en.md" data-zh-href="https://github.com/nobodyiam/shiokaze-bayside/blob/main/README.md" data-zh="查看操作与安装说明">Controls &amp; installation guide</a></p>
         </div>
         <div class="builds">
-          <a class="build" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip">
-            <span class="os-icon windows" aria-hidden="true"></span><span class="build-name">Windows <small>x64</small></span><span class="build-size">182 MB</span><span class="icon download-icon" aria-hidden="true"></span>
-          </a>
-          <a class="build" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-Metal.zip">
-            <span class="os-icon chip" aria-hidden="true"></span><span class="build-name">macOS <small data-zh="Apple 芯片 · Metal">Apple silicon · Metal</small></span><span class="build-size">237 MB</span><span class="icon download-icon" aria-hidden="true"></span>
-          </a>
-          <a class="build" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip">
-            <span class="os-icon chip" aria-hidden="true"></span><span class="build-name">macOS <small data-zh="通用版 · Intel 和 Apple 芯片">Universal · Intel &amp; Apple silicon</small></span><span class="build-size">204 MB</span><span class="icon download-icon" aria-hidden="true"></span>
-          </a>
+          <p class="build-routes" data-zh="选择系统，从 GH-Proxy 免费镜像下载，也可选择 GitHub 原站。">Choose a build to download from the free GH-Proxy mirror, or use GitHub directly.</p>
+          <div class="build-row">
+            <a class="build" href="https://gh-proxy.org/https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip">
+              <span class="os-icon windows" aria-hidden="true"></span><span class="build-name">Windows <small>x64</small></span><span class="build-size">182 MB</span><span class="icon download-icon" aria-hidden="true"></span>
+            </a>
+            <a class="origin-link" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-Windows-x64.zip" aria-label="Windows x64 · GitHub">GitHub</a>
+          </div>
+          <div class="build-row">
+            <a class="build" href="https://gh-proxy.org/https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-Metal.zip">
+              <span class="os-icon chip" aria-hidden="true"></span><span class="build-name">macOS <small data-zh="Apple 芯片 · Metal">Apple silicon · Metal</small></span><span class="build-size">237 MB</span><span class="icon download-icon" aria-hidden="true"></span>
+            </a>
+            <a class="origin-link" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-Metal.zip" aria-label="macOS Metal · GitHub">GitHub</a>
+          </div>
+          <div class="build-row">
+            <a class="build" href="https://gh-proxy.org/https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip">
+              <span class="os-icon chip" aria-hidden="true"></span><span class="build-name">macOS <small data-zh="通用版 · Intel 和 Apple 芯片">Universal · Intel &amp; Apple silicon</small></span><span class="build-size">204 MB</span><span class="icon download-icon" aria-hidden="true"></span>
+            </a>
+            <a class="origin-link" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.10.0/Shiokaze-Bayside-macOS-universal.zip" aria-label="macOS Universal · GitHub">GitHub</a>
+          </div>
+          <a class="checksum-link guide-link" href="v0.10.0-SHA256SUMS.txt" data-zh="查看 SHA-256 校验值">View SHA-256 checksums</a>
           <p class="build-help" data-zh="Mac 首次启动可能需要到「系统设置 → 隐私与安全性」确认打开。">On Mac, the first launch may need approval in System Settings → Privacy &amp; Security. The in-game menus are in Chinese.</p>
         </div>
       </div>
@@ -141,7 +152,15 @@
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-shell">
       <div class="viewer-head"><h2 id="viewer-title"></h2><button class="close" type="button" aria-label="Close" data-zh-label="关闭">×</button></div>
-      <video playsinline controls preload="none" hidden></video>
+      <video playsinline controls preload="auto" hidden
+        data-mirror="https://gh-proxy.org/https://raw.githubusercontent.com/nobodyiam/shiokaze-bayside/5f37b292db8cee10ac69baad1b1720553c2eefde/docs/media/harbor-run.mp4"></video>
+      <label class="film-route" hidden>
+        <span data-zh="播放线路">Video source</span>
+        <select>
+          <option value="mirror" data-zh="GH-Proxy 镜像">GH-Proxy mirror</option>
+          <option value="origin" data-zh="官网直连">Direct from site</option>
+        </select>
+      </label>
       <img class="full-photo" alt="" hidden>
       <div class="viewer-controls" hidden><button type="button" data-step="-1" data-zh="上一张">Previous</button><span class="counter" aria-live="polite"></span><button type="button" data-step="1" data-zh="下一张">Next</button></div>
     </div>
