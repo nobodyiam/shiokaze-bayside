@@ -4,7 +4,7 @@ uniform sampler2D mast_apertures : filter_nearest,repeat_disable;
 uniform float mast_power;
 uniform sampler2D mast_shapes : filter_linear,repeat_disable;
 uniform int mast_count;
-uniform vec4 mast_casters[14]; // body tilt, sprung height, vehicle silhouette
+uniform vec4 mast_casters[17]; // body tilt, sprung height, vehicle silhouette
 #include "res://shaders/lamp_aperture.gdshaderinc"
 // Signed silhouette distances from the actual body, glass openings, wheels
 // and freight box. Each of the four neighbouring light directions has

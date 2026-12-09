@@ -154,13 +154,14 @@ func use(enabled: bool) -> void:
 
 # Only a close vehicle can expose a surface hidden from the central eye.
 # Use that wing's own camera as it approaches the rim of the convex glass.
-func track_traffic(station: float, rows: Array, opponent: Node3D) -> void:
+func track_traffic(station: float, rows: Array, opponents: Array) -> void:
 	approach = Vector2.ZERO
 	var local := body.global_transform.affine_inverse()
 	for vehicle: Dictionary in rows:
 		if absf(station-float(vehicle.s))<EXACT_RANGE+8.0:
 			_test_vehicle(local*vehicle.node.global_position,vehicle.w,vehicle.l)
-	if opponent and absf(station-opponent.get("s"))<EXACT_RANGE+6.0:
+	for opponent in opponents:
+		if body.global_position.distance_squared_to(opponent.global_position)>pow(EXACT_RANGE+6.0,2): continue
 		var extent: Vector3 = opponent.get("spec").size
 		_test_vehicle(local*opponent.global_position,extent.x*0.5,extent.z*0.5)
 

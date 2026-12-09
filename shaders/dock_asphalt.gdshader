@@ -42,14 +42,15 @@ vec3 contact_surface(vec2 metres, float lane, float feather, float reservoir, bo
 	float cleared = 0.0;
 	float deposit = 0.0;
 	float slope = 0.0;
-	// Both axles of both racers can take different lines. Background
+	// Both axles of every racer can take different lines. Background
 	// traffic stays within its own lane, so only one other row is needed.
-	for (int i=0; i<5; i++) {
-		if (i==4 && !water) { break; }
-		float row = i==4 ? 5.0+clamp(lane,-1.0,1.0) : float(i);
+	int axles = (int(extent.y)-3)/2;
+	for (int i=0; i<=axles; i++) {
+		if (i==axles && !water) { break; }
+		float row = i==axles ? float(axles+1)+clamp(lane,-1.0,1.0) : float(i);
 		vec4 wheel = textureLod(tire_paths,(vec2(metres.y,row)+0.5)/extent,0.0);
 		float age = contact_clock-wheel.z;
-		if (abs(wheel.w-metres.y)>0.025 || age<0.0 || (age>4.0 && (!marked || i==4))) {
+		if (abs(wheel.w-metres.y)>0.025 || age<0.0 || (age>4.0 && (!marked || i==axles))) {
 			continue;
 		}
 		vec2 offset = metres.x-wheel.xy;
@@ -59,8 +60,8 @@ vec3 contact_surface(vec2 metres, float lane, float feather, float reservoir, bo
 		// surface film takes longer to refill.
 		float fill = smoothstep(0.0,mix(4.0,1.65,reservoir),age);
 		float swept = 0.124;
-		if (i<4) {
-			vec4 section = textureLod(tire_paths,(vec2(metres.y,row+7.0)+0.5)/extent,0.0);
+		if (i<axles) {
+			vec4 section = textureLod(tire_paths,(vec2(metres.y,row+float(axles+3))+0.5)/extent,0.0);
 			swept = (left ? section.x : section.y)+0.009;
 			float edge = abs(lateral)-swept;
 			if (marked) {

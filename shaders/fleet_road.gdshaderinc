@@ -2,10 +2,10 @@
 // The coupes have different front and rear overhangs. W marks the two
 // real depth-projected player lamps: add their reflections, never a
 // second pool of direct light on top of the dipped beam.
-uniform vec4 fleet_tail[14];
+uniform vec4 fleet_tail[17];
 
 #include "res://shaders/lamp_aperture.gdshaderinc"
-uniform vec4 fleet_lens[14]; // front width/height, rear width/height in metres
+uniform vec4 fleet_lens[17]; // front width/height, rear width/height in metres
 
 // Project a vertical lens into water-normal slope space. du and dv are
 // independent at grazing incidence: a tall wagon stop lamp and a wide

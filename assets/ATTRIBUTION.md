@@ -51,3 +51,10 @@ MatiasNiemi recorded a car passing on wet asphalt in Tampere. The game removes t
 ### Garage
 
 Sergej Majboroda photographed Small Hangar 01. The game projects a log-encoded derivative onto the garage interior and uses the same radiance for vehicle reflections. [Small Hangar 01, Poly Haven](https://polyhaven.com/a/small_hangar_01) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Music
+
+- **Redline Tide** is an original score for Shiokaze Bayside. The arrangement is in `tools/render_score.py`.
+- **Darkness Road** by MintoDog uses the 165 BPM remake and its 180 BPM Climax arrangement. Both are distributed as the author's Ogg recordings. [Source](https://opengameart.org/content/darkness-roadremake) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+- **Pure Raceway** by MintoDog uses the 160 BPM and 175 BPM Climax Ogg recordings. [Source](https://opengameart.org/content/pure-raceway) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+- **Race of the Wasp** by OwlishMedia was converted from the author's WAV to Ogg Vorbis for the in-game radio. [Source](https://opengameart.org/content/race-of-the-wasp) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)

@@ -22,7 +22,7 @@ func _test() -> void:
 	g.profiles.legacy_path = path+".old"
 	root.add_child(g)
 	g.set_physics_process(false)
-	g.primed_port_modes[Vector3i(g.picked,g.profiles.current().rival,0)] = true
+	g.primed_port_modes[Vector3i(g.picked,1,0)] = true
 	await g._start_harbor()
 	rail = g.track.railway
 	var west: float = rail.position_at(0.0)

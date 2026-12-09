@@ -39,7 +39,7 @@ func touch(track: Track, station: float, side: float, height: float, force: floa
 		previous_side = 0.0
 		return
 	var span := station-previous_station
-	if track.free_drive and span < -0.5*track.length:
+	if track.is_circuit and span < -0.5*track.length:
 		span += track.length
 	if side==previous_side and span>0.0 and span<0.15: return
 	if side==previous_side and span>=0.15 and span<3.0:

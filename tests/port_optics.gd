@@ -53,7 +53,7 @@ func check_port_exposure() -> void:
 	game.profiles.legacy_path = game.profiles.path+".old"
 	root.add_child(game)
 	var initial: Vector2 = Vector2(game.environment.tonemap_exposure,game.environment.tonemap_white)
-	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,int(game.profiles.current().port_weather))] = true
+	game.primed_port_modes[Vector3i(game.picked,1,int(game.profiles.current().port_weather))] = true
 	await game._start_harbor()
 	game.menu.get_parent().hide()
 	var card := MeshInstance3D.new()
@@ -193,7 +193,7 @@ func check_silver(stage: Node3D, eye: Camera3D) -> void:
 			"the cabin glass reflects a corner ray through the virtual driver's eye")
 	target.layers = rear.TRAFFIC_LAYER
 	target.position = Vector3(3.2,0.9,8.0)
-	rear.track_traffic(100.0,[{"s":92.0,"node":target,"w":0.85,"l":2.0}],null)
+	rear.track_traffic(100.0,[{"s":92.0,"node":target,"w":0.85,"l":2.0}],[])
 	rear._process(0.15)
 	check(rear.targets[2].render_target_update_mode==SubViewport.UPDATE_ALWAYS
 		and rear.targets[1].render_target_update_mode==SubViewport.UPDATE_DISABLED,
@@ -205,7 +205,7 @@ func check_silver(stage: Node3D, eye: Camera3D) -> void:
 			var c := close.get_pixel(x,y)
 			if c.r>0.30 and c.r>c.g*4.0: reds += 1
 	check(reds>3,"a near car reaches the right glass through its own short-range view")
-	rear.track_traffic(200.0,[],null)
+	rear.track_traffic(200.0,[],[])
 	rear._process(0.15)
 	check(rear.close_weight==Vector2.ZERO and rear.targets[2].render_target_update_mode==SubViewport.UPDATE_DISABLED,
 		"both wing cameras sleep again after the traffic clears")

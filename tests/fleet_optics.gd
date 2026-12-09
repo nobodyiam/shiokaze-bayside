@@ -5,7 +5,7 @@ const Dipped = preload("res://s30_headlamps.gd")
 
 class Bay extends Node3D:
 	var course_id := "test"
-	var free_drive := false
+	var is_circuit := false
 
 var failed := false
 var camera := Camera3D.new()
@@ -136,13 +136,13 @@ void fragment() {
 	var axes := PackedVector4Array()
 	var optics := PackedVector4Array()
 	var hulls := PackedVector4Array()
-	axes.resize(14)
-	hulls.resize(14)
-	optics.resize(14)
+	axes.resize(17)
+	hulls.resize(17)
+	optics.resize(17)
 	var tails := PackedVector4Array()
-	tails.resize(14)
+	tails.resize(17)
 	var lenses := PackedVector4Array()
-	lenses.resize(14)
+	lenses.resize(17)
 	lenses[0] = Fleet.LENS[1]
 	var rear: Vector3 = Fleet.REAR_OPTIC[1]
 	tails[0] = Vector4(rear.x,rear.y+0.02,rear.z,0.0)
@@ -190,20 +190,20 @@ void fragment() {
 		# Offset the last possible racer between the light and the sheen.
 		# Rotate it across both rays, then move it beyond the return.
 		finish.set_shader_parameter("film",1.0)
-		hulls[0].w = float(1<<13)
-		hulls[13] = Vector4(0.86,2.06,0,0)
+		hulls[0].w = float(1<<16)
+		hulls[16] = Vector4(0.86,2.06,0,0)
 		finish.set_shader_parameter("fleet_hull",hulls)
-		axes[13] = Vector4(-0.9,-2.87,1,0)
+		axes[16] = Vector4(-0.9,-2.87,1,0)
 		finish.set_shader_parameter("fleet_frame",axes)
 		var half := await frame()
 		check(half.get_pixelv(spots[0]).r<0.035 and half.get_pixelv(spots[1]).r>0.28,
 			"an offset car masks just one of the %s reflections"%("front" if front else "rear"))
-		axes[13] = Vector4(-0.9,-2.87,0,1)
+		axes[16] = Vector4(-0.9,-2.87,0,1)
 		finish.set_shader_parameter("fleet_frame",axes)
 		var both := await frame()
 		check(both.get_pixelv(spots[0]).r<0.01 and both.get_pixelv(spots[1]).r<0.01,
 			"a broadside car masks both lenses")
-		axes[13].y = 4.0
+		axes[16].y = 4.0
 		finish.set_shader_parameter("fleet_frame",axes)
 		var clear := await frame()
 		check(clear.get_pixelv(spots[0]).r>0.28 and clear.get_pixelv(spots[1]).r>0.28,
@@ -277,8 +277,8 @@ void fragment() {
 	var lit := await frame()
 	check(lit.get_pixelv(plate).r>0.20 and lit.get_pixelv(roof).r<0.01,
 		"a following beam lights the lower panel below the cutoff without self-shadow")
-	hulls[0].w = 2+(1<<13)
-	axes[13] = Vector4(0,3.5,1,0)
+	hulls[0].w = 2+(1<<16)
+	axes[16] = Vector4(0,3.5,1,0)
 	finish.set_shader_parameter("fleet_frame",axes)
 	finish.set_shader_parameter("fleet_hull",hulls)
 	var masked := await frame()

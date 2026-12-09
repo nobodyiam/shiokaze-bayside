@@ -2,7 +2,7 @@ extends "res://car.gd"
 ## The rival drives through the same traffic as the player. Position is never set
 ## from the player's progress; a modest bridge pace adjustment keeps it in sight.
 const DIFFICULTIES := ["Beginner","Intermediate","Advanced"]
-const START_LEADS := [20.0,36.0,38.0]
+const GRID_ROW_SPACING := 7.0
 const POWER := [0.84,1.0,1.12]
 const STRAIGHT_ADJUST := [-4.0,0.0,0.50]
 const CORNER_ADJUST := [-6.0,0.0,1.15]
@@ -17,7 +17,10 @@ var straight_speed := 0.0
 var corner_speed := 0.0
 var acceleration := 0.0
 var body_gap := 4.3
+var circuit_base := 0.0
 var s := 0.0
+var race_station: float:
+	get: return circuit_base+s
 var x := 0.0
 var pace := 0.0
 var target_lane := 1
@@ -31,13 +34,13 @@ var exhaust_blend := Vector2.ZERO
 var gearbox := preload("res://drivetrain.gd").new()
 
 func _ready() -> void:
-	tag.font_size = 30
+	tag.font_size = 25
 	tag.outline_size = 6
 	tag.fixed_size = true
-	tag.pixel_size = 0.0015
+	tag.pixel_size = 0.0012
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.modulate = Color("#ffbd79")
-	tag.position.y = 2.5
+	tag.position.y = 2.15
 	tag.layers = 32 # Race information belongs only in the primary view.
 	add_child(tag)
 	exhaust.unit_size = 5.0
@@ -52,7 +55,7 @@ func _visibility_changed() -> void:
 	if not is_visible_in_tree():
 		exhaust.stop()
 
-func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary, audible := true) -> void:
+func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary, audible := true, grid_slot := 0) -> void:
 	var harbor: bool = track.course_id=="harbor"
 	var moon: bool = harbor and track.weather.after_dark
 	var change_voice := model_index!=car_index or exhaust.stream==null
@@ -67,17 +70,20 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 				if part.layers & 3 and part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 					part.layers |= Rearview.TRAFFIC_LAYER
 	level = difficulty
-	tag.text = "%s ▾" % tr(spec.name)
+	tag.hide()
 	body_gap = 0.5*(spec.size.z+player_spec.size.z)+0.125
 	# Pace the duel to the player's class. The rival retains its stock top
 	# speed, acceleration and cornering traits at all three difficulty levels.
 	straight_speed = minf(spec.top,player_spec.top+(spec.top-75.0)*0.15+STRAIGHT_ADJUST[level])
 	corner_speed = minf(straight_speed,player_spec.top*0.86+(spec.grip-2.7)*0.75+CORNER_ADJUST[level])
 	acceleration = 12.5*(spec.accel/18.8)*POWER[level]
-	s = start_s + START_LEADS[level]
+	# Stage the front row first so the next row sees it release on green.
+	s = start_s + (2-grid_slot / 2)*GRID_ROW_SPACING
+	circuit_base = 0.0
 	previous_s = s
-	x = track.LANE_WIDTH
-	pace = 27
+	target_lane = 1 if grid_slot%2==0 else -1
+	x = target_lane*track.LANE_WIDTH
+	pace = 0.0
 	gearbox.reset(pace,spec.top)
 	exhaust.stop()
 	if change_voice:
@@ -87,7 +93,6 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	exhaust.pitch_scale = Exhaust.crank_rpm(spec.voice,gearbox.rpm)*Exhaust.HALF_ORDER_PER_RPM[spec.voice]/Exhaust.REFERENCE_HZ[spec.voice]
 	exhaust.volume_db = -11.0
 	blend_exhaust(Vector2.ZERO)
-	target_lane = 1
 	blocked_for = 0
 	finish_time = -1
 	touching = false
@@ -96,14 +101,14 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	if audible and DisplayServer.get_name()!="headless":
 		exhaust.play()
 
-func step(dt: float, track, traffic, player_s: float, player_x: float, player_speed: float) -> void:
+func step(dt: float, track, traffic, player_s: float, player_x: float, player_speed: float, peers: Array = []) -> void:
 	previous_s = s
 	var old_x := x
 	var old_pace := pace
 	var cruise := straight_speed
 	var traffic_delay: float = PASS_DELAY[level]
 	if s < track.tunnel_start:
-		cruise -= clampf((s-player_s-60.0)*0.09, 0.0, 13.0)
+		cruise -= clampf((track.station_gap(player_s,s)-60.0)*0.09, 0.0, 13.0)
 	if s >= track.corner_start and s <= track.corner_end:
 		cruise = corner_speed
 	if track.course_id == "harbor":
@@ -112,12 +117,20 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 	var lead_speed := cruise
 	var clearance := INF
 	for row in traffic.active:
-		var ahead: float = row.s - s
+		var ahead: float = track.station_gap(s,row.s)
 		if ahead > 0 and absf(row.x-x)<2.05 and ahead-row.l < clearance:
 			lead_speed = row.speed
 			clearance = ahead-row.l
-	var player_gap := player_s-s-body_gap
-	var attack := player_s>=s and absf(player_x-x)<1.95 and player_gap<minf(clearance,42.0) and cruise>player_speed+0.8
+	var player_lead: float = track.station_gap(s,player_s)
+	for peer in peers:
+		if peer==self: continue
+		var distance: float = track.station_gap(s,peer.s)
+		var gap: float = distance-0.5*(spec.size.z+peer.spec.size.z)
+		if distance>0 and absf(x-peer.x)<2.05 and gap<clearance:
+			clearance = gap
+			lead_speed = peer.pace
+	var player_gap := player_lead-body_gap
+	var attack := player_lead>=0 and absf(player_x-x)<1.95 and player_gap<minf(clearance,42.0) and cruise>player_speed+0.8
 	if attack:
 		clearance = maxf(0.0,player_gap)
 		lead_speed = player_speed
@@ -130,12 +143,18 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 				if absi(lane-target_lane)!=1:
 					continue
 				var lane_x: float = lane*track.LANE_WIDTH
-				var clear := absf(player_x-lane_x)>1.85 or absf(player_s-s)>9.0
+				var clear := absf(player_x-lane_x)>1.85 or absf(player_lead)>9.0
 				for row in traffic.active:
-					var gap: float = row.s-s
+					var gap: float = track.station_gap(s,row.s)
 					var closing: float = row.speed-pace
 					if absf(row.x-lane_x)<1.9 and gap > -12.0-maxf(0.0,closing) and gap < 32.0+maxf(0.0,-closing):
 						clear = false
+				for peer in peers:
+					if peer==self: continue
+					var gap: float = track.station_gap(s,peer.s)
+					if absf(peer.x-lane_x)<1.9 or peer.target_lane==lane:
+						if gap > -12.0-maxf(0.0,peer.pace-pace) and gap < 22.0+maxf(0.0,pace-peer.pace):
+							clear = false
 				if clear:
 					target_lane = lane
 					blocked_for = 0.0
@@ -145,15 +164,29 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 		blocked_for = 0.0
 	x = move_toward(x, target_lane*track.LANE_WIDTH, dt*4.5)
 	var braking := cruise < pace - 1.0
-	pace = move_toward(pace, cruise, dt*(32.0 if braking else acceleration))
+	var drive := acceleration
+	if in_port and pace<25.0:
+		# From a standstill the driven tyres limit thrust on the wet bridge.
+		var film: float = track.weather.road_film(s,track,x)
+		var grip: float = track.tyre_grip(spec,pace,0.0,track.bank_at(s),film)
+		var driven_load := minf(spec.balance.y/maxf(0.001,1.0-spec.rear_drive),
+			(1.0-spec.balance.y)/maxf(0.001,spec.rear_drive))
+		drive = lerpf(minf(drive,grip*driven_load*POWER[level]),drive,smoothstep(18.0,25.0,pace))
+	pace = move_toward(pace, cruise, dt*(32.0 if braking else drive))
 	var metric: float = track.metres_per_station(s,x)
 	var next := s + pace*dt/metric
 	for row in traffic.active:
-		if row.s >= s and absf(row.x-x)<1.97:
-			next = minf(next, maxf(s, row.s-row.l-2.3))
-	if player_s >= s and absf(x-player_x)<1.76:
-		next = minf(next, maxf(s, player_s-body_gap))
-	s = minf(track.length-3.0, next)
+		var distance: float = track.station_gap(s,row.s)
+		if distance >= 0 and absf(row.x-x)<1.97:
+			next = minf(next, s+maxf(0.0,distance-row.l-2.3))
+	if player_lead >= 0 and absf(x-player_x)<1.76:
+		next = minf(next, s+maxf(0.0,player_lead-body_gap))
+	for peer in peers:
+		if peer==self: continue
+		var distance: float = track.station_gap(s,peer.s)
+		if distance>=0.0 and absf(x-peer.x)<1.97:
+			next = minf(next,s+maxf(0.0,distance-0.5*(spec.size.z+peer.spec.size.z)-0.125))
+	s = next if track.is_circuit else minf(track.length-3.0,next)
 	pace = (s-previous_s)*metric/dt
 	var load := clampf(0.57+(pace-old_pace)/(dt*17.0),0.05,1.0)
 	gearbox.torque(dt,pace,spec.top,load)
@@ -178,6 +211,10 @@ func step(dt: float, track, traffic, player_s: float, player_x: float, player_sp
 	var side_load: float = angle_difference(yaw,track.heading_at(s)-offset)*pace/dt*cos(bank)-9.81*sin(bank)
 	highway_pose(track.point(s,x),track.heading_at(s)-offset,pace,
 		0.025*steering/4.5,steering/4.5,braking,dt,side_load,0.0,Vector2.ZERO,track.road_basis(s,x).y,Vector2(NAN,NAN),0.0,crest_load)
+
+	if track.is_circuit and s>=track.length:
+		s -= track.length
+		circuit_base += track.length
 
 func blend_exhaust(blend: Vector2) -> void:
 	exhaust_blend = blend

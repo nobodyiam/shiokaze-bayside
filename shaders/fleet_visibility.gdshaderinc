@@ -1,8 +1,8 @@
 // Moving emitters in the two road views. The front and rear lenses occupy
 // different heights and widths, especially on the six-wheel truck.
-uniform vec4 fleet_frame[14];  // x, z, right.x, right.z
-uniform vec4 fleet_hull[14];   // half-width and length, lane x, nearby blockers
-uniform vec4 fleet_optics[14]; // half-length, front spacing, height, brake
+uniform vec4 fleet_frame[17];  // x, z, right.x, right.z
+uniform vec4 fleet_hull[17];   // half-width and length, lane x, nearby blockers
+uniform vec4 fleet_optics[17]; // half-length, front spacing, height, brake
 uniform int fleet_size;
 
 // Segment from the pavement to a finite emitter, in the blocker's frame.

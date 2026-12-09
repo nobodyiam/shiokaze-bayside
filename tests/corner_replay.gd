@@ -21,11 +21,12 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.buttons[2].pressed.emit()
+	game._set_race_option("laps",1)
 	for opponent: bool in [true,false]:
 		game._start_harbor(opponent)
 		var pilot := Pilot.new()
 		var actual := {}
-		for tick in 6500:
+		for tick in 18000:
 			game._run_step(DT,1.0,0.0,pilot.steer(game,DT))
 			if game.route_s>1550 and game.route_s<1890:
 				actual[game.elapsed] = [game.car.transform,game.car.coachwork.transform,game.traffic.active.filter(func(row): return absf(row.s-game.route_s)<225.0).size(),

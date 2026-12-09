@@ -30,12 +30,12 @@ func _bake() -> void:
 	game.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	root.add_child(game)
 	if "--portal-light" in args or "--ferry" in args or "--bridge-water" in args:
-		game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,int(game.profiles.current().port_weather))] = true
+		game.primed_port_modes[Vector3i(game.picked,1,int(game.profiles.current().port_weather))] = true
 	game._start_harbor()
 	game.set_physics_process(false)
 	game.menu.get_parent().hide()
 	game.car.hide()
-	game.rival.hide()
+	for other in game.rivals: other.hide()
 	game.traffic.hide()
 	game.replay.hide()
 	game.harbor_track.weather.hide()

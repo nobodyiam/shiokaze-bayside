@@ -1,18 +1,18 @@
-# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.11.0
+# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.12.0
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.11.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.11.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.12.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.12.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
 ## 下载与首次驾驶
 
-| 你的电脑 | 下载 v0.11.0 | 解压后打开 |
+| 你的电脑 | 下载 v0.12.0 | 解压后打开 |
 | --- | --- | --- |
-| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.11.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 从中国大陆下载较慢时，可以在[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
 
@@ -22,24 +22,24 @@
 
 第一次开，推荐在车库按 **1** 选恶魔 Z，再按 **Enter** 进入自由驾驶。用 **W / S** 给油和刹车、**A / D** 转向。按两次 **C** 切进驾驶席，听听排气声进入隧道时的变化。出洞前提前刹车，轻轻松开，让前轮咬住第一个左弯。
 
-每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。回到车库按 **H** 或 **F** 进入港湾短道赛。
+每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。回到车库按 **H** 或 **F** 进入港湾追逐赛。
 
 开发目标以《极限竞速：地平线 6》的画面、声音和驾驶体验为参照。港区首先检验一件事：坐进恶魔 Z，在出洞的左弯能不能感觉到轮胎何时开始滑，以及自己有没有把车接住。
 
 ## 车库与对手
 
-车库用 **1–5** 选车。恶魔 Z、黑鸟、R32、赤潮 MR 和海燕 R 都可以直接驾驶。在「调校」里选「极速改装」，套件会增加动力并拉长挡位。五辆车的极速依次是 380、420、365、405 和 340 km/h。点「对手」选择要追的车型，点「难度」选择初级、中级或高级；键盘也可按 **O / L** 切换。短道赛使用这里选定的对手和难度，同车型也能对战。点「港区」可依次选择黄昏、月夜和晴天。晴天全程路面干燥，短道赛和自由驾驶都能选。每个账号单独保存这些设置。
+车库用 **1–5** 选车。恶魔 Z、黑鸟、R32、赤潮 MR 和海燕 R 都可以直接驾驶。在「调校」里选「极速改装」，套件会增加动力并拉长挡位。五辆车的极速依次是 380、420、365、405 和 340 km/h。选好车，其余四辆自动成为对手。点「圈数」或按 **O** 在 1、2、3 圈之间切换，默认两圈。点「难度」或按 **L** 选择初级、中级或高级。点「天气」可依次选择黄昏、月夜和晴天。晴天全程路面干燥，追逐赛和自由驾驶都能选。每个账号单独保存这些设置。
 
-- 初级对手起步离得近，遇到慢车会等久一点。高级对手加速更快，找空当和出弯也更积极。
-- 在港湾短道赛中，进隧道前找空线绕过货车，末弯松油切入。橙色名牌和距离显示电脑对手的位置。如果你出弯偏慢，对手有机会从相邻的空道反超。
+- 初级对手加速较慢，遇到慢车会等久一点。高级对手加速更快，找空当和出弯也更积极。
+- 在港湾追逐赛中，进隧道前找空线绕过货车，末弯松油切入。小地图上的橙点标出四辆对手车。侧边排名板列出五辆车，青色是你，橙色是上一名。板上显示距上一名的米数，领跑时显示领先第二名多少米。附近赛车的车顶数字对应榜上名次。车群挤在一起时优先显示橙色目标。如果你出弯偏慢，对手有机会从相邻的空道反超。
 - 赛后按 **Enter / R** 或点「再来一局」，会用相同车辆、对手和难度重赛。每个账号首胜可解锁午夜紫车漆。
 - 手柄用左摇杆转向，RT 给油，LT 刹车，Y 切镜头，Start 重赛，B 回车库。菜单用方向键选项、A 确认。自动六挡按车速和传动比换挡，贴身超车能听见车辆从相应一侧掠过。
 
-## 港湾短道赛
+## 港湾追逐赛
 
-首次进入港区时，游戏会按选定的两辆车和时段预先绘制灯光、湿路倒影和座舱。晴天的准备画面取景于大桥起点。进度按已完成的场景计算，比赛计时和两车的引擎声在画面切回起点后启动。同一次运行里重复相同的选车和时段，可以直接开跑。在有窗口的环境运行 `godot --path . --script res://tests/port_launch.gd` 可检查这段切换。
+首次进入港区时，游戏会按出场车辆和时段预先绘制灯光、湿路倒影和座舱。晴天的准备画面取景于大桥起点。回到赛道后，五辆车在大桥的方格起跑线后排定。龙门架每秒多亮一盏红灯，配合三声短音倒数 3、2、1。绿灯亮起时，五辆车同时放行，比赛开始计时。可以提前按住油门。同一局游戏里用相同车辆和天气重赛，会直接进入倒计时。在有窗口的环境运行 `godot --path . --script res://tests/port_launch.gd` 可检查这段切换。
 
-按 **H** 或点「港湾短道赛」，从港区大桥出发，跑过码头隧道、先左后右的连续弯和逐渐收紧的右匝道，再沿集装箱码头直道冲线。全程 4.17 km，熟练后约一分钟。弯前的龙门架和弯外的红白反光箭板标明方向。
+按 **H** 或点「港湾追逐赛」，从港区大桥出发，跑过码头隧道、先左后右的连续弯和逐渐收紧的右匝道，再沿集装箱码头直道驶上外港防波堤。每圈 9.136 公里，从西堤弯回到大桥起点计圈，最后一圈在同一条线上冲线。弯前的龙门架和弯外的红白反光箭板标明方向。
 
 出口匝道的 3.19 公里处有一座铁路拱桥。在车头穿过桥影后，右弯半径会逐渐缩小。调车机车带着十节平车沿港内联络线往返，列车的位置由本局经过的时间决定。桥下能听到轮对敲过轨缝，驾驶舱会衰减这道声音。自由驾驶也经过这里。用 `python3 tools/record_harbor.py 货运桥.mp4 --freight --cockpit` 可以录下从匝道前方驶近、过桥和入弯的连续 20 秒。
 
@@ -73,7 +73,7 @@ R32 的中控三联表显示电压、油温和增压。试着在桥上加速几�
 
 在车库点「车手」或按 **P**，输入名字后选「新建并登录」。已注册的车手可以从列表登录，也可以给当前车手改名。选车、车漆、轮圈、调校、首胜奖励和完赛纪录都按账号保存在这台电脑上。下次打开游戏会回到上次登录的账号。
 
-点「追逐影子」或按 **G** 即可开关。开启后，自动追本机所有车手在当前赛道的最快完赛轨迹，跨车型、调校和难度。自由驾驶和港湾短道分开记时，旧追逐赛和旧试跑路线的纪录仍保存在原档案。青色影子车顶显示纪录车手的名字，例如「影子 · Jason」。没有成绩时先跑一趟，关闭影子也会记录完赛成绩。开关按账号保存。
+点「追逐影子」或按 **G** 即可开关。开启后，自动追本机所有车手在当前赛道的最快完赛轨迹，跨车型、调校和难度。静止发车的追逐赛按圈数保存成绩和影子，自由驾驶单独记录码头分段用时。以前滚动发车的成绩和影子仍保存在原档案。青色影子车顶显示纪录车手的名字，例如「影子 · Jason」。没有成绩时先跑一趟，关闭影子也会记录完赛成绩。开关按账号保存。
 
 在车手列表中选中一个账号，点「删除选中账号」，核对名字后确认。该账号在本版的车库、奖励和影子成绩都会删除。删除最后一个账号后会生成一个新的空白车手。
 
@@ -119,7 +119,7 @@ bash tools/macos/template.sh /tmp/godot-4.7.2-stable.tar.gz /tmp/templates/macos
 
 1. 解压，打开 [Godot 4 macOS 标准版](https://godotengine.org/download/osx/)（不需要 .NET；测试版本 Godot 4.7.2）。
 2. 在项目管理器选择 **Import / 导入**，打开解压目录里的 `Shiokaze-Bayside/project.godot`。
-3. 在编辑器右上角点 **▶ 运行项目**（F5），按 H 或 F 进入港湾短道，或按 Enter 自由驾驶。
+3. 在编辑器右上角点 **▶ 运行项目**（F5），按 H 或 F 进入港湾追逐赛，或按 Enter 自由驾驶。
 
 | 动作 | 按键 |
 | --- | --- |
@@ -136,7 +136,7 @@ bash tools/macos/template.sh /tmp/godot-4.7.2-stable.tar.gz /tmp/templates/macos
 ## 港区自由驾驶
 
 - 推荐先选 **恶魔 Z**，W 按住不放。看到前车就提前移一条车道，不必为了过弯松油。第二趟再试最高 306 km/h 的黑鸟。
-- 自由驾驶每圈 9.136 km。经过短道计时线后沿东堤驶上外港防波堤，从西堤回港弯接回港区大桥。过线会保留车速、挡位和车流；右上角的小地图标出整圈路线，仪表显示圈数和累计里程。港湾短道赛仍在原 4.17 km 终点结算。自由驾驶只有道路车流，可以单独练弯和测试极速。车辆会真实前进并跟车，不是贴图；碰车辆或护栏会减速。完整超车后才算成绩，没接触而且足够靠近时会加 1 次「贴身」。
+- 自由驾驶每圈 9.136 km。经过短道计时线后沿东堤驶上外港防波堤，从西堤回港弯接回港区大桥。过线会保留车速、挡位和车流；右上角的小地图标出整圈路线，仪表显示圈数和累计里程。自由驾驶只有道路车流，可以单独练弯和测试极速。车辆会真实前进并跟车，不是贴图；碰车辆或护栏会减速。完整超车后才算成绩，没接触而且足够靠近时会加 1 次「贴身」。
 - 沿外港防波堤开到约七公里处，先经过左侧长岬，再从右侧岩脊旁开进内湾。过岩岬后从驾驶席向右看，船屋下层架在水面上，岸边的制冰房伸出一条向渔船送冰的斜槽。过了船屋，沿坡道驶上西堤的红色拱桥。
 - 从外港防波堤向右望，桥塔、斜拉索和梁底会随海面的起伏映在水上。水面按当前视线追踪桥梁网格，黄昏与月夜使用对应的桥体照明。
 - 同一辆车按 R 会重置到同一套车流。成绩页显示用时、当前档案同车同调校的个人最佳、干净超车、贴身和碰撞。本地最佳会随档案保留。
@@ -144,12 +144,12 @@ bash tools/macos/template.sh /tmp/godot-4.7.2-stable.tar.gz /tmp/templates/macos
 
 ## 音乐与修改
 
-三首原创配乐自动轮播。《Redline Tide》是 154 BPM 的合成器舞曲，《Quay Lights》是 112 BPM 的切分电钢琴曲，《Blue Current》用 140 BPM 的半拍鼓组配低音合成器。游戏文件没有包含《湾岸 Midnight》原声、地图、Logo 或台词。引擎声在运行时生成，M 只静音音乐。
+四首配乐自动轮播，包括本作原创的《Redline Tide》、MintoDog 的《Darkness Road》和《Pure Raceway》，以及 OwlishMedia 的吉他摇滚《Race of the Wasp》。后面三首由作者以 CC0 发布。多圈追逐赛进入最后一圈时，MintoDog 的两首曲目使用作者的加速编曲。游戏文件没有包含《湾岸 Midnight》原声、地图、Logo 或台词。引擎声在运行时生成，M 只静音音乐。
 
 - `track.gd`、`harbor.gd`：路线、护栏、港区设施、隧道和夜景。
 - `traffic.gd`：车流出场、跟车、超车判定、碰撞。
 - `game.gd`：转向、抓地、镜头、计时、成绩。
-- `music/` 存放 Ogg 配乐。用 Python 和 NumPy 运行 `python3 tools/render_score.py mix.wav quay-lights` 可重新生成 WAV，曲名也可用 `redline-tide` 或 `blue-current`。
+- `music/` 存放 Ogg 配乐。用 Python 和 NumPy 运行 `python3 tools/render_score.py mix.wav redline-tide` 可重新生成《Redline Tide》。其余配乐的原始下载页见[素材来源](assets/ATTRIBUTION.md#music)。
 - 车辆资产的归属请见 [车辆模型授权](assets/ATTRIBUTION.md)。
 - 这是沿路线的街机驾驶模型，不是模拟真实高速公路的物理或规则。
 

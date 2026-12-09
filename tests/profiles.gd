@@ -145,12 +145,14 @@ func verify_v2_upgrade() -> void:
 	store.legacy_path = legacy
 	var old := FileAccess.open(test_path+".v2",FileAccess.WRITE)
 	old.store_var({"version":2,"driver":0,"accounts":[{"name":"Jason","car":2,"garage":{},
-		"medal":true,"port_night":true,"records":{"free/1/1":{"time":30.0,"trace":trace}},
+		"medal":true,"port_night":true,"rival":3,"records":{"harbor/2/0":{"time":65.0,"trace":trace},"free/1/1":{"time":30.0,"trace":trace}},
 		"targets":{"free":{"owner":0,"key":"free/1/1"}}}]})
 	old.close()
 	store.read_save()
 	check(store.current().name=="Jason" and store.current().car==2 and store.current().medal and store.opponent("free").owner==0,"0.7 profiles and records upgrade to the automatic ghost")
 	check(store.current().port_weather==ProfileStore.Weather.NIGHT,"an existing moonlit preset survives migration")
+	check(not store.current().has("rival") and store.current().laps==2 and store.best(0,"harbor/2/0").time==65.0
+		and store.opponent("harbor_2lap").is_empty(),"old sprint records survive separately from two-lap chase ghosts")
 	var original := FileAccess.get_sha256(test_path+".v2")
 	store.path = "user://missing-delete-test-%d/save" % OS.get_process_id()
 	check(not store.delete_account(0) and store.current().name=="Jason","failed save rolls back account deletion")

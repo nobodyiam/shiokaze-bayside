@@ -156,21 +156,21 @@ func _check_view_motion() -> void:
 	car.add_child(car.coachwork)
 	var pose := Transform3D.IDENTITY
 	weather.rain_time = 1.0
-	weather.expose_rain(pose,car,null)
+	weather.expose_rain(pose,car,[])
 	var motion: Vector3 = material.get_shader_parameter("motion")
 	check(motion.is_equal_approx(car.velocity),"the first exposure after a cut starts with carrier speed")
 	pose = Transform3D(Basis(Vector3.UP,0.023),Vector3(-0.2,0,-0.48))
 	weather.rain_time += 0.01
-	weather.expose_rain(pose,car,null)
+	weather.expose_rain(pose,car,[])
 	motion = material.get_shader_parameter("motion")
 	var spin: Vector3 = material.get_shader_parameter("eye_spin")
 	check(motion.distance_to(Vector3(-20,0,-48))<0.01 and spin.distance_to(Vector3.UP*2.3)<0.01,
 		"rain follows both the translation and rotation of the presented camera")
-	weather.expose_rain(pose,car,null)
+	weather.expose_rain(pose,car,[])
 	check(motion==material.get_shader_parameter("motion"),"a second draw at the same instant retains the exposure")
 	pose.origin.x += 6.0
 	weather.rain_time += 0.01
-	weather.expose_rain(pose,car,null)
+	weather.expose_rain(pose,car,[])
 	check(car.velocity==material.get_shader_parameter("motion") and material.get_shader_parameter("eye_spin")==Vector3.ZERO,
 		"changing camera across the vehicle cannot create a six-metre streak")
 	weather.free()

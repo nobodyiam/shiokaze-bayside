@@ -3,7 +3,8 @@ extends RefCounted
 ## the contact time and the absolute road station to disambiguate wrapped cells.
 const METRES := 512
 const LAP := int(preload("res://harbor_return.gd").LENGTH)
-const RACER_AXLES := 4
+const MAX_RACERS := 5
+const RACER_AXLES := 2*MAX_RACERS
 const ROWS := RACER_AXLES+3
 var stations := Image.create_empty(METRES,ROWS+RACER_AXLES,false,Image.FORMAT_RGBAF)
 var texture := preload("res://water_history_texture.gd").new()

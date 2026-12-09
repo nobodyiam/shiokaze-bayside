@@ -79,16 +79,17 @@ func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> voi
 	var sample := a.lerp(b, clampf((time-a.x)/duration,0,1))
 	ghost_s = sample.y
 	var was_visible := ghost.visible
-	ghost.visible = time < opponent[-1].x and (absf(sample.y-s)>3.8 or absf(sample.z-x)>1.8)
+	ghost.visible = time < opponent[-1].x and (absf(track.station_gap(s,sample.y))>3.8 or absf(sample.z-x)>1.8)
 	var offset := atan2(b.z-a.z, maxf(1.0,b.y-a.y))
-	var angle: float = track.heading_at(sample.y)-offset
+	var station: float = fposmod(sample.y,track.length) if track.is_circuit else sample.y
+	var angle: float = track.heading_at(station)-offset
 	var speed := (b.y-a.y)/duration
 	if not track.deck_joints.is_empty():
-		var wheels := ghost.wheel_stations(track,sample.y,sample.z,offset)
+		var wheels := ghost.wheel_stations(track,station,sample.z,offset)
 		if not first_pose:
 			ghost.cross_struts(track,previous_wheels,wheels)
 		previous_wheels = wheels
-	ghost.highway_pose(track.point(sample.y,sample.z,0.03),angle,speed,0,0,false,0.0 if first_pose else dt,NAN,0.0,Vector2.ZERO,track.road_basis(sample.y,sample.z).y)
+	ghost.highway_pose(track.point(station,sample.z,0.03),angle,speed,0,0,false,0.0 if first_pose else dt,NAN,0.0,Vector2.ZERO,track.road_basis(station,sample.z).y)
 	first_pose = false
 	if ghost.visible and not was_visible:
 		ghost.reset_physics_interpolation()

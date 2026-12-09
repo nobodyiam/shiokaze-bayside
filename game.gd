@@ -9,7 +9,8 @@ const Profiles = preload("res://profiles.gd")
 const GaragePanel = preload("res://garage_panel.gd")
 const Replay = preload("res://replay.gd")
 const Drivetrain = preload("res://drivetrain.gd")
-const START := 24.0
+const StartingLights = preload("res://starting_lights.gd")
+const START := Harbor.LAP_LINE
 const FINISH := 2284.0
 var track: Track
 var car: Car
@@ -48,7 +49,12 @@ var status: Label
 var picked := 0
 var driving := false
 var traffic:Traffic
-const SONGS := ["redline-tide","quay-lights","blue-current"]
+const SONGS := ["redline-tide","darkness-road","race-of-the-wasp","pure-raceway"]
+const CLIMAX_TEMPOS := {"darkness-road":165.0/180.0,"pure-raceway":160.0/175.0}
+# Match the integrated loudness of the original radio track.
+const MUSIC_TRIM_DB := {"darkness-road":-1.0,"darkness-road-climax":-2.2,"pure-raceway":-0.8,"pure-raceway-climax":-0.8,"race-of-the-wasp":3.1}
+var final_lap_mix := false
+var music_trim := 0.0
 var song_index := 0
 var music:AudioStreamPlayer
 var music_on:=true
@@ -64,7 +70,13 @@ var replay := Replay.new()
 var free_track: Track
 var harbor_track: Track
 var harbor_button: Button
-var rival: Rival
+var rivals: Array[Rival] = []
+var starting_lights: StartingLights
+var countdown: Label
+var circuit_base := 0.0
+var race_laps := 2
+var race_station: float:
+	get: return circuit_base+route_s
 var chase := false
 var won := false
 var personal_best := false
@@ -74,13 +86,14 @@ var using_pad := false
 var unlocked_paint := false
 var profile_button: Button
 var ghost_button: Button
-var rival_button: Button
+var laps_button: Button
 var level_button: Button
 var fullscreen_button: Button
 var display_settings_path := "user://display.cfg"
 var previous_window_mode := Window.MODE_WINDOWED
 var time_button: Button
 var setup_buttons: Dictionary = {}
+var standings := preload("res://race_standings.gd").new()
 var race_info: Label
 var corner_film := preload("res://corner_replay.gd").new()
 var watch_corner: Button
@@ -302,16 +315,16 @@ func _make_ui() -> void:
 		setup_buttons[key] = _garage_button(choices,_change_setup.bind(key))
 	var duel_settings := HBoxContainer.new()
 	stack.add_child(duel_settings)
-	rival_button = _garage_button(duel_settings,_cycle_rival)
+	laps_button = _garage_button(duel_settings,_cycle_laps)
 	level_button = _garage_button(duel_settings,_cycle_level)
 	time_button = _garage_button(duel_settings,_cycle_port_weather)
 	time_button.tooltip_text = tr("Change the harbor weather and time of day")
-	rival_button.tooltip_text = tr("O   Change the sprint rival’s car")
+	laps_button.tooltip_text = tr("O   Change the number of laps")
 	level_button.tooltip_text = tr("L   Change rival difficulty")
 	var races := HBoxContainer.new()
 	stack.add_child(races)
 	harbor_button = _garage_button(races,_start_harbor,true)
-	harbor_button.text = tr("Harbor Sprint   H")
+	harbor_button.text = tr("Harbor Chase   H")
 	harbor_button.custom_minimum_size.y = 45
 	harbor_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var go := Button.new()
@@ -322,9 +335,19 @@ func _make_ui() -> void:
 	go.pressed.connect(_start)
 	stack.add_child(go)
 	stack.add_child(_label(tr("Drag or use the right stick to orbit   ·   V to flip the view"),14,Color("#9cb6ca")))
+	root.add_child(standings)
 	race_info = _label("",22,Color("#ffd099"))
 	root.add_child(race_info)
 	race_info.position = Vector2(33,102)
+	countdown = _label("",68,Color.WHITE)
+	root.add_child(countdown)
+	countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	countdown.offset_left = -150
+	countdown.offset_right = 150
+	countdown.offset_top = 9
+	countdown.offset_bottom = 106
+	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dash = _label("",20,Color("#eaf5e5"))
 	root.add_child(dash)
 	dash.position = Vector2(33,22)
@@ -460,14 +483,7 @@ func _select(i: int) -> void:
 	setup_buttons.tune.text = tr("Tune · %s") % tr(Profiles.TUNES[setup.tune])
 	for j in buttons.size():
 		buttons[j].set_pressed_no_signal(j==i)
-	status.text = "%s\n%s   /   %d KM/H" % [
-		car.spec["designation"], tr(car.spec["hint"]), roundi(car.spec["top"] * 3.6)
-	]
-	var record := profiles.best(profiles.driver,profiles.record_key("harbor",i))
-	if not record.is_empty():
-		status.text += "   " + tr("Sprint %.2f s") % record.time
-	if not profiles.saved_ok:
-		status.text += "   " + tr("Save failed")
+	_refresh_car_status()
 	route_s=51.0
 	lateral=0.0
 	speed_value=0.0
@@ -535,12 +551,25 @@ func _open_accounts() -> void:
 	menu.hide()
 	garage_panel.show_accounts()
 
+func _refresh_car_status() -> void:
+	status.text = "%s\n%s   /   %d KM/H" % [
+		car.spec["designation"], tr(car.spec["hint"]), roundi(car.spec["top"] * 3.6)
+	]
+	var record := profiles.best(profiles.driver,profiles.record_key(_chase_course(),picked))
+	if not record.is_empty():
+		status.text += "   " + tr("Best %.2f s") % record.time
+	if not profiles.saved_ok:
+		status.text += "   " + tr("Save failed")
+
+func _chase_course() -> String:
+	return "harbor_grid_%dlap"%profiles.current().laps
+
 func _refresh_race_options() -> void:
 	var account := profiles.current()
 	ghost_button.text = tr("Chase Ghost · %s") % (tr("On") if account.ghosts else tr("Off"))
-	rival_button.text = tr("Rival · %s  ›") % tr(Car.GARAGE[account.rival].name)
+	laps_button.text = tr("Laps · %d  ›") % account.laps
 	level_button.text = tr("Level · %s  ›") % tr(Rival.DIFFICULTIES[account.level])
-	time_button.text = tr("Harbor · %s  ›")%tr(Profiles.WEATHER_NAMES[account.port_weather])
+	time_button.text = tr("Weather · %s  ›")%tr(Profiles.WEATHER_NAMES[account.port_weather])
 
 func _set_race_option(key: String, value: Variant) -> void:
 	var account := profiles.current()
@@ -549,13 +578,15 @@ func _set_race_option(key: String, value: Variant) -> void:
 	if not profiles.save():
 		account[key] = previous
 		status.text = tr("Could not save settings. Please try again.")
+	elif key=="laps":
+		_refresh_car_status()
 	_refresh_race_options()
 
 func _toggle_ghost() -> void:
 	_set_race_option("ghosts",not profiles.current().ghosts)
 
-func _cycle_rival() -> void:
-	_set_race_option("rival",(int(profiles.current().rival)+1)%Car.GARAGE.size())
+func _cycle_laps() -> void:
+	_set_race_option("laps",int(profiles.current().laps)%3+1)
 
 func _cycle_level() -> void:
 	_set_race_option("level",(int(profiles.current().level)+1)%Rival.DIFFICULTIES.size())
@@ -571,20 +602,20 @@ func _change_setup(key: String) -> void:
 	profiles.cycle(picked,key)
 	_select(picked)
 
-func _start_harbor(with_rival := true) -> void:
+func _start_harbor(with_rivals := true) -> void:
 	if driving or launch:
 		return
 	# Cover the first visit before constructing the scene. Tools embedding
 	# the game own their frame clock and do not display a loading screen.
 	if get_tree().current_scene==self and DisplayServer.get_name()!="headless":
-		var mode := Vector3i(picked,profiles.current().rival if with_rival else -1,int(profiles.current().port_weather))
+		var mode := Vector3i(picked,int(with_rivals),int(profiles.current().port_weather))
 		if not primed_port_modes.has(mode):
 			launch = PortLaunch.new()
 			launch.weather_mode = mode.z
-			launch.entrants = "%s   ×   %s"%[tr(car.spec.name),tr(Car.GARAGE[mode.y].name)] if with_rival else tr("%s  ·  Free Drive")%tr(car.spec.name)
+			launch.entrants = tr("%s  ·  5 cars  ·  Laps %d") % [tr(car.spec.name),profiles.current().laps] if with_rivals else tr("%s  ·  Free Drive")%tr(car.spec.name)
 			menu.get_parent().add_child(launch)
 			await launch.show_stage(tr("Preparing course"),0.0)
-	chase = with_rival
+	chase = with_rivals
 	orbit_drag = false
 	garage_bay.hide()
 	traffic.show()
@@ -597,7 +628,7 @@ func _start_harbor(with_rival := true) -> void:
 	track = harbor_track
 	camera.far = harbor_track.BAY_VIEW_DISTANCE
 	sound.field = harbor_track.sound_field
-	track.free_drive = not with_rival
+	track.free_drive = not with_rivals
 	skylight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	skylight.directional_shadow_pancake_size = harbor_track.pylons.SHADOW_REACH
 	skylight.directional_shadow_split_1 = 0.15
@@ -620,21 +651,18 @@ func _start_harbor(with_rival := true) -> void:
 			harbor_track.coat_material(preload("res://shaders/s30_lamp_bowl.gdshader")))
 	else:
 		car.fit_port_coupe(harbor_track,picked==2)
-	if rival == null:
-		rival = Rival.new()
-		add_child(rival)
 	track.show()
 	traffic.track = track
-	traffic.racers.assign([car,rival] if with_rival else [car])
-	rival.visible = with_rival
+	traffic.racers.assign([car])
 	_begin_run()
 	await _prime_port_lighting()
 	if launch:
 		await launch.reveal()
 		launch.queue_free()
 		launch = null
-		if chase:
-			rival.exhaust.play()
+		for other in rivals:
+			other.exhaust.play()
+		if chase: starting_lights.play_cue()
 		_update_hud()
 
 # Reproject distant scenery at the displayed eye on every presentation.
@@ -659,7 +687,7 @@ func _port_observer() -> void:
 		glass = car.wipers.pane if car.wipers else car.club_pane
 	harbor_track.weather.weather_view(camera,Transform3D(pose.basis,eye),glass,driving_view)
 	if driving:
-		harbor_track.weather.expose_rain(Transform3D(pose.basis,eye),car,rival)
+		harbor_track.weather.expose_rain(Transform3D(pose.basis,eye),car,rivals)
 	var wet_width: int = harbor_track.mirror.size.x if harbor_track.mirror else 0
 	RenderingServer.global_shader_parameter_set("port_observer",Vector4(eye.x,eye.y,eye.z,wet_width))
 	var rows: int = harbor_track.mirror.size.y if harbor_track.mirror else 0
@@ -673,7 +701,7 @@ func _port_observer() -> void:
 		(port_sky.sky_material as ShaderMaterial).set_shader_parameter("light_anchor",eye)
 
 func _prime_port_lighting() -> void:
-	var mode := Vector3i(picked,profiles.current().rival if chase else -1,harbor_track.weather.mode)
+	var mode := Vector3i(picked,int(chase),harbor_track.weather.mode)
 	if DisplayServer.get_name()=="headless" or primed_port_modes.has(mode):
 		return
 	# The GL driver compiles on first use. Exercise the exact player eye, lights,
@@ -683,23 +711,24 @@ func _prime_port_lighting() -> void:
 	var start_s := route_s
 	var start_speed := speed_value
 	var start_lane := lateral
-	var rival_pose := rival.transform
-	if not launch:
-		rival.exhaust.stream_paused = true
+	var grid_poses: Array[Transform3D] = []
+	for other in rivals:
+		grid_poses.append(other.transform)
+		if not launch: other.exhaust.stream_paused = true
 	speed_value = car.spec.top
 	# A forced draw does not flush SceneTree's deferred transform notifications.
 	# Submit the newly built shore once, then only the moving rig at each station.
 	for visual: VisualInstance3D in find_children("*","VisualInstance3D",true,false):
 		visual.force_update_transform()
 	var moving := car.find_children("*","VisualInstance3D",true,false)
-	moving.append_array(rival.find_children("*","VisualInstance3D",true,false))
+	for other in rivals:
+		moving.append_array(other.find_children("*","VisualInstance3D",true,false))
 	moving.append_array(traffic.find_children("*","VisualInstance3D",true,false))
 	moving.append_array(harbor_track.street_lights)
 	moving.append_array(harbor_track.fixture_lights)
 	moving.append_array(harbor_track.weather.wakes)
 	moving.append_array(harbor_track.weather.airborne.volumes)
-	if track.free_drive:
-		moving.append_array(harbor_track.ferry.find_children("*","MeshInstance3D",true,false))
+	moving.append_array(harbor_track.ferry.find_children("*","MeshInstance3D",true,false))
 	moving.append(harbor_track.weather.rain_mesh)
 	moving.append(camera)
 	var probe: Camera3D = harbor_track.mirror.eye
@@ -719,11 +748,9 @@ func _prime_port_lighting() -> void:
 	var main_poses := [666.0,840.0,957.0,1015.0,1022.0,1132.0,1190.0,1225.0,1232.0,1250.0,1330.0,1618.0,1679.0,1700.0,1770.0,1802.0,3148.0,3450.0]
 	# On the circuit the western light first enters the forward view across
 	# the water, then passes close to the car and reappears in the mirrors.
-	var landfall_poses: Array[float] = []
-	if track.free_drive:
-		var tower: float = preload("res://west_light.gd").STATION
-		landfall_poses.assign([tower-930.0,tower-425.0,tower-400.0,tower-160.0,tower+55.0])
-		main_poses.append_array(landfall_poses)
+	var tower: float = preload("res://west_light.gd").STATION
+	var landfall_poses := [tower-930.0,tower-425.0,tower-400.0,tower-160.0,tower+55.0]
+	main_poses.append_array(landfall_poses)
 	# Prime both the normal rig and a snapped reflection eye. The separate
 	# viewport has its own interpolation state. On macOS GL a reflected
 	# building can otherwise link a new program as a light enters its bounds.
@@ -751,15 +778,14 @@ func _prime_port_lighting() -> void:
 			# The freighter has crossed the driver's eye and the towers enter
 			# the reflected view while the rival runs below the second crane.
 			rival_lead = 108.0
-		rival.position = track.point(station+rival_lead,track.LANE_WIDTH)
-		rival.basis = track.road_basis(station+rival_lead,track.LANE_WIDTH)
+		_preview_grid(station+rival_lead,track.LANE_WIDTH)
 		_place(0.0)
 		if station in landfall_poses:
 			# By the return leg the ferry is crossing the driver's view of
 			# the channel. The opening berth only exercises its distant hull.
 			harbor_track.ferry.place(traffic_time)
 		_update_camera(1.0,true)
-		harbor_track.weather.advance(0.0,traffic_time if station in landfall_poses else 0.0,route_s,track,car,rival,camera)
+		harbor_track.weather.advance(0.0,traffic_time if station in landfall_poses else 0.0,route_s,track,car,rivals,camera)
 		if not harbor_track.weather.sunny:
 			harbor_track.weather.airborne.prime(car.global_transform,route_s,lateral)
 		dipped.sync()
@@ -804,8 +830,7 @@ func _prime_port_lighting() -> void:
 		else:
 			lateral = -2.16 if at>=1988.0 else (-2.88 if rig.z<0.0 else start_lane)
 		traffic.preview_traffic(rig.y)
-		rival.position = track.point(at+rig.z,rig.w*track.LANE_WIDTH)
-		rival.basis = track.road_basis(at+rig.z,rig.w*track.LANE_WIDTH)
+		_preview_grid(at+rig.z,rig.w*track.LANE_WIDTH)
 		_place(0.0)
 		if at in landfall_poses:
 			harbor_track.ferry.place(rig.y)
@@ -816,7 +841,7 @@ func _prime_port_lighting() -> void:
 				moving.append(car.rearview.seated)
 		elif index==0:
 			moving.append_array(car.driver.find_children("*","VisualInstance3D",true,false))
-		harbor_track.weather.advance(0.0,rig.y if at in landfall_poses else 0.0,at,track,car,rival,camera)
+		harbor_track.weather.advance(0.0,rig.y if at in landfall_poses else 0.0,at,track,car,rivals,camera)
 		if not harbor_track.weather.sunny:
 			harbor_track.weather.airborne.prime(car.global_transform,at,lateral)
 		dipped.sync()
@@ -849,16 +874,23 @@ func _prime_port_lighting() -> void:
 	route_s = start_s
 	lateral = start_lane
 	speed_value = start_speed
-	rival.transform = rival_pose
+	for i in rivals.size():
+		rivals[i].transform = grid_poses[i]
 	traffic.preview_traffic(0.0)
 	_place(0.0)
 	_update_camera(1.0,true)
-	harbor_track.weather.advance(0.0,elapsed,route_s,track,car,rival,camera)
+	harbor_track.weather.advance(0.0,elapsed,route_s,track,car,rivals,camera)
 	physics_interpolation_mode = interpolation
 	reset_physics_interpolation()
-	if not launch:
-		rival.exhaust.stream_paused = false
+	for other in rivals:
+		if not launch: other.exhaust.stream_paused = false
 	primed_port_modes[mode] = true
+
+func _preview_grid(station: float, lane: float) -> void:
+	for i in rivals.size():
+		var at := station+10.0*(i/2)
+		var x := lane if i%2==0 else lane-track.LANE_WIDTH
+		rivals[i].transform = Transform3D(track.road_basis(at,x),track.point(at,x))
 
 func _prime_local_lights(station: float, local_lights: Array, point_source: OmniLight3D, spot_source: SpotLight3D) -> void:
 	var active := local_lights.filter(func(node): return node.is_visible_in_tree())
@@ -880,6 +912,10 @@ func _prime_local_lights(station: float, local_lights: Array, point_source: Omni
 		lamp.show()
 
 func _back_to_garage() -> void:
+	if starting_lights:
+		starting_lights.speaker.stop()
+		starting_lights.hide()
+	_set_final_lap_mix(false)
 	vehicle_wake.clear()
 	car.air_pressure = Vector2.ONE
 	rail_marks.reset()
@@ -896,7 +932,9 @@ func _back_to_garage() -> void:
 	finished = false
 	if from_harbor:
 		camera.far = 680.0
-		rival.hide()
+		for other in rivals: other.hide()
+		rivals.clear()
+		traffic.racers.clear()
 		harbor_track.railway.strike.stop()
 		track.hide()
 		track = free_track
@@ -951,13 +989,17 @@ func _restart(s:float)->void:
 	corner_film.clear()
 	dipped.reset_main()
 	car.show_main_beam(0.0)
-	route_s=s
+	var on_grid := chase and is_equal_approx(s,START)
+	route_s = s-StartingLights.GRID_DEPTH if on_grid else s
+	_set_final_lap_mix(false)
+	circuit_base = 0.0
+	race_laps = int(profiles.current().laps)
 	free_lap = 1
 	free_distance = 0.0
 	sector_clock = 0.0
 	timing_sector = track.free_drive and is_equal_approx(s,START)
 	finished=false
-	speed_value=25.5
+	speed_value = 0.0 if on_grid else 25.5
 	lateral=0.0
 	lateral_v=0.0
 	heading_offset=0.0
@@ -986,19 +1028,25 @@ func _restart(s:float)->void:
 	rail_marks.reset()
 	flash=tr("Stay on the throttle · Find a gap")
 	flash_left=4.0
-	traffic.reset(s,chase)
+	traffic.reset(route_s,chase)
 	if chase:
-		rival.start(track,s,profiles.current().rival,profiles.current().level,car.spec,launch==null)
-		flash = tr("%s · Drive %s and catch %s") % [tr(Rival.DIFFICULTIES[rival.level]),tr(car.spec.name),tr(rival.spec.name)]
+		_start_grid(route_s)
+		if on_grid:
+			starting_lights.arm(launch==null)
+		else:
+			starting_lights.remaining = 0.0
+			starting_lights.extinguish()
+		flash_left = 0.0
+		standings.follow(traffic.racers,car,race_station,-1.0,START+race_laps*track.length)
 	won = false
 	personal_best = false
 	unlocked_paint = false
 	transmission.reset(speed_value,car.spec.top)
 	sound.throttle = 0
 	sound.shifting = false
-	_start_ghost(s)
-	map.offset_left = -192.0 if track.free_drive else -241.0
-	map.offset_bottom = 101.0 if track.free_drive else 60.0
+	_start_ghost(route_s)
+	map.offset_left = -192.0 if track.is_circuit else -241.0
+	map.offset_bottom = 101.0 if track.is_circuit else 60.0
 	map.set_course(track,START)
 	map.tunnel = Vector2(track.tunnel_start-START, track.tunnel_end-START)/(track.finish_line-START)
 	_place(0.0)
@@ -1006,17 +1054,49 @@ func _restart(s:float)->void:
 	reset_physics_interpolation()
 	_update_hud()
 
-func _play_song() -> void:
-	music.stream = AudioStreamOggVorbis.load_from_file("res://music/%s.ogg"%SONGS[song_index])
+func _start_grid(station: float) -> void:
+	if not starting_lights:
+		starting_lights = StartingLights.new()
+		track.add_child(starting_lights)
+		starting_lights.transform = Transform3D(track.road_basis(START),track.point(START))
+	rivals.clear()
+	traffic.racers.assign([car])
+	for model in Car.GARAGE.size():
+		if model==picked: continue
+		var node_name := "Opponent%d"%model
+		var other := get_node_or_null(node_name) as Rival
+		if not other:
+			other = Rival.new()
+			other.name = node_name
+			add_child(other)
+		other.start(track,station,model,profiles.current().level,car.spec,launch==null,rivals.size())
+		rivals.append(other)
+		traffic.racers.append(other)
+
+func _play_song(at := 0.0) -> void:
+	var song: String = SONGS[song_index]
+	if final_lap_mix and CLIMAX_TEMPOS.has(song):
+		song += "-climax"
+	music_trim = MUSIC_TRIM_DB.get(song,0.0)
+	music.stream = AudioStreamOggVorbis.load_from_file("res://music/%s.ogg"%song)
 	if music.stream and DisplayServer.get_name()!="headless":
-		music.play()
+		music.play(fposmod(at,music.stream.get_length()))
+
+func _set_final_lap_mix(enabled: bool) -> void:
+	if enabled==final_lap_mix: return
+	final_lap_mix = enabled
+	var song: String = SONGS[song_index]
+	if CLIMAX_TEMPOS.has(song):
+		var ratio: float = CLIMAX_TEMPOS[song]
+		_play_song(music.get_playback_position()*(ratio if enabled else 1.0/ratio))
 
 func _next_song() -> void:
 	song_index = (song_index+1)%SONGS.size()
 	_play_song()
-	_update_music_label()
+	_update_radio()
 
-func _update_music_label() -> void:
+func _update_radio() -> void:
+	music.volume_db = music_trim+(-14.0 if driving and not finished else -12.0) if music_on else -80.0
 	var title: String = SONGS[song_index].replace("-"," ").to_upper()
 	music_label.text = tr("♫ %s    M Mute · N Next")%title if music_on else tr("Music muted    M Unmute · N Next")
 
@@ -1093,7 +1173,7 @@ func _input(event:InputEvent)->void:
 	elif not driving and (physical==KEY_G or code==KEY_G):
 		_toggle_ghost()
 	elif not driving and (physical==KEY_O or code==KEY_O):
-		_cycle_rival()
+		_cycle_laps()
 	elif not driving and (physical==KEY_L or code==KEY_L):
 		_cycle_level()
 	elif not driving and (physical in [KEY_H,KEY_F] or code in [KEY_H,KEY_F]):
@@ -1154,6 +1234,7 @@ func _physics_process(dt:float)->void:
 
 func _start_ghost(station: float) -> void:
 	var course := "harbor_solo" if track.free_drive else track.course_id
+	if chase: course = _chase_course()
 	run_key = profiles.record_key(course,picked)
 	var target := profiles.opponent(course)
 	ghost_owner = target.get("owner",-1)
@@ -1164,6 +1245,14 @@ func _start_ghost(station: float) -> void:
 func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look := 0.0,digital_steer := false)->void:
 	if finished:
 		return
+	if chase and starting_lights.remaining>0.0:
+		var held := minf(dt,starting_lights.remaining)
+		starting_lights.advance(held)
+		_place(held,brake>0.04,look)
+		_update_camera(held)
+		_update_hud()
+		dt -= held
+		if dt<0.000001: return
 	var old:=route_s
 	var old_lane := lateral
 	var old_angle := heading_offset+axle_slip.angle
@@ -1187,7 +1276,7 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	var rolling_drag := 0.15+free_air_drag
 	var net_drive := float(car.spec.accel)*aero*gas*torque
 	if on_port:
-		vehicle_wake.advance(dt,elapsed,car,traffic,rival if chase else null,route_s,speed_value)
+		vehicle_wake.advance(dt,elapsed,car,traffic,rivals,route_s,speed_value)
 		car.air_pressure = vehicle_wake.pressure
 		var mean_pressure := 0.5*(car.air_pressure.x+car.air_pressure.y)
 		rolling_drag = 0.15+free_air_drag*mean_pressure
@@ -1272,19 +1361,21 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		hits += 1
 		_event(tr("Brushed the guardrail"),0.9)
 	var player_motion := Vector3(old,old_lane,motion.y)
-	var rival_motion := Vector3(rival.s,rival.x,rival.pace) if chase else Vector3.INF
-	traffic.tick(dt,minf(old,rival.s) if chase else old,player_motion,rival_motion)
-	if chase:
-		rival.step(dt,track,traffic,old,lateral,speed_value)
-		if rival.finish_time < 0 and rival.s >= track.finish_line:
-			rival.finish_time = elapsed + dt*(track.finish_line-rival.previous_s)/maxf(0.001,rival.s-rival.previous_s)
-	# Outside lines travel farther for the same advance along the centreline.
+	traffic.tick(dt,old,player_motion)
+	var finish_station := START+race_laps*track.length if chase else track.finish_line
+	for other in rivals:
+		var before := other.race_station
+		other.step(dt,track,traffic,old,lateral,speed_value,rivals)
+		if other.finish_time<0 and other.race_station>=finish_station:
+			other.finish_time = elapsed+dt*clampf((finish_station-before)/maxf(0.0001,other.race_station-before),0,1)
+	# Positions used by the road and traffic stay local to the current circuit.
 	var proposed_distance := speed_value*cos(heading_offset)*dt/metric
-	var proposal:=old+proposed_distance if track.free_drive else minf(track.finish_line,old+proposed_distance)
+	var line := finish_station-circuit_base
+	var proposal := old+proposed_distance if track.free_drive else minf(line,old+proposed_distance)
 	var forward_v := Vector2(lateral_v,speed_value*cos(heading_offset))
 	var spin := angle_difference(old_angle,body_angle)/dt+rail.yaw_kick
 	var contact := traffic.check(Vector2(lateral,proposal),Vector2(old_lane,old),forward_v,body_angle,spin,rail,dt)
-	route_s = maxf(0.0,contact.s) if track.free_drive else clampf(contact.s,0.0,track.finish_line)
+	route_s = maxf(0.0,contact.s) if track.free_drive else clampf(contact.s,0.0,line)
 	if contact.x!=lateral:
 		lateral = rail.limit_lane(track,route_s,contact.x,body_angle)
 	if contact.motion!=forward_v or not is_zero_approx(contact.yaw_kick):
@@ -1294,16 +1385,17 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		heading_offset = atan2(lateral_v,maxf(0.001,velocity_after.y))
 		axle_slip.angle = body_angle-heading_offset
 		axle_slip.rate = clampf(axle_slip.rate+contact.yaw_kick,-2.8,2.8)
-	if chase:
-		var behind := old < rival.previous_s
-		var overlap := absf(lateral-rival.x)<1.74 and absf(route_s-rival.s)<rival.body_gap
+	for other in rivals:
+		var behind := track.station_gap(old,other.previous_s)>0.0
+		var gap := track.station_gap(route_s,other.s)
+		var overlap := absf(lateral-other.x)<1.74 and absf(gap)<other.body_gap
 		if overlap and behind:
-			route_s = maxf(old,rival.s-rival.body_gap)
-			speed_value = minf(speed_value,rival.pace)
-		if overlap and not rival.touching:
+			route_s = maxf(old,route_s+gap-other.body_gap)
+			speed_value = minf(speed_value,other.pace)
+		if overlap and not other.touching:
 			hits += 1
-			_event(tr("Contact with %s") % tr(rival.spec.name),0.8)
-		rival.touching = overlap
+			_event(tr("Contact with %s") % tr(other.spec.name),0.8)
+		other.touching = overlap
 	if route_s>old:
 		var before := car.wheel_stations(track,old,old_lane,old_angle)
 		var after := car.wheel_stations(track,route_s,lateral,heading_offset+axle_slip.angle)
@@ -1325,7 +1417,7 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	var target_lean := clampf(-lateral_acceleration*0.0040,-0.056,0.056)
 	lean = target_lean if port_z else lerpf(lean,target_lean,1.0-exp(-dt*10.0))
 	var advance := route_s-old
-	if track.free_drive:
+	if track.is_circuit:
 		free_distance += maxf(0.0,advance)
 		if route_s>=track.length:
 			var wrapped := fposmod(route_s,track.length)
@@ -1333,9 +1425,16 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 			for row in traffic.active:
 				row.s -= route_s-wrapped
 				row.previous.y -= route_s-wrapped
+			circuit_base += route_s-wrapped
 			route_s = wrapped
-	finished = not track.free_drive and route_s >= track.finish_line-0.001
-	elapsed += dt*clampf((route_s-old)/maxf(0.0001,proposed_distance),0,1) if finished else dt
+	finished = not track.free_drive and race_station >= finish_station
+	if chase and race_laps>1 and not final_lap_mix and race_station>=finish_station-track.length:
+		_set_final_lap_mix(true)
+	elapsed += dt*clampf(advance/maxf(0.0001,proposed_distance),0,1) if finished else dt
+	if chase:
+		standings.follow(traffic.racers,car,race_station,elapsed if finished else -1.0,finish_station)
+	if chase and starting_lights.stage==0 and elapsed>=3.0:
+		starting_lights.extinguish()
 	_place(dt,brake>0.04,look)
 	if finished:
 		rail_sound.reset()
@@ -1368,11 +1467,10 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 				replay.hide()
 				ghost_owner = -1
 	else:
-		replay.tick(elapsed,route_s,lateral,track,dt,finished)
+		replay.tick(elapsed,race_station,lateral,track,dt,finished)
 	if finished:
-		if chase:
-			rival.exhaust.stop()
-		won = chase and (rival.finish_time < 0 or elapsed <= rival.finish_time)
+		for other in rivals: other.exhaust.stop()
+		won = chase and standings.place==1
 		unlocked_paint = won and not profiles.current().medal
 		if unlocked_paint:
 			profiles.current().medal = true
@@ -1383,9 +1481,9 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		camera.position += (track.point(route_s)-track.point(old))*0.93
 	_update_camera(dt)
 	if cockpit and car.rearview:
-		car.rearview.track_traffic(route_s,traffic.active,rival if chase else null)
+		car.rearview.track_traffic(route_s,traffic.active,rivals)
 	if track==harbor_track:
-		harbor_track.weather.advance(dt,elapsed,route_s,track,car,rival,camera,traffic.active)
+		harbor_track.weather.advance(dt,elapsed,route_s,track,car,rivals,camera,traffic.active)
 		sound.spray_level = harbor_track.weather.local_film
 		var mm: Vector4 = harbor_track.weather.wheel_water_mm
 		sound.puddle_mm = Vector2(mm.x,mm.y)+0.55*Vector2(mm.z,mm.w)
@@ -1438,8 +1536,10 @@ func _drive_headlamps(dt: float) -> void:
 			var gap: float = row.s-route_s
 			if gap>=-float(row.l):
 				clearance = minf(clearance,gap-float(row.l)-0.35*maxf(0.0,speed_value-float(row.speed)))
-		if chase and rival.s+rival.spec.size.z*0.5>=route_s:
-			clearance = minf(clearance,rival.s-route_s-rival.spec.size.z*0.5-0.35*maxf(0.0,speed_value-rival.pace))
+		for other in rivals:
+			var gap := track.station_gap(route_s,other.s)
+			if gap>=-other.spec.size.z*0.5:
+				clearance = minf(clearance,gap-other.spec.size.z*0.5-0.35*maxf(0.0,speed_value-other.pace))
 	dipped.drive(dt,open_night,speed_value,clearance)
 	car.show_main_beam(dipped.main_level)
 
@@ -1556,7 +1656,6 @@ func _place(dt:float,brake:bool=false,look := 0.0)->void:
 		# Sight the driver's line about a second ahead, including an ongoing lane change.
 		# Use the chord rather than rotating the eye to the future tangent.
 		var station := route_s+clampf(speed_value*1.18,7.0,86.0)
-		if not track.free_drive: station = minf(station,track.length)
 		var lane := clampf(lateral+0.65*lateral_v,-5.1,5.1)
 		var sight := (track.point(station,lane)-at).rotated(Vector3.UP,-angle)
 		# Lead the bend relative to the direction of travel. When the rear
@@ -1610,7 +1709,7 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		desired = car.position - base.z*1.23 + Vector3.UP*1.20
 		focus = car.position - base.z*14.0 + Vector3.UP*1.06
 	elif dock_run:
-		chase_camera.follow(dt,track,route_s,lateral,lateral_v,car,lateral_acceleration,traffic.active,rival if chase else null,snap)
+		chase_camera.follow(dt,track,route_s,lateral,lateral_v,car,lateral_acceleration,traffic.active,rivals,snap)
 		desired = chase_camera.eye
 		focus = chase_camera.focus
 	elif driving:
@@ -1703,11 +1802,17 @@ func _place_race_readouts() -> void:
 		label.offset_left = -435.0 if cockpit else 33.0
 		label.offset_right = -35.0 if cockpit else 433.0
 	dash.position.y = map.offset_bottom+8.0 if cockpit else 22.0
+	standings.dock(cockpit,dash.position.y+(29.0 if cockpit else 33.0))
 	music_label.offset_left = -514.0 if cockpit else -290.0
 	music_label.offset_right = -259.0 if cockpit else -35.0
 	music_label.position.y = 34.0 if cockpit else map.offset_bottom+10.0
 
 func _update_hud() -> void:
+	countdown.visible = chase and driving and not launch and not finished and starting_lights!=null and starting_lights.stage>=0 and elapsed<1.0 and corner_film.cursor<0
+	if countdown.visible:
+		var stage := starting_lights.stage
+		countdown.text = str(stage) if stage>0 else tr("GO!")
+		countdown.modulate = Color.WHITE if stage>0 else Color("#73ffac")
 	menu.visible=not driving and not garage_panel.visible
 	title_grad.visible=not driving
 	result.visible=driving and finished and corner_film.cursor<0
@@ -1754,14 +1859,12 @@ func _update_hud() -> void:
 	dial.amount=sound.rpm*0.81+0.12
 	dial.queue_redraw()
 	meta.text="G%d   /   KM/H" % gear
-	var race_music_db := -14.0
-	music.volume_db=(race_music_db if driving and not finished else -12.0) if music_on else -80.0
-	_update_music_label()
+	_update_radio()
 	dash.visible=driving
 	foot.visible=driving and not finished and elapsed<6.0
 	speed.visible=driving and not cockpit
 	map.visible=driving
-	race_info.visible = driving and not finished and (chase or ghost_owner>=0)
+	standings.visible = driving and chase and not finished and not launch and corner_film.cursor<0
 	if driving:
 		foot.text = tr("RT Throttle   LT Brake   A Handbrake   Left stick Steer   Y Camera") if using_pad else tr("WASD / arrows Drive   Shift Handbrake   C Camera   R Restart   Esc Garage")
 		if cockpit:
@@ -1770,32 +1873,38 @@ func _update_hud() -> void:
 		dash.text=tr("%s   /   %.2f km\n%.2f s    Close passes %d    Hits %d\n%s") % [section,maxf(0.0,track.finish_line-route_s)/1000.0,elapsed,near,hits,flash if flash_left>0 else ""]
 		if track==harbor_track:
 			dash.text = "%s    %.2f km    /    %.2f s" % [section,maxf(0.0,track.finish_line-route_s)/1000.0,elapsed]
-			if track.free_drive:
+			if chase:
+				var lap := clampi(1+floori((race_station-START)/track.length),1,race_laps)
+				dash.text = tr("%s    Lap %d/%d    %.2f s") % [section,lap,race_laps,elapsed]
+			elif track.free_drive:
 				dash.text = tr("%s    Lap %d   ·   %.2f km driven") % [section,free_lap,free_distance/1000.0]
-			if flash_left>0.0:
+			if not chase and flash_left>0.0:
 				dash.text += "\n"+flash
 		speed.text="%03d" % roundi(kmh)
-		map.progress=route_s/track.length if track.free_drive else clampf((route_s-START)/(track.finish_line-START),0.0,1.0)
-		map.rival_progress = clampf((rival.s-START)/(track.finish_line-START),0,1) if chase else -1.0
+		map.progress=route_s/track.length if track.is_circuit else clampf((route_s-START)/(track.finish_line-START),0.0,1.0)
+		map.rival_progress.resize(rivals.size())
+		for i in rivals.size(): map.rival_progress[i] = rivals[i].s/track.length
 		map.queue_redraw()
-		var info := ""
+		var notes := PackedStringArray()
 		if chase:
-			var gap := rival.s-route_s
+			standings.mark_rivals(rivals,camera,standings.is_visible_in_tree())
+			if flash_left>0.0: notes.append(flash)
 			var cue := track.race_cue(route_s)
-			info = (tr("Behind %s   %d m     %s") if gap>0 else tr("Ahead of %s   %d m     %s")) % [tr(rival.spec.name),roundi(absf(gap)),cue]
-			if rival.finish_time >= 0:
-				info = tr("%s finished     %s") % [tr(rival.spec.name),cue]
-		if ghost_owner >= 0:
-			info += ("\n" if chase else "") + tr("Course best · %s   %.2f s") % [profiles.driver_name(ghost_owner), replay.opponent[-1].x]
-		race_info.position.y = dash.position.y + dash.get_minimum_size().y + 8.0
-		race_info.text = info
+			if not cue.is_empty(): notes.append(cue)
+		if ghost_owner>=0:
+			notes.append(tr("Course best · %s   %.2f s") % [profiles.driver_name(ghost_owner),replay.opponent[-1].x])
+		race_info.position.y = standings.offset_bottom+6.0 if chase else dash.position.y+dash.get_minimum_size().y+8.0
+		race_info.text = "\n".join(notes)
 		if finished:
-			var title := ((tr("You beat %s!") if won else tr("%s wins · Try again")) % tr(rival.spec.name)) if chase else tr("Run complete")
+			var title := tr("Run complete")
+			if chase:
+				title = tr("You win!") if won else tr("Finished %d/%d") % [standings.place,standings.order.size()]
 			var best := profiles.best(profiles.driver,run_key)
 			var detail := tr("Clean passes %d   Close passes %d   Hits %d") % [passed,near,hits]
 			if chase:
-				var margin := (tr("Won by %d m") % roundi(track.finish_line-rival.s)) if won else (tr("Behind by %.2f s") % maxf(0,elapsed-rival.finish_time))
-				detail = margin + "    " + detail
+				var leader := standings.order[1 if won else 0] as Rival
+				var margin := tr("Won by %d m") % roundi(maxf(0.0,race_station-leader.race_station)) if won else tr("%s wins by %.2f s") % [tr(leader.spec.name),elapsed-leader.finish_time]
+				detail = margin+"    "+detail
 			if ghost_owner >= 0:
 				var difference := elapsed - replay.opponent[-1].x
 				var comparison := tr("Beat %s’s ghost by %.2f s") if difference<=0 else tr("Behind %s’s ghost by %.2f s")
@@ -1808,6 +1917,7 @@ func _update_hud() -> void:
 			retry.text = tr("Race Again    A / Start") if using_pad else tr("Race Again    ↵ / R")
 			result_labels.text = tr("%s\n%.2f s    %s\n%s") % [title,elapsed,record_text,detail]
 
+	race_info.visible = driving and not finished and not race_info.text.is_empty()
 	if corner_film.cursor>=0:
 		for item in [speed,dash,meta,dial,foot,map,race_info,music_label]:
 			item.hide()

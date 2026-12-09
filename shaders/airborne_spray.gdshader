@@ -14,7 +14,7 @@ uniform vec2 wind_mps;
 uniform float lifetime;
 uniform float clock_s;
 uniform int driver_slot;
-uniform vec4 fleet_tail[14];
+uniform vec4 fleet_tail[17];
 varying flat vec3 centre;
 varying flat vec3 radii;
 varying flat vec2 across;

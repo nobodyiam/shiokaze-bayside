@@ -65,11 +65,12 @@ func _test() -> void:
 		open_game()
 		await wait_for_window(true)
 		check(game._is_fullscreen(),"a new game window restores the saved fullscreen preference")
-	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,0)] = true
+	game.primed_port_modes[Vector3i(game.picked,1,0)] = true
 	game._start_harbor()
 	game._run_step(1.0/60,0.5,0.0,0.0)
-	check(game.dash.text.contains("港区大桥" if chinese else "Harbor Bridge") and game.race_info.text.contains("黑鸟" if chinese else "Blackbird"),
-		"the sprint HUD translates the route, race gap and rival")
+	check(game.dash.text.contains("港区大桥" if chinese else "Harbor Bridge") and game.standings.visible and game.standings.place==5
+		and game.standings.gap_caption==("距上一名" if chinese else "Gap ahead"),
+		"the chase HUD translates the route and race position")
 	check(game.music_label.text.contains("切歌" if chinese else "Next"),"radio controls follow the system language")
 	if native_window:
 		press_f11()

@@ -96,7 +96,7 @@ func clear() -> void:
 	pressure = Vector2.ONE
 	shear = Vector2.ZERO
 
-func advance(dt: float, clock: float, car, traffic, rival, station: float, speed: float) -> void:
+func advance(dt: float, clock: float, car, traffic, rivals: Array, station: float, speed: float) -> void:
 	var road = traffic.track
 	var pose: Transform3D = car.global_transform
 	var probe := pose*Vector3(0,0.70*float(car.spec.size.y),-0.18*float(car.spec.size.z))
@@ -106,9 +106,10 @@ func advance(dt: float, clock: float, car, traffic, rival, station: float, speed
 		if absf(float(row.s)-station)>165.0: continue
 		var sample := _sample(row.slot,clock,row.node.global_transform,row.s,row.speed,row.l,Vector2(row.w,0.5*float(row.height)),road,probe,span)
 		flow = flow.max(sample)
-	if rival!=null and absf(float(rival.s)-station)<165.0:
+	for rival in rivals:
+		if absf(road.station_gap(station,rival.s))>=165.0: continue
 		var size: Vector3 = rival.spec.size
-		var sample := _sample(-1,clock,rival.global_transform,rival.s,rival.pace,0.5*size.z,Vector2(size.x,size.y)*0.5,road,probe,span)
+		var sample := _sample(-1-rival.car_index,clock,rival.global_transform,rival.s,rival.pace,0.5*size.z,Vector2(size.x,size.y)*0.5,road,probe,span)
 		flow = flow.max(sample)
 	var fraction := Vector2(flow.x,flow.y)/maxf(1.0,speed)
 	var air := Vector2.ONE-fraction.clamp(Vector2.ZERO,Vector2(0.82,0.82))
@@ -119,7 +120,7 @@ func advance(dt: float, clock: float, car, traffic, rival, station: float, speed
 func _sample(slot: int, clock: float, pose: Transform3D, s: float, speed: float, length: float,
 		radius: Vector2, road, probe: Vector3, span: Vector3) -> Vector4:
 	if not trails.has(slot): trails[slot] = Trail.new()
-	if road.free_drive: s = fposmod(s,road.length)
+	if road.is_circuit: s = fposmod(s,road.length)
 	var exposure := 1.0-smoothstep(road.tunnel_start,road.tunnel_start+5.0,s)*(1.0-smoothstep(road.tunnel_end-5.0,road.tunnel_end,s))
 	var wind := Vector3(WIND.x,0,WIND.y)*exposure
 	return trails[slot].measure(clock,pose*Vector3(0,radius.y,length),-pose.basis.z,pose.basis.x,

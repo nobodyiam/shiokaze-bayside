@@ -315,7 +315,7 @@ func check_car_shadows(road: MeshInstance3D) -> void:
 		void fragment() { ALBEDO=vec3(1.0-mast_visibility(point,CAMERA_POSITION_WORLD-point)); }"""
 	probe.set_shader_parameter("mast_shapes",preload("res://assets/harbor/mast-silhouettes.png"))
 	var poses := PackedVector4Array()
-	poses.resize(14)
+	poses.resize(17)
 	poses[0] = Vector4(0,0,1,0)
 	probe.set_shader_parameter("fleet_frame",poses.duplicate())
 	probe.set_shader_parameter("mast_count",1)

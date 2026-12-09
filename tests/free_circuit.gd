@@ -33,7 +33,7 @@ func check_join(game) -> void:
 	var tracks = road.weather.paths
 	for i in 5:
 		var s := fposmod(road.length-2.2+i,road.length)
-		tracks.record(4,5,Vector3(-0.74,0.74,s),0.02*i)
+		tracks.record(tracks.RACER_AXLES,tracks.RACER_AXLES+1,Vector3(-0.74,0.74,s),0.02*i)
 	var before_line: float = tracks.swept_fraction(0.74,-0.5,0.11,0.09,0.8)
 	var after_line: float = tracks.swept_fraction(0.74,road.length+0.5,0.11,0.09,0.8)
 	check(minf(before_line,after_line)>0.95,"a following tyre stays in the leader's displaced water on both sides of the join")
@@ -69,6 +69,83 @@ func check_tide_bridge(road) -> void:
 		"the physical deck climbs onto the span and meets both causeways level")
 	check(painted==Vector2(Tide.FIRST,Tide.LAST) and road.crossed_joint(Tide.FIRST-0.2,Tide.FIRST+0.2)==Tide.FIRST and road.crossed_joint(Tide.LAST-0.2,Tide.LAST+0.2)==Tide.LAST,
 		"both visible joints on the return span coincide with the wheel-contact events")
+
+func check_race_laps(game) -> void:
+	var road = game.track
+	for laps in [1,2,3]:
+		game._back_to_garage()
+		game._set_race_option("laps",laps)
+		game.harbor_button.pressed.emit()
+		if laps>1:
+			var song := "darkness-road" if laps==2 else "pure-raceway"
+			while game.SONGS[game.song_index]!=song: game._next_song()
+		var standard_length: float = game.music.stream.get_length()
+		check(game.ghost_owner==-1 and game.map.rival_progress.size()==4,
+			"the %d-lap race has four map markers and starts without a ghost from another distance"%laps)
+		game._run_step(game.StartingLights.SECONDS,0,0,0)
+		for lap in range(1,laps+1):
+			game.route_s = road.length-0.1
+			game.speed_value = 30.0
+			game._run_step(DT,0.5,0.0,0.0)
+			check(game.route_s<game.START and not game.finished and game.circuit_base==lap*road.length,
+				"the road seam precedes the timing line on lap %d/%d"%[lap,laps])
+			game.route_s = game.START-0.18
+			if lap==laps:
+				# The first and second AI cross in the same tick, on either side of the player's time.
+				for i in 2:
+					var other = game.rivals[i]
+					other.circuit_base = game.circuit_base
+					other.s = game.START-(0.06 if i==0 else 0.30)
+					other.pace = 30.0
+			game._run_step(DT,0.5,0.0,0.0)
+			check(game.finished==(lap==laps),"only the selected final lap ends the race")
+			check(game.final_lap_mix==(laps>1 and lap>=laps-1),"multi-lap races switch the soundtrack at the final lap line")
+			if game.final_lap_mix:
+				check(game.music.stream.get_length()>80.0 and game.music.stream.get_length()<standard_length,
+					"the faster recording plays for the final lap")
+		check(game.standings.place==2 and not game.won and game.rivals[0].finish_time<game.elapsed
+			and game.elapsed<game.rivals[1].finish_time,"same-tick finishes use crossing times for all five places")
+		check(absf(game.replay.trail[-1].y-(game.START+laps*road.length))<0.001,
+			"the recorded finish station includes all %d laps"%laps)
+		game._replay_run()
+		check(is_equal_approx(game.music.stream.get_length(),standard_length),"retry restores the normal arrangement")
+		check(game.ghost_owner==game.profiles.driver and game.race_station==game.START-game.StartingLights.GRID_DEPTH
+			and game.rivals.all(func(other): return other.circuit_base==0 and other.finish_time<0),
+			"retry resets the entire grid and loads the same-distance ghost")
+
+func check_standings(game) -> void:
+	var board = game.standings
+	var length: float = game.track.length
+	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
+	game.route_s = length-10.0
+	game.rivals[0].s = 40.0
+	game.rivals[0].circuit_base = length
+	game.rivals[1].s = length-5.0
+	game.rivals[2].s = length-50.0
+	game.rivals[3].s = length-95.0
+	game._run_step(DT,0,0,0)
+	check(board.order.size()==5 and board.place==3 and board.adjacent==game.rivals[1] and board.gap_metres==5,
+		"third place measures the car in second while the leader is across the lap seam")
+	game.circuit_base = length
+	game.route_s = 2.0
+	game._run_step(DT,0,0,0)
+	check(board.place==2 and board.adjacent==game.rivals[0] and board.gap_metres==38,
+		"an overtake updates the standings and picks the next driver across the seam")
+	game.route_s = 80.0
+	game._run_step(DT,0,0,0)
+	check(board.place==1 and board.adjacent==game.rivals[0] and board.gap_caption==tr("Lead over 2nd") and board.gap_metres==40,
+		"the leader sees the advantage over second place")
+	game.circuit_base = game.race_laps*length
+	game.route_s = game.START-11.0
+	game.elapsed = 205.0
+	for i in 2:
+		game.rivals[i].circuit_base = game.circuit_base
+		game.rivals[i].s = game.START+20.0+i*15.0
+		game.rivals[i].finish_time = 200.0+i
+	game._run_step(DT,0,0,0)
+	check(board.place==3 and board.order[0]==game.rivals[0] and board.adjacent==game.rivals[1] and board.gap_metres==11
+		and board.gap_caption==tr("To finish line"),"finished drivers keep crossing order and their gap stops at the line")
 
 func _test() -> void:
 	var game = preload("res://game.tscn").instantiate()
@@ -135,8 +212,10 @@ func _test() -> void:
 	for tick in 120:
 		game._run_step(DT,0.8,0.0,0.0)
 		if game.finished: break
-	check(game.finished and game.result.visible and not game.track.free_drive and absf(game.route_s-road.finish_line)<0.002,
-		"the short race still stops at its original finish and offers its result")
+	check(not game.finished and not game.result.visible and not game.track.free_drive and game.route_s>road.finish_line,
+		"the chase passes the old sprint line and continues onto the outer circuit")
+	check_standings(game)
+	check_race_laps(game)
 	game.free()
 	DirAccess.remove_absolute(path)
 	quit(1 if failed else 0)

@@ -42,8 +42,8 @@ func _run() -> void:
 	while game.launch!=null:
 		var position: float = game.launch.progress
 		correct = correct and position>=progress and position<=1.0 and game.elapsed==0 and not game.sound.on
-		if game.rival:
-			correct = correct and not game.rival.exhaust.playing
+		for other in game.rivals:
+			correct = correct and not other.exhaust.playing
 		if position>progress:
 			states += 1
 		progress = position
@@ -52,23 +52,29 @@ func _run() -> void:
 			check(false,"the transition did not finish")
 			break
 		await process_frame
-	check(correct and states>=2 and progress==1.0,"preparation advances with the race clock and both engines held")
+	check(correct and states>=2 and progress==1.0,"preparation advances with the race clock and all engines held")
 	check(game.driving and not game.cockpit and game.route_s<game.START+1.5 and game.sound.on
-		and game.rival.exhaust.playing,"the reveal restores both cars and the player's camera at the starting line")
+		and game.rivals.size()==4 and game.rivals.all(func(other): return other.exhaust.playing),"the reveal restores the full grid and the player's camera at the starting line")
 	Input.action_press("pad_gas",0.76)
-	for tick in 20:
+	var grid_s: float = game.route_s
+	check(game.countdown.visible and game.countdown.text=="3","the countdown starts after the loading cover clears")
+	for tick in 45:
 		await physics_frame
-	check(game.elapsed>0.24 and game.route_s>game.START+7.0 and is_equal_approx(game.sound.throttle,0.76),
-		"the analog throttle and clock resume together")
+	check(game.elapsed==0.0 and game.route_s==grid_s,"holding throttle during the red lights keeps the car staged")
+	while game.starting_lights.remaining>0.0: await physics_frame
+	for tick in 20: await physics_frame
+	check(game.elapsed>0.24 and game.route_s>grid_s and is_equal_approx(game.sound.throttle,0.76),
+		"the held analog throttle and clock start together on green")
 	Input.action_release("pad_gas")
 	game._back_to_garage()
 	game.harbor_button.pressed.emit()
-	check(game.launch==null and game.driving and game.elapsed==0.0,"returning to the same race skips preparation")
+	check(game.launch==null and game.driving and game.elapsed==0.0 and game.countdown.text=="3","a cached race starts directly at the first red light")
 	Input.action_press("pad_gas",0.76)
+	while game.starting_lights.remaining>0.0: await physics_frame
 	for tick in 12:
 		await physics_frame
 	Input.action_release("pad_gas")
-	check(game.route_s>game.START+1.5 and game.sound.on,"the second launch accepts driving input")
+	check(game.route_s>grid_s and game.sound.on,"the second launch accepts driving input")
 	game.queue_free()
 	await process_frame
 	await process_frame

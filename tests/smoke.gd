@@ -113,7 +113,7 @@ func _run()->void:
 	key(KEY_ENTER,true)
 	key(KEY_ENTER,false)
 	require(not game.garage_bay.visible and game.traffic.visible and game.environment.fog_enabled,"solo: road lighting and traffic replace the garage")
-	require(game.driving and not game.chase and game.track==game.harbor_track and game.environment.sky==game.port_sky and not game.rival.visible,"Enter starts the solo port with its full weather and lighting")
+	require(game.driving and not game.chase and game.track==game.harbor_track and game.environment.sky==game.port_sky and game.rivals.is_empty(),"Enter starts the solo port with its full weather and lighting")
 	key(KEY_C,true)
 	key(KEY_C,false)
 	require(game.hood and game.camera.position.distance_to(game.car.position)<3.0,"camera: switch to hood")

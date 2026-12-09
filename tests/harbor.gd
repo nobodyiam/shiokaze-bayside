@@ -22,8 +22,9 @@ func _run() -> void:
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.profiles.name_account("Jason",true)
+	game._set_race_option("laps",1)
 	game.harbor_button.pressed.emit()
-	check(game.chase and game.track.course_id=="harbor" and game.run_key=="harbor/0/0","garage opens the port race with a separate course record")
+	check(game.chase and game.track.course_id=="harbor" and game.run_key=="harbor_grid_1lap/0/0","garage opens the port race with a separate course record")
 	check(game.track.curvature_at(1816)>0.004 and game.track.curvature_at(2130)<-0.004 and absf(game.track.curvature_at(3550))>2*absf(game.track.curvature_at(3260)),"the tunnel leads to left-right bends and a tightening right ramp")
 	check_quay_transfer()
 	check_reflection_range()
@@ -85,9 +86,9 @@ func _run() -> void:
 	check(not bore.begin_block(128) and bore.sample(0.0)==Vector2.ZERO,"clearing the tunnel removes its residual field")
 	for bank: AudioStreamWAV in preload("res://exhaust_recordings.gd").LOOPS:
 		check(bank.loop_mode==AudioStreamWAV.LOOP_FORWARD and bank.loop_end>15000 and bank.format==AudioStreamWAV.FORMAT_16_BITS and bank.mix_rate==22050,"rival engine sample imports with a complete PCM loop")
-	check(game.rival.exhaust.stream==preload("res://assets/audio/flat-six.wav") and game.rival.exhaust.doppler_tracking==AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP,"the selected Blackbird carries a moving flat-six source")
+	check(game.rivals[0].exhaust.stream==preload("res://assets/audio/flat-six.wav") and game.rivals[0].exhaust.doppler_tracking==AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP,"the selected Blackbird carries a moving flat-six source")
 	var room_bus := AudioServer.get_bus_index(preload("res://port_reverb.gd").SPATIAL_BUS)
-	check(room_bus>0 and AudioServer.get_bus_effect(room_bus,0) is AudioEffectReverb and game.rival.exhaust.area_mask==preload("res://port_reverb.gd").AREA_LAYER,"the harbor rival can feed the tunnel reverb from its own position")
+	check(room_bus>0 and AudioServer.get_bus_effect(room_bus,0) is AudioEffectReverb and game.rivals[0].exhaust.area_mask==preload("res://port_reverb.gd").AREA_LAYER,"the harbor rival can feed the tunnel reverb from its own position")
 	check(game.track.crossed_joint(983.0,984.0)==984.0 and game.track.crossed_joint(984.0,984.9)<0,"crossing exactly onto a joint triggers it once")
 	var painted: Vector4 = game.track.pavement.get_shader_parameter("joint_stations")
 	for i in 4:
@@ -133,6 +134,7 @@ func _run() -> void:
 	game._replay_run()
 	check(is_zero_approx(game.brake_pressure) and is_zero_approx(game.lateral_acceleration),"restart releases hydraulic pressure and corner load")
 
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	# At this approach speed the automatic changes from sixth to fifth while braking.
 	game.speed_value = game.car.spec.top*0.68
 	game.transmission.reset(game.car.spec.top*0.94,game.car.spec.top)
@@ -145,6 +147,7 @@ func _run() -> void:
 		blip = maxf(blip,game.sound.rev_match)
 	check(game.transmission.gear==5 and game.sound.rpm>audible_rpm and blip>0.40 and game.sound.throttle==0.0 and game.sound.rev_match==0.0,"downshift opens and closes the throttle plate at lift while engine speed catches the lower gear")
 	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	var start_sun: float = game.skylight.light_energy
 	game.route_s = game.track.tunnel_start-6.0
 	game._place(0.0)
@@ -207,15 +210,15 @@ func _run() -> void:
 
 	game._replay_run()
 	var pilot := Pilot.new()
-	for tick in 6500:
+	for tick in 16000:
 		var pedals := pilot.pedals(game)
 		game._run_step(DT,pedals.x,pedals.y,pilot.steer(game,DT))
 		if game.finished:
 			break
 	print("HARBOR %.2fs | hits %d | passes %d" % [game.elapsed,game.hits,game.passed])
-	check(game.finished and game.won and game.hits==0 and game.passed>3 and game.elapsed>50 and game.elapsed<75,"minute-long beginner race can be won cleanly through traffic")
+	check(game.finished and game.standings.place in range(1,6) and game.passed>3 and game.elapsed>110 and game.elapsed<210,"the beginner circuit records the finishing position after a full lap through traffic")
 	game.retry.pressed.emit()
-	check(game.track==game.harbor_track and game.elapsed==0 and game.rival.level==0 and game.ghost_owner==0,"retry keeps the harbor course and loads its best run")
+	check(game.track==game.harbor_track and game.elapsed==0 and game.rivals[0].level==0 and game.ghost_owner==0,"retry keeps the harbor course and loads its best run")
 	game._back_to_garage()
 	check(game.harbor_button.has_focus() and game.track==game.free_track,"return from the harbor restores the garage and controller focus")
 	game.time_button.pressed.emit()
@@ -231,7 +234,7 @@ func _run() -> void:
 		for station: float in [824.0,1460.0,1890.0]:
 			game.route_s = station
 			game._place(0.0)
-			weather.advance(DT,seconds,station,game.track,game.car,game.rival,game.camera,game.traffic.active)
+			weather.advance(DT,seconds,station,game.track,game.car,game.rivals,game.camera,game.traffic.active)
 			check(weather.sunny and not weather.after_dark and weather.local_film==0.0 and weather.wetness==0.0
 				and weather.body_film==0.0 and weather.wheel_water_mm==Vector4.ZERO and weather.field_clock==Vector2.ZERO
 				and weather.rainfall==0.0 and not weather.rain_mesh.visible and game.car.wipers.stroke.x==0.0,
@@ -240,24 +243,26 @@ func _run() -> void:
 	game.time_button.pressed.emit()
 	check(game.profiles.current().port_weather==game.Profiles.Weather.DUSK,"the harbor selector cycles back to dusk")
 	game.profiles.name_account("Ethan",false)
+	game._set_race_option("laps",1)
 	game._select(2)
 	game._start_harbor()
-	check(game.track==game.harbor_track and game.ghost_owner==0,"the single short course finds the saved harbor record")
-	check(game.rival.exhaust.area_mask==preload("res://port_reverb.gd").AREA_LAYER,"the rival routes into the harbor acoustic volume")
+	check(game.track==game.harbor_track and game.ghost_owner==0,"the same lap count finds the saved harbor record")
+	check(game.rivals[0].exhaust.area_mask==preload("res://port_reverb.gd").AREA_LAYER,"the rival routes into the harbor acoustic volume")
 	game._back_to_garage()
 	game._start()
-	check(game.track==game.harbor_track and game.ghost_owner==-1 and not game.rival.visible,"the solo port uses its own records and has no opponent")
+	check(game.track==game.harbor_track and game.ghost_owner==-1 and game.rivals.is_empty(),"the solo port uses its own records and has no opponent")
 	game._back_to_garage()
 	var key := InputEventKey.new()
 	key.keycode = KEY_H
 	key.pressed = true
 	Input.parse_input_event(key)
 	Input.flush_buffered_events()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	for tick in 120:
 		game._run_step(DT,0,0,0)
-	check(game.picked==2 and game.rival.car_index==1 and game.replay.ghost_index==0 and game.replay.nameplate.is_visible_in_tree() and game.replay.nameplate.text==tr("Ghost · %s")%"Jason","H starts Ethan's R32 against the named course-record Z")
+	check(game.picked==2 and game.rivals.any(func(other): return other.car_index==1) and game.replay.ghost_index==0 and game.replay.nameplate.is_visible_in_tree() and game.replay.nameplate.text==tr("Ghost · %s")%"Jason","H starts Ethan's R32 against the named course-record Z")
 	check(game.dipped.lens==game.car.spec.head,"the two dipped beams follow the R32 lens centres")
-	for racer in [game.car,game.rival]:
+	for racer in [game.car,game.rivals[1]]:
 		var body: MeshInstance3D = racer.coachwork
 		check(body.mesh==body.get_meta("racing_shell") and body.mesh.get_surface_count()==3
 			and body.get_active_material(0)==racer.port_enamel,
@@ -270,7 +275,7 @@ func _run() -> void:
 	var last: int = game.track.pavement.get_shader_parameter("fleet_size")-1
 	check(last>=1 and game.traffic.tails[last].w==1.0 and game.traffic.tails[last-1].w==0.0
 		and is_equal_approx(game.traffic.tails[last].z,game.car.spec.stop.z)
-		and is_equal_approx(game.traffic.tails[last-1].z,game.rival.spec.stop.z),
+		and is_equal_approx(game.traffic.tails[last-1].z,game.rivals[0].spec.stop.z),
 		"the player and rival publish their own rear overhangs without adding a ghost lamp")
 	game._back_to_garage()
 	game.ghost_button.pressed.emit()
@@ -300,6 +305,7 @@ func check_quay_transfer() -> void:
 
 func cross_at_speed(kmh: float) -> PackedFloat32Array:
 	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	game.route_s = 981.0
 	game.speed_value = kmh/3.6
 	game._place(0.0)
@@ -445,7 +451,7 @@ func check_cabin() -> void:
 	var light_mask: int = game.track.fixture_lights[0].light_cull_mask
 	check((light_mask & 1)==0 and (light_mask & 2)!=0 and (light_mask & rear.seated.layers)!=0,
 		"local tunnel bulbs light the road and car without relighting the fixed wall panels")
-	check(game.dash.anchor_left==1.0 and (rear.eye.cull_mask & game.rival.tag.layers)==0,
+	check(game.dash.anchor_left==1.0 and (rear.eye.cull_mask & game.rivals[0].tag.layers)==0,
 		"the timer clears the mirror and a rival's name never reflects in it")
 	var values: Vector3 = game.car.gauges.get_shader_parameter("main_dials")
 	check(absf(values.x*300.0-game.speed_value*3.6)<0.1 and values.z==game.transmission.gear and values.y>0.10,
@@ -474,12 +480,12 @@ func check_cabin() -> void:
 		"a passed vehicle remains visible more than 120 m behind the player")
 	var overtaken: Node3D = game.traffic.active[0].node
 	game.traffic.tick(DT,302.0+rear.RANGE)
-	check(game.traffic.active[0].slot!=0,"following traffic is culled beyond the rear frustum")
-	check(not overtaken.is_visible_in_tree() and not overtaken.is_queued_for_deletion(),
-		"an overtaken port car leaves both views without destroying a GPU instance during the race")
+	check(game.traffic.active[0].node==overtaken and not overtaken.is_queued_for_deletion(),
+		"an overtaken vehicle continues around the circuit for racers further back")
 	game._replay_run()
 	check(game.cockpit and motor.stroke==Vector3.ZERO and driver.rim.basis.is_equal_approx(driver.rest),
 		"restarting centres the rack and parks the blades without leaving the seat")
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	check_loaded_seat()
 	game._replay_run()
 	game._cycle_camera()
@@ -507,6 +513,7 @@ func check_loaded_seat() -> void:
 	check(game.camera.global_position.distance_to(driver.neck.to_global(driver.EYES))<0.001,
 		"the cockpit and the driver model share the same eye")
 	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	game.route_s = 1780.0
 	game.speed_value = 45.0
 	game._place(0.0)
@@ -716,9 +723,11 @@ func check_paired_audio_clock() -> void:
 
 func steady_braking(station: float, pedal := 0.78) -> float:
 	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	game.traffic.reset(game.track.finish_line,true)
 	game.route_s = station
 	game.speed_value = 55.0
+	game.transmission.reset(game.speed_value,game.car.spec.top)
 	game._place(0.0)
 	for tick in 12:
 		game._run_step(DT,0.0,pedal,0.0)
@@ -731,6 +740,7 @@ func steady_braking(station: float, pedal := 0.78) -> float:
 # from the separate variable of whether a traffic car occupies that lane.
 func drive_corner(lift_at: float) -> float:
 	game._replay_run()
+	game.starting_lights.advance(game.StartingLights.SECONDS)
 	game.route_s = 3290.0
 	game.lateral = 3.6
 	game.speed_value = 75.0
@@ -744,7 +754,7 @@ func drive_corner(lift_at: float) -> float:
 	return 0.0
 
 func pass_slow_player(level: int, blocked := false) -> Dictionary:
-	var rival = game.rival
+	var rival = game.rivals[0]
 	var width: float = game.track.LANE_WIDTH
 	rival.start(game.track,game.START,1,level,game.car.spec)
 	rival.s = 300.0

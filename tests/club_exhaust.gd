@@ -55,17 +55,18 @@ func _test() -> void:
 	game.set_physics_process(false)
 	for slot in [3,4]:
 		game.buttons[slot].pressed.emit()
-		game.profiles.current().rival = slot
+		var other_slot: int = 7-slot
 		game.harbor_button.pressed.emit()
-		check(game.sound.voice==slot and game.rival.spec.voice==slot,"player and rival select the actual club engine from the garage")
+		var rival = game.rivals.filter(func(other): return other.car_index==other_slot).front()
+		check(game.sound.voice==slot and rival.spec.voice==other_slot,"player and rival select the actual club engine from the garage")
 		check_banks(slot,6 if slot==3 else 4)
-		var sync := game.rival.exhaust.stream as AudioStreamSynchronized
-		check(sync!=null and sync.stream_count==3 and sync.get_sync_stream(1)==Bank.UPPER[slot],"the moving competitor carries this engine's synchronized recordings")
+		var sync := rival.exhaust.stream as AudioStreamSynchronized
+		check(sync!=null and sync.stream_count==3 and sync.get_sync_stream(1)==Bank.UPPER[other_slot],"the moving competitor carries this engine's synchronized recordings")
 		if sync:
 			game._restart(1640.0)
-			game.rival.blend_exhaust(Vector2(0.8,0.65))
+			rival.blend_exhaust(Vector2(0.8,0.65))
 			var snapshot = game.corner_film._snapshot(game,false,false)
-			game.rival.blend_exhaust(Vector2.ZERO)
+			rival.blend_exhaust(Vector2.ZERO)
 			game.corner_film._apply(game,snapshot,0.0,false)
 			check(is_equal_approx(db_to_linear(sync.get_sync_stream_volume(2)),0.65) and is_equal_approx(db_to_linear(sync.get_sync_stream_volume(1)),0.28),"the roadside replay restores both the load and rpm blend")
 		game._back_to_garage()

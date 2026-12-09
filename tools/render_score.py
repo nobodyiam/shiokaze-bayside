@@ -1,5 +1,5 @@
 """Render an original Shiokaze Bayside track.
-Usage: python3 tools/render_score.py mix.wav [redline-tide|quay-lights|blue-current]
+Usage: python3 tools/render_score.py mix.wav [redline-tide|switchback-signal|afterburn-relay]
 No samples, tracks or melody borrowed from an existing recording.
 """
 import math
@@ -9,7 +9,7 @@ import numpy as np
 
 sample_rate=32000
 track = sys.argv[2] if len(sys.argv) > 2 else "redline-tide"
-scores = {"redline-tide": (154, 16), "quay-lights": (112, 32), "blue-current": (140, 32)}
+scores = {"redline-tide": (154, 16), "switchback-signal": (160, 48), "afterburn-relay": (174, 48)}
 bpm, bars = scores[track]
 beat=60/bpm
 seconds=bars*4*beat
@@ -105,74 +105,96 @@ def redline_tide():
         motifs=B if 8<=bar<12 or bar==15 else A
         for b,m,d in motifs[bar%4]:
             lead(m,beat*d,pos+beat*b,.138 if 4<=bar<12 else .114)
-def keys(midi, beats, start, gain, pan=0):
-    # A decaying FM tine gives the electric piano a bright attack and soft tail.
+def switchback_signal():
+    # Eurobeat in D minor. The bass answers the kick on the offbeats.
+    changes = [(38, (62, 65, 69)), (34, (58, 62, 65)),
+               (41, (60, 65, 69)), (36, (60, 64, 67))]
+    hook = [[(0, 77), (.75, 76), (1.5, 74), (2.5, 81), (3.25, 77)],
+            [(0, 74), (1.5, 70), (2, 72), (3, 74)],
+            [(0, 77), (.75, 81), (1.5, 84), (2.5, 81), (3.25, 79)],
+            [(0, 76), (1, 79), (2.5, 76), (3.5, 73)]]
+    for bar in range(bars):
+        start = bar * 4 * beat
+        root, chord = changes[bar % 4]
+        chorus = 8 <= bar < 24 or bar >= 32
+        if chorus:
+            pad(chord, start)
+        for pulse in range(4):
+            at = start + pulse * beat
+            put(at, kick(time(.24)), .56)
+            if pulse % 2:
+                put(at, clap(time(.16)), .28)
+            put(at + .5 * beat, hats(time(.14), .045), .12, .32)
+            bass(root, .18 * beat, at + .25 * beat)
+            bass(root + (12 if pulse % 2 else 7), .38 * beat, at + .5 * beat)
+            arp(chord[(bar + pulse) % 3] + 12, at + .75 * beat)
+        if chorus:
+            notes = hook[bar % 4]
+            for i, (offset, midi) in enumerate(notes):
+                end = notes[i + 1][0] if i + 1 < len(notes) else 4
+                lead(midi, (end - offset) * beat * .88, start + offset * beat, .15)
+        else:
+            for i, offset in enumerate((0, .75, 1.5, 3)):
+                lead(chord[i % 3], .48 * beat, start + offset * beat, .11)
+        if bar % 8 == 7:
+            for i in range(4):
+                put(start + (3 + i / 4) * beat, clap(time(.09)), .07 + i * .027)
+
+
+def reese(midi, beats, start, accent):
+    # Detuned saw pair opening into the snare, anchored by a centred sub.
     t = time(beats * beat)
     phase = tau * hz(midi) * t
-    tine = np.sin(phase + 2.4 * np.exp(-t / .12) * np.sin(phase * 2))
-    voice = tine * np.exp(-t / .52) * note_env(t, .005, .07)
-    put(start, voice, gain, pan)
-    put(start + beat * .75, voice, gain * .16, -pan)
+    sweep = .45 + .40 * np.sin(tau * t / (2 * beat) - .8)
+    env = note_env(t, .008, .035)
+    for pan in (-.48, .48):
+        teeth = sum(np.sin(phase * (1 + pan * .013) * h) * sweep ** (h / 3) / h
+                    for h in range(1, 10))
+        put(start, np.tanh(2.2 * teeth) * env, accent * .15, pan)
+    put(start, np.sin(phase / 2) * env, accent * .17)
 
 
-def quay_lights():
-    # A syncopated electric-piano groove. The middle eight answers in G minor.
-    verse = [(41, (57, 60, 64, 67)), (38, (53, 57, 60, 64)),
-             (43, (58, 62, 65, 69)), (36, (52, 58, 62, 67))]
-    bridge = [(43, (55, 58, 62, 65)), (46, (57, 62, 65, 69)),
-              (45, (55, 61, 64, 67)), (38, (53, 57, 60, 65))]
-    hook = [(0.5, 76), (1.25, 72), (2.5, 69), (3.25, 67)]
+def afterburn_relay():
+    # Drum and bass in E minor. Alternate two broken kick patterns under
+    # a full-speed backbeat, then open the bass into a longer answer.
+    roots = (40, 40, 43, 38, 40, 36, 38, 35)
     for bar in range(bars):
         start = bar * 4 * beat
-        root, chord = (bridge if 16 <= bar < 24 else verse)[bar % 4]
-        for offset in (0, 1.75, 2.5):
-            put(start + offset * beat, kick(time(.25)), .48)
+        root = roots[bar % 8]
+        bridge = 24 <= bar < 32
+        for offset in ((0, 1.75, 2.50) if bar % 2 else (0, 2.25)):
+            put(start + offset * beat, kick(time(.22)), .59)
         for offset in (1, 3):
-            put(start + offset * beat, clap(time(.16)), .21)
-        for j in range(8):
-            put(start + (j * .5 + .055 * (j % 2)) * beat, hats(time(.13), .030), .09, .3)
-        for offset, interval, length in [(0, 0, .66), (.80, 12, .23), (1.5, 7, .32), (2.25, 0, .64), (3.5, 7, .31)]:
-            bass(root + interval, length * beat, start + offset * beat)
-        for offset in (.5, 1.75, 3):
-            for i, midi in enumerate(chord):
-                keys(midi, .64, start + offset * beat, .077, (i - 1.5) * .28)
-        if bar % 4 in (0, 2):
-            for offset, midi in hook:
-                keys(midi + (5 if 16 <= bar < 24 else 0), .72, start + offset * beat, .19, -.22)
-        elif bar % 4 == 3:
-            for j, midi in enumerate(reversed(chord)):
-                keys(midi + 12, .65, start + (1 + j * .67) * beat, .16, .18)
-
-
-def blue_current():
-    # A half-time breakbeat, sustained low bass and a repeating call and response.
-    changes = [(40, (55, 59, 64, 66)), (36, (55, 59, 62, 64)),
-               (43, (55, 59, 62, 69)), (38, (54, 57, 62, 64))]
-    calls = [(0, 71, 1.3), (1.75, 67, .55), (2.75, 66, .90)]
-    answers = [(.5, 62, .60), (1.5, 66, .75), (3, 64, .90)]
-    for bar in range(bars):
-        start = bar * 4 * beat
-        root, chord = changes[(bar // 2) % 4]
-        pad(chord, start)
-        bass(root, 1.45 * beat, start)
-        bass(root + (7 if bar % 2 else 0), .90 * beat, start + 2.75 * beat)
-        for offset in (0, 1.5, 3.25) if bar % 2 else (0, 2.75):
-            put(start + offset * beat, kick(time(.29)), .54)
-        put(start + 2 * beat, clap(time(.2)), .29)
+            at = start + offset * beat
+            put(at, clap(time(.17)), .34)
+            t = time(.14)
+            put(at, np.sin(tau * (183*t + 1.5*(1-np.exp(-t/.015)))) * np.exp(-t/.045), .20)
+        for i in range(16):
+            if i % 2 and (bridge or i % 4 == 1):
+                continue
+            put(start + i * beat / 4, hats(time(.10), .034 if i % 2 == 0 else .015),
+                .09 if i % 2 == 0 else .055, .38 if i % 4 else -.28)
+        phrase = [(0, 0, 1.35), (1.75, 7, .42), (2.5, 0, .65), (3.5, 12, .38)]
+        if bar % 2:
+            phrase = [(0, 0, .65), (.75, 3, .45), (1.5, 0, 1.15), (3, -2, .78)]
+        for offset, interval, duration in phrase:
+            reese(root + interval, duration, start + offset * beat, .64 if bridge else 1)
+        if bar >= 8:
+            melody = (76, 79, 83, 81) if bar % 4 < 2 else (79, 78, 74, 71)
+            for i, offset in enumerate((0, 1.5, 2.25, 3.5)):
+                lead(melody[i] - (12 if bridge else 0), (.95 if i == 0 else .42) * beat,
+                     start + offset * beat, .10)
         if bar % 4 == 3:
-            put(start + 3.75 * beat, clap(time(.09)), .10)
-        for j in range(8):
-            put(start + j * .5 * beat, hats(time(.14), .04 if j % 2 else .015), .10, -.34)
-        for offset, midi, duration in (calls if bar % 2 == 0 else answers):
-            if 16 <= bar < 24:
-                arp(chord[int(offset) % 4] + 12, start + offset * beat)
-            else:
-                lead(midi + (12 if bar >= 24 else 0), duration * beat, start + offset * beat, .14)
+            for i in range(3):
+                put(start + (3.25 + .25*i)*beat, clap(time(.085)), .065 + .025*i)
 
 
-{"redline-tide": redline_tide, "quay-lights": quay_lights, "blue-current": blue_current}[track]()
+{"redline-tide": redline_tide, "switchback-signal": switchback_signal, "afterburn-relay": afterburn_relay}[track]()
 mix=np.tanh(mix*1.94)*.90
 if track != "redline-tide":
+    # Leave headroom for percussion transients after Vorbis decoding.
+    trim_db = -2.8 if track == "switchback-signal" else -3.8
+    mix *= 10 ** (trim_db / 20)
     fade = np.linspace(0, 1, round(.015 * sample_rate))[:, None]
     mix[:len(fade)] *= fade
     mix[-len(fade):] *= fade[::-1]

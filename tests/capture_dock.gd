@@ -174,7 +174,7 @@ class Pursuit extends Node:
 		# Trail the last bumper as the Turbo crosses the frame. The
 		# camera cannot collide with the truck in the outside lane.
 		var chase := smoothstep(970,1164,s)
-		var lead: float = race.rival.s-s
+		var lead: float = race.track.station_gap(s,race.rivals[0].s) if not race.rivals.is_empty() else 0.0
 		# Ease through zero relative distance when the cars trade places.
 		var back := minf(6.0,0.5*(sqrt(lead*lead+2.25)-lead))
 		var slide := smoothstep(1135,1310,s)*(1.0-smoothstep(1377,1597,s))
@@ -261,7 +261,7 @@ func _start() -> void:
 		game._update_hud()
 	if "--no-hud" in OS.get_cmdline_user_args():
 		game.menu.get_parent().hide()
-		game.rival.tag.hide()
+		for other in game.rivals: other.tag.hide()
 		game.replay.nameplate.hide()
 	physics_frame.connect(_drive)
 	process_frame.connect(_measure)

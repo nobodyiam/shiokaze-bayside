@@ -33,14 +33,17 @@ msgstr "G   开关本机当前赛道的最快影子"
 msgid "Change the harbor weather and time of day"
 msgstr "港区大桥的天气与时段"
 
-msgid "O   Change the sprint rival’s car"
-msgstr "O   切换短道赛对手车型"
+msgid "O   Change the number of laps"
+msgstr "O   切换追逐赛圈数"
 
 msgid "L   Change rival difficulty"
 msgstr "L   切换对手难度"
 
-msgid "Harbor Sprint   H"
-msgstr "港湾短道赛   H"
+msgid "Harbor Chase   H"
+msgstr "港湾追逐赛   H"
+
+msgid "GO!"
+msgstr "出发！"
 
 msgid "Free Drive   ↵"
 msgstr "港区自由驾驶   ↵"
@@ -72,8 +75,8 @@ msgstr "轮圈 · %s"
 msgid "Tune · %s"
 msgstr "调校 · %s"
 
-msgid "Sprint %.2f s"
-msgstr "短道 %.2fs"
+msgid "Best %.2f s"
+msgstr "最佳 %.2f 秒"
 
 msgid "Save failed"
 msgstr "存档失败"
@@ -87,14 +90,14 @@ msgstr "开"
 msgid "Off"
 msgstr "关"
 
-msgid "Rival · %s  ›"
-msgstr "对手 · %s  ›"
+msgid "Laps · %d  ›"
+msgstr "圈数 · %d  ›"
 
 msgid "Level · %s  ›"
 msgstr "难度 · %s  ›"
 
-msgid "Harbor · %s  ›"
-msgstr "港区 · %s  ›"
+msgid "Weather · %s  ›"
+msgstr "天气 · %s  ›"
 
 msgid "Could not save settings. Please try again."
 msgstr "设置保存失败，请重试。"
@@ -125,9 +128,6 @@ msgstr "港区匝道"
 
 msgid "Stay on the throttle · Find a gap"
 msgstr "保持油门 · 找空位变道"
-
-msgid "%s · Drive %s and catch %s"
-msgstr "%s · 驾驶%s，追上%s"
 
 msgid "♫ %s    M Mute · N Next"
 msgstr "♫ %s    M 静音 · N 切歌"
@@ -443,3 +443,45 @@ msgstr "%s   /   %.2f km\n%.2f s    贴身 %d    碰撞 %d\n%s"
 
 msgid "%s\n%.2f s    %s\n%s"
 msgstr "%s\n%.2f 秒    %s\n%s"
+
+msgid "%s  ·  5 cars  ·  Laps %d"
+msgstr "%s  ·  五车同场  ·  %d 圈"
+
+msgid "%s    Lap %d/%d    %.2f s"
+msgstr "%s    第 %d/%d 圈    %.2f 秒"
+
+msgid "Position"
+msgstr "名次"
+
+msgid "Gap ahead"
+msgstr "距上一名"
+
+msgid "Lead over 2nd"
+msgstr "领先第二名"
+
+msgid "To finish line"
+msgstr "距终点"
+
+msgid "%d m"
+msgstr "%d 米"
+
+msgid "You"
+msgstr "你"
+
+msgid "Ahead"
+msgstr "前车"
+
+msgid "Behind"
+msgstr "后车"
+
+msgid "Finished"
+msgstr "已完赛"
+
+msgid "You win!"
+msgstr "冠军！"
+
+msgid "Finished %d/%d"
+msgstr "完赛名次 %d/%d"
+
+msgid "%s wins by %.2f s"
+msgstr "%s夺冠，差距 %.2f 秒"

@@ -3,7 +3,7 @@ extends Node3D
 var rainfall := 0.0
 var wetness := 0.70
 var body_film := 0.0
-var rival_film := 0.0
+var rival_film := PackedFloat32Array()
 var local_film := 0.0
 var wheel_sweep := Vector4.ZERO
 var wheel_water_mm := Vector4.ZERO
@@ -23,7 +23,8 @@ var last_view := Transform3D.IDENTITY
 var mist := MeshInstance3D.new()
 const WAKE_PAIRS := 32
 const WAKE_LIFE := 0.46
-var vehicle_count := 2+preload("res://traffic.gd").HARBOR_SCHEDULE.size()
+const GRID_SIZE := preload("res://wet_tracks.gd").MAX_RACERS
+var vehicle_count := GRID_SIZE+preload("res://traffic.gd").HARBOR_SCHEDULE.size()
 const Drainage = preload("res://road_water.gd")
 var wakes: Array[MultiMeshInstance3D] = []
 var wake_slot := PackedInt32Array()
@@ -247,7 +248,8 @@ func reset() -> void:
 	rain_mesh.hide()
 	_set_drop_count(0.0)
 	body_film = 0.0 if sunny else (0.17 if after_dark else 0.38)
-	rival_film = body_film
+	rival_film.resize(GRID_SIZE-1)
+	rival_film.fill(body_film)
 	local_film = 0.0
 	wheel_sweep = Vector4.ZERO
 	wheel_water_mm = Vector4.ZERO
@@ -268,7 +270,7 @@ func reset() -> void:
 	for wake in wakes:
 		wake.multimesh.visible_instance_count = 0
 
-func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Camera3D, traffic: Array = []) -> void:
+func advance(dt: float, time_s: float, s: float, track, car, rivals: Array, camera: Camera3D, traffic: Array = []) -> void:
 	# The scalar is the opening shower's reservoir. Later each section takes
 	# its stored water from the passing field at its own world position.
 	field_clock = Vector2.ZERO if sunny else Showers.clock(time_s)
@@ -283,11 +285,12 @@ func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Came
 	# New rain collects only under open sky. Airflow strips existing beads
 	# gradually, so their highlights survive the first few rows of tunnel lights.
 	body_film = _wet_panels(0,car,body_film,rainfall*outside,dt,time_s,outside)
-	if rival.visible:
+	for i in rivals.size():
+		var rival = rivals[i]
 		var lead: Vector3 = rival.global_position
 		var exposure := _exposure(rival.s,track.tunnel_start,track.tunnel_end,3.0)
 		var incident := local_rain(Vector2(lead.x,lead.z),time_s)*exposure
-		rival_film = _wet_panels(1,rival,rival_film,incident,dt,time_s,exposure)
+		rival_film[i] = _wet_panels(i+1,rival,rival_film[i],incident,dt,time_s,exposure)
 	rain_mesh.global_position = camera.global_position
 	# The camera follows the car across the threshold. Clip individual drops
 	# at the roof until the entire rain volume has passed through the portal.
@@ -295,7 +298,7 @@ func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Came
 	_set_drop_count(rainfall)
 	rain_material.set_shader_parameter("near_tunnel",s>track.tunnel_start-30 and s<track.tunnel_end+30)
 	sample_time = time_s
-	tick_span = dt if track.free_drive or s<track.finish_line-0.001 else 0.0
+	tick_span = dt
 	for i in lamps.size():
 		var lamp: SpotLight3D = track.street_lights[i]
 		var pos := lamp.global_position
@@ -311,7 +314,8 @@ func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Came
 			wakes[i].multimesh.visible_instance_count = 0
 			wake_slot[i] = 0
 	_racer(0,car,track,s)
-	_racer(1,rival,track,rival.s)
+	for i in rivals.size():
+		_racer(i+1,rivals[i],track,rivals[i].s)
 	for row: Dictionary in traffic:
 		if absf(row.s-s)>168.0:
 			continue
@@ -323,7 +327,7 @@ func advance(dt: float, time_s: float, s: float, track, car, rival, camera: Came
 			var film := 0.5*(water.x+water.y)
 			if film<0.03: continue
 			var depth := Vector2(water.z,water.w)
-			var channel: int = 2+row.slot
+			var channel: int = GRID_SIZE+row.slot
 			if pair==0:
 				channel += vehicle_count
 			else:
@@ -368,7 +372,7 @@ func _clock(seconds: float) -> void:
 	spray_material.set_shader_parameter("clock_s",seconds)
 	airborne.material.set_shader_parameter("clock_s",seconds)
 
-func expose_rain(pose: Transform3D, car, rival) -> void:
+func expose_rain(pose: Transform3D, car, rivals: Array) -> void:
 	if not rain_mesh or not rain_mesh.is_visible_in_tree():
 		last_view_time = -1.0
 		return
@@ -391,7 +395,14 @@ func expose_rain(pose: Transform3D, car, rival) -> void:
 		last_view = pose
 		last_view_time = rain_time
 	_shelter(car,pose.origin,&"player",&"world_to_player")
-	_shelter(rival,pose.origin,&"rival",&"world_to_rival")
+	var closest: Node3D
+	var distance := 225.0
+	for other in rivals:
+		var gap := pose.origin.distance_squared_to(other.global_position)
+		if gap<distance:
+			closest = other
+			distance = gap
+	_shelter(closest,pose.origin,&"rival",&"world_to_rival")
 
 func _shelter(car, eye: Vector3, slot: StringName, matrix: StringName) -> void:
 	var carrier := Vector4(0,0,0,-1)

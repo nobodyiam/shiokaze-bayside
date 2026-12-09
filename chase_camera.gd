@@ -13,7 +13,7 @@ var lift_angle := 0.0
 var lift_rate := 0.0
 
 func follow(dt: float, road: Track, station: float, lane: float, lane_speed: float, car: Car, side_load: float,
-		fleet: Array[Dictionary], rival, snap: bool) -> void:
+		fleet: Array[Dictionary], rivals: Array, snap: bool) -> void:
 	var size: Vector3 = car.spec.size
 	var velocity: Vector3 = car.velocity
 	var speed := velocity.length()
@@ -53,7 +53,7 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 	# of a banked bend and the tunnel wall are at different world heights.
 	var road_back: Vector3 = road.road_basis(station,lane).z
 	var eye_s := station-(desired-pose.origin).dot(road_back)/road.metres_per_station(station,lane)
-	if road.free_drive: eye_s = fposmod(eye_s,road.length)
+	if road.is_circuit: eye_s = fposmod(eye_s,road.length)
 	var bed: Vector3 = road.point(eye_s)
 	var across: Vector3 = road.road_basis(eye_s).x
 	var flat := Vector3(across.x,0,across.z)
@@ -75,7 +75,8 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 	for actor in fleet:
 		if absf(float(actor.s)-station)<16.0:
 			required = required.max(_lift(actor.node.global_transform,Vector3(actor.w,actor.height,actor.l),pivot,boom,side_axis,visible_tail,half_tail))
-	if rival!=null and absf(float(rival.s)-station)<16.0:
+	for rival in rivals:
+		if absf(road.station_gap(station,rival.s))>=16.0: continue
 		var rival_size: Vector3 = rival.spec.size
 		required = required.max(_lift(rival.global_transform,rival_size*Vector3(0.5,1.0,0.5),pivot,boom,side_axis,visible_tail,half_tail))
 	var target_lift := lerpf(required.x,required.y,0.70)

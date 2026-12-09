@@ -91,9 +91,11 @@ func _forecast(game,target:float)->float:
 	for a in game.traffic.active:
 		if absf(float(a["s"])-s)<206.0:
 			active.append(a)
-	if game.chase and absf(game.rival.s-s)<206.0:
-		active.append({"s":game.rival.s,"x":game.rival.x,"speed":game.rival.pace,"w":1.02,
-			"l":game.rival.body_gap+1.5,"target_x":game.rival.target_lane*game.track.LANE_WIDTH})
+	for other in game.rivals:
+		var distance: float = game.track.station_gap(s,other.s)
+		if absf(distance)<206.0:
+			active.append({"s":s+distance,"x":other.x,"speed":other.pace,"w":1.02,
+				"l":other.body_gap+1.5,"target_x":other.target_lane*game.track.LANE_WIDTH})
 	var score:=0.0
 	var lateral_limit := 8.4
 	var bend := 0.0

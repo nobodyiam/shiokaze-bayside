@@ -14,6 +14,7 @@ const TUNNEL_START=1400.0
 const TUNNEL_END=1712.0
 var build_scenery := true
 var free_drive := false
+var is_circuit := false
 var course_id := "free"
 var course_scale := 1.0
 var length:float=LENGTH
@@ -109,6 +110,10 @@ func barrier_surface(s: float, side: float, height: float) -> Vector3:
 
 func barrier_face(s: float, side: float) -> float:
 	return side*(barrier_surface(s,side,0.27)-point(s,0.0,0.27)).dot(road_basis(s).x)
+
+# Signed separation on the road, including vehicles straddling the lap seam.
+func station_gap(from: float, to: float) -> float:
+	return wrapf(to-from,-length*0.5,length*0.5) if is_circuit else to-from
 
 func curvature_at(s: float) -> float:
 	return (heading_at(s+2.0)-heading_at(s-2.0))/4.0

@@ -95,7 +95,7 @@ func _ready()->void:
 	set_process(false)
 	truck.shader = preload("res://shaders/van_aluminium.gdshader")
 	truck.set_shader_parameter("vinyl",preload("res://assets/harbor/delivery-vinyl.png"))
-	frames.resize(HARBOR_SCHEDULE.size()+2)
+	frames.resize(HARBOR_SCHEDULE.size()+Car.GARAGE.size())
 	lens_sizes.resize(frames.size())
 	optics.resize(frames.size())
 	tails.resize(frames.size())
@@ -134,7 +134,7 @@ func reset(start:float, chase:bool=false)->void:
 	set_process(track.course_id=="harbor")
 	if track.course_id == "harbor":
 		schedule = HARBOR_SCHEDULE
-		if track.free_drive:
+		if track.is_circuit:
 			schedule = schedule.duplicate(true)
 			for i in RETURN_TRAFFIC.size():
 				schedule[schedule.size()-RETURN_TRAFFIC.size()+i][0] = RETURN_TRAFFIC[i]
@@ -153,10 +153,10 @@ func reset(start:float, chase:bool=false)->void:
 	retired.clear()
 	active.clear()
 	cursor=0
-	while not track.free_drive and cursor<schedule.size() and float(schedule[cursor][0])<start-20.0:
+	while not track.is_circuit and cursor<schedule.size() and float(schedule[cursor][0])<start-20.0:
 		cursor+=1
 	_spawn_until(INF if chase or track.course_id=="harbor" else start)
-	if track.free_drive: align_fleet(start)
+	if track.is_circuit: align_fleet(start)
 
 func align_fleet(station: float) -> void:
 	for row in active:
@@ -207,13 +207,13 @@ func _spawn_until(s:float)->void:
 		car.reset_physics_interpolation()
 		cursor+=1
 
-func tick(dt:float,s:float,player := Vector3.INF,rival := Vector3.INF)->void:
+func tick(dt:float,s:float,player := Vector3.INF)->void:
 	_spawn_until(s)
-	if track.free_drive: align_fleet(s)
+	if track.is_circuit: align_fleet(s)
 	var order:=active.duplicate()
 	order.sort_custom(func(a:Dictionary,b:Dictionary)->bool: return float(a["s"])>float(b["s"]))
 	var leaders:Dictionary={}
-	if track.free_drive:
+	if track.is_circuit:
 		# The frontmost car sees the rearmost car in its lane one lap ahead.
 		for row in order:
 			leaders[int(schedule[row.slot][1])] = row
@@ -232,11 +232,13 @@ func tick(dt:float,s:float,player := Vector3.INF,rival := Vector3.INF)->void:
 		if leaders.has(lane):
 			var lead:Dictionary=leaders[lane]
 			safe_end=float(lead.s)-float(lead.l)-float(row.l)-5.0
-			if track.free_drive and (float(lead.s)<float(row.s) or lead.slot==row.slot): safe_end += track.length
+			if track.is_circuit and (float(lead.s)<float(row.s) or lead.slot==row.slot): safe_end += track.length
 			follow = _following_accel((safe_end-row.s)*metric,lead.speed,speed,kind)
 		if port:
 			follow = minf(follow,_racer_ahead(row,player,0,metric,kind))
-			follow = minf(follow,_racer_ahead(row,rival,1,metric,kind))
+			for index in range(1,racers.size()):
+				var other = racers[index]
+				follow = minf(follow,_racer_ahead(row,Vector3(other.s,other.x,other.pace),index,metric,kind))
 			desire = _drive_pedals(row,kind,follow,dt)
 		var next := minf(float(row.s)+desire*dt/metric,maxf(float(row.s),safe_end))
 		desire = (next-float(row.s))*metric/dt
@@ -275,7 +277,7 @@ func tick(dt:float,s:float,player := Vector3.INF,rival := Vector3.INF)->void:
 	var behind := preload("res://s30_rearview.gd").RANGE+60.0 if track.course_id=="harbor" else 26.0
 	for i in range(active.size()-1,-1,-1):
 		var row:=active[i]
-		if not track.free_drive and (row["s"]<s-behind or row["s"]>track.length-2.0):
+		if not track.is_circuit and (row["s"]<s-behind or row["s"]>track.length-2.0):
 			if track.course_id=="harbor":
 				# The port has a fixed fleet. Retain its GPU instances until
 				# the race ends so releasing an overtaken car cannot stall a draw.
@@ -317,7 +319,7 @@ static func _following_accel(clearance: float, lead_speed: float, speed: float, 
 func _racer_ahead(row: Dictionary, racer: Vector3, index: int, metric: float, kind: int) -> float:
 	if not racer.is_finite(): return INF
 	var distance:float = racer.x-row.s
-	if track.free_drive: distance = fposmod(distance,track.length)
+	if track.is_circuit: distance = fposmod(distance,track.length)
 	if distance<=0.0 or distance>260.0: return INF
 	var size:Vector3 = racers[index].spec.size
 	if absf(racer.y-row.x)>row.w+0.5*size.x: return INF
@@ -452,7 +454,7 @@ func _process(_dt:float)->void:
 		lens_sizes[count] = car.spec.lens
 		tails[count] = Vector4(stop.x,(pose*Vector3(0,stop.y,stop.z)).y,stop.z,1.0 if index==0 else 0.0)
 		count += 1
-	# Up to fourteen real vehicles. A record ghost never blocks a lamp.
+	# A record ghost never blocks a lamp.
 	var following := false
 	for i in count:
 		var blocked := 0

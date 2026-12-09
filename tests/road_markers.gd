@@ -132,7 +132,7 @@ func check_paint() -> void:
 	root.add_child(game)
 	while game.profiles.current().port_weather!=game.Profiles.Weather.NIGHT:
 		game.time_button.pressed.emit()
-	game.primed_port_modes[Vector3i(game.picked,game.profiles.current().rival,1)] = true
+	game.primed_port_modes[Vector3i(game.picked,1,1)] = true
 	await game._start_harbor()
 	game._cycle_camera()
 	game._cycle_camera()
@@ -174,15 +174,15 @@ func check_paint() -> void:
 func check_beam_assist(game) -> void:
 	game._restart(1740.0)
 	game.speed_value = 40.0
-	game.rival.s = game.route_s-24.0
+	for other in game.rivals: other.s = game.route_s-24.0
 	for row: Dictionary in game.traffic.active: row.s += 3000.0
 	for i in 80: game._drive_headlamps(1.0/60.0)
 	check(game.dipped.main_level==1.0 and game.car.gauges.get_shader_parameter("main_beam")==1.0,
 		"the night driver selects the main beam on open road and lights the instrument telltale")
-	game.rival.s = game.route_s+130.0
+	game.rivals.back().s = game.route_s+130.0
 	for i in 15: game._drive_headlamps(1.0/60.0)
 	check(game.dipped.main_level==0.0,"approaching the rival drops the beam")
-	game.rival.s = game.route_s-20.0
+	game.rivals.back().s = game.route_s-20.0
 	for i in 20: game._drive_headlamps(1.0/60.0)
 	check(game.dipped.main_level==0.0,"a short gap between vehicles does not flash the lights")
 	for i in 60: game._drive_headlamps(1.0/60.0)

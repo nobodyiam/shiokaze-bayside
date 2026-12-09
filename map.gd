@@ -1,6 +1,6 @@
 extends Control
 var progress:=0.0
-var rival_progress := -1.0
+var rival_progress := PackedFloat32Array()
 var tunnel := Vector2.ZERO
 var circuit := PackedVector2Array()
 var covered_road := PackedVector2Array()
@@ -10,7 +10,7 @@ func set_course(track, start_station: float) -> void:
 	circuit.clear()
 	covered_road.clear()
 	start_mark.clear()
-	if not track.free_drive: return
+	if not track.is_circuit: return
 	# Station increases along the polyline, so the marker follows the same
 	# route as the wheel contacts, including the two ends of the seawall.
 	const SAMPLES := 160
@@ -49,6 +49,8 @@ func _draw()->void:
 		draw_polyline(covered_road,Color("#729bd3"),3.2,true)
 		draw_line(start_mark[0],start_mark[1],Color("#ffbe87"),1.7,true)
 		var sample := clampf(progress,0.0,1.0)*(circuit.size()-1)
+		for other in rival_progress:
+			draw_circle(_point_at(other*(circuit.size()-1)),3.0,Color("#ffab6e"),true,-1.0,true)
 		var at := _point_at(sample)
 		var ahead := _direction_at(sample)
 		var side := ahead.orthogonal()
@@ -65,8 +67,6 @@ func _draw()->void:
 	draw_line(a,a+Vector2(track_width*progress,0),Color("#6af0dc"),3.0,true)
 	draw_line(a+Vector2(tunnel.x*track_width,9),a+Vector2(tunnel.y*track_width,9),Color("#729bd3"),2.0,true)
 	draw_circle(a+Vector2(track_width,0),3.7,Color("#ffbe87"),true,-1.0,true)
-	if rival_progress >= 0:
-		draw_circle(a+Vector2(track_width*rival_progress,-5),3.8,Color("#ffab6e"),true,-1.0,true)
 	draw_circle(a+Vector2(track_width*progress,0),4.5,Color("#ebfff9"),true,-1.0,true)
 func _panel()->StyleBoxFlat:
 	var p:=StyleBoxFlat.new()

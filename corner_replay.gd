@@ -89,13 +89,12 @@ class Frame:
 	var wake_shear: Vector2
 	var main_beam: float
 	var brake: bool
-	var wet: Vector3
+	var wet: Vector2
 	var player: Actor
-	var opponent: Actor
-	var rival_s: float
-	var rival_pitch: float
-	var rival_db: float
-	var rival_blend: Vector2
+	var opponents: Array[Actor] = []
+	var opponent_sound := PackedVector4Array()
+	var opponent_stations := PackedFloat64Array()
+	var opponent_film := PackedFloat32Array()
 	var traffic := PackedVector4Array()
 	var traffic_pose := PackedVector4Array()
 	var traffic_wheels := PackedVector2Array()
@@ -103,6 +102,7 @@ class Frame:
 
 var frames: Array[Frame] = []
 var first := 0
+var recorded_circuit := -1.0
 var cursor := -1
 var finish_pose: Frame
 var actors := {}
@@ -114,6 +114,7 @@ func clear() -> void:
 	frames.clear()
 	actors.clear()
 	first = 0
+	recorded_circuit = -1.0
 	cursor = -1
 	finish_pose = null
 
@@ -148,14 +149,13 @@ func _snapshot(game, brake: bool, all_traffic: bool) -> Frame:
 	f.main_beam = game.dipped.main_level
 	f.brake = brake
 	f.player = Actor.new(game.car)
-	if game.chase:
-		f.opponent = Actor.new(game.rival)
-		f.rival_s = game.rival.s
-		f.rival_pitch = game.rival.exhaust.pitch_scale
-		f.rival_db = game.rival.exhaust.volume_db
-		f.rival_blend = game.rival.exhaust_blend
+	for other in game.rivals:
+		f.opponents.append(Actor.new(other))
+		f.opponent_stations.append(other.s)
+		f.opponent_sound.append(Vector4(other.exhaust.pitch_scale,other.exhaust.volume_db,other.exhaust_blend.x,other.exhaust_blend.y))
 	var weather = game.harbor_track.weather
-	f.wet = Vector3(weather.wetness,weather.body_film,weather.rival_film)
+	f.wet = Vector2(weather.wetness,weather.body_film)
+	f.opponent_film = weather.rival_film.duplicate()
 	for row in game.traffic.active:
 		if all_traffic or absf(row.s-f.station)<225.0:
 			actors[row.slot] = row
@@ -169,6 +169,9 @@ func _snapshot(game, brake: bool, all_traffic: bool) -> Frame:
 func capture(game, brake: bool) -> void:
 	if game.route_s<FIRST or game.route_s>LAST:
 		return
+	if game.circuit_base!=recorded_circuit:
+		clear()
+		recorded_circuit = game.circuit_base
 	var f := _snapshot(game,brake,false)
 	if frames.size()<MAX_FRAMES:
 		frames.append(f)
@@ -185,7 +188,7 @@ func start(game) -> void:
 	game.hood = false
 	game.cockpit = false
 	game.replay.hide()
-	game.rival.tag.hide()
+	for other in game.rivals: other.tag.hide()
 	if game.car.driver:
 		game.car.driver_view(false)
 	game.sound.clear_road_audio()
@@ -196,7 +199,7 @@ func start(game) -> void:
 	cursor = 0
 	advance(game,0.0)
 	if game.chase and DisplayServer.get_name()!="headless":
-		game.rival.exhaust.play()
+		for other in game.rivals: other.exhaust.play()
 
 func stop(game) -> void:
 	if cursor<0:
@@ -208,12 +211,11 @@ func stop(game) -> void:
 	game.sound.clear_road_audio()
 	game.rail_sound.reset()
 	game.body_sound.reset()
-	game.rival.exhaust.stop()
+	for other in game.rivals: other.exhaust.stop()
 	game.sound.trackside_gain_db = 0.0
 	game.sound.pitch_scale = 1.0
 	_apply(game,finish_pose,0.0,true)
 	game.replay.visible = game.ghost_owner>=0
-	game.rival.tag.show()
 	game._update_camera(1.0,true)
 	game._update_hud()
 	game.reset_physics_interpolation()
@@ -259,12 +261,14 @@ func _apply(game, f: Frame, dt: float, cut: bool) -> void:
 	game.vehicle_wake.shear = f.wake_shear
 	game.car.air_pressure = f.air_pressure
 	f.player.show_pose(game.car,f.brake,f.accel,dt)
-	if f.opponent:
-		game.rival.s = f.rival_s
-		game.rival.exhaust.pitch_scale = f.rival_pitch
-		game.rival.exhaust.volume_db = f.rival_db
-		game.rival.blend_exhaust(f.rival_blend)
-		f.opponent.show_pose(game.rival,f.opponent.filament>0.6,0.0,dt)
+	for i in f.opponents.size():
+		var other = game.rivals[i]
+		var audio := f.opponent_sound[i]
+		other.s = f.opponent_stations[i]
+		other.exhaust.pitch_scale = audio.x
+		other.exhaust.volume_db = audio.y
+		other.blend_exhaust(Vector2(audio.z,audio.w))
+		f.opponents[i].show_pose(other,f.opponents[i].filament>0.6,0.0,dt)
 	var visible_slots := {}
 	for state in f.traffic:
 		visible_slots[int(state.x)] = true
@@ -307,8 +311,8 @@ func _apply(game, f: Frame, dt: float, cut: bool) -> void:
 	var weather = game.harbor_track.weather
 	weather.wetness = f.wet.x
 	weather.body_film = f.wet.y
-	weather.rival_film = f.wet.z
-	weather.advance(0.0,f.clock,f.station,game.track,game.car,game.rival,game.camera,game.traffic.active)
+	weather.rival_film = f.opponent_film.duplicate()
+	weather.advance(0.0,f.clock,f.station,game.track,game.car,game.rivals,game.camera,game.traffic.active)
 	game._hear_traffic(0.0 if camera_cut else dt)
 	game._update_hud()
 	if cursor>=0:

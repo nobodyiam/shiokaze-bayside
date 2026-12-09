@@ -18,6 +18,7 @@ var scan_band := -1
 const Cutting = preload("res://dock_cutting.gd")
 const ReturnRoad = preload("res://harbor_return.gd")
 const COURSE_LENGTH := ReturnRoad.LENGTH
+const LAP_LINE := 24.0
 # The driving eye can see the opposite breakwater and the terminal beyond it.
 const BAY_VIEW_DISTANCE := 4200.0
 const LEFT_ENTRY := 1680.0
@@ -39,6 +40,7 @@ var cutting_faces: Array[ShaderMaterial]
 
 func _configure() -> void:
 	course_id = "harbor"
+	is_circuit = true
 	fitting_palette = {steel:0,chrome:0,concrete:1,amber:2,cyan:2,night:0,white:0,lime:0,red:0}
 	edge_lenses = [Form.material(Color("#eeeada"),0.04,0.30),Form.material(Color("#eba541"),0.04,0.30)]
 	for lens in edge_lenses:
@@ -143,7 +145,7 @@ func section_name(s: float) -> String:
 	if s>=ReturnRoad.TideBridge.FIRST and s<=ReturnRoad.TideBridge.LAST: return tr("West Tide Bridge")
 	if s>=6970.0 and s<=7380.0: return tr("Outer Headland")
 	if s>=ReturnRoad.FIRST+ReturnRoad.EAST_ARC: return tr("Outer Breakwater")
-	if free_drive and s>=finish_line: return tr("East Seawall Entrance")
+	if s>=finish_line: return tr("East Seawall Entrance")
 	if s < tunnel_start:
 		return tr("Harbor Bridge")
 	if s < tunnel_end:
@@ -175,13 +177,14 @@ func race_cue(s: float) -> String:
 		return tr("Right under the rail bridge · Lift before it tightens")
 	if s < corner_end-55:
 		return tr("Tightening right · Leave room to turn")
-	return tr("Quay straight · Full throttle to the line")
+	return ""
 
 func _road_signs() -> void:
+	_gantry(LAP_LINE,"LAP LINE","港区环线   ·   圈数计时",true)
 	_gantry(124,"PORT BRIDGE","港区大桥   ↓   ↓   ↓",false)
 	_tunnel_boards()
 	_gantry(corner_start-192,"PORT EXIT  09","港区匝道   向右  ↗",false)
-	_gantry(finish_line,"QUAY LINE","短道终点   ·   直行往外港",true)
+	_gantry(finish_line,"QUAY LINE","分段计时   ·   直行往外港",true)
 	_gantry(4448,"OUTER BREAKWATER","外港防波堤   ↗",false)
 	_gantry(8224,"BAY BRIDGE","西堤回港   ↗",false)
 	for s in [4544,4640,4736,8400,8528,8656,8784]:
