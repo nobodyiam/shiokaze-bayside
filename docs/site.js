@@ -22,6 +22,7 @@ const translated = [
   ["data-zh-label", "aria-label"],
   ["data-zh-href", "href"],
   ["data-zh-alt", "alt"],
+  ["data-zh-src", "src"],
   ["data-zh-content", "content"],
 ].flatMap(([attribute, property]) =>
   Array.from(document.querySelectorAll(`[${attribute}]`), element => ({
@@ -128,7 +129,7 @@ for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
     fullPhoto.hidden = photoControls.hidden = isFilm;
     if (isFilm) {
       viewerTitle.textContent = document.querySelector("#film-title").textContent;
-      video.poster = "media/trailer.webp";
+      video.poster = document.querySelector(".film-poster img").src;
       originalFilm = link.href;
       video.setAttribute("aria-label", viewerTitle.textContent);
     } else {
