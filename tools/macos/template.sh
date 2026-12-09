@@ -27,7 +27,7 @@ patch -p0 < "$here/screen_color.patch"
 patch -p0 < "$here/post_resolve.patch"
 flags=()
 for module in gdscript text_server_adv freetype jolt_physics godot_physics_2d godot_physics_3d \
-    interactive_music mbedtls regex jpg webp noise svg vorbis ogg meshoptimizer bcdec astcenc; do
+    enet multiplayer interactive_music mbedtls regex jpg webp noise svg vorbis ogg meshoptimizer bcdec astcenc; do
     flags+=("module_${module}_enabled=yes")
 done
 uv run --no-project --with scons==4.11.1 scons -j"${JOBS:-6}" platform=macos arch=arm64 \

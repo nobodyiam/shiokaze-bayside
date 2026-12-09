@@ -688,3 +688,19 @@ func _freight_lights(n: Node3D) -> void:
 			Form.box(n,Vector3(side*1.061,0.908,z),Vector3(0.035,0.047,0.100),truck)
 		for height in [0.322,0.448]:
 			Form.box(n,Vector3(side*1.01,height,-0.846),Vector3(0.072,0.048,2.05),trim)
+
+# A physical traffic car is shared, but each driver has their own pass and contact history.
+func check_driver(history: Dictionary, proposal: Vector2, previous: Vector2, motion: Vector2,
+		angle: float, spin: float, shell: Outline, dt: float) -> Dictionary:
+	for row in active:
+		var gap: float = row.s-previous.y
+		var record: Array = history.get(row.slot,[false,false,INF,0.0,gap])
+		if gap-record[4]>track.length*0.5: record = [false,false,INF,0.0,gap]
+		row.bad = record[0]
+		row.counted = record[1]
+		row.closest = record[2]
+		row.contact_hold = record[3]
+	var result := check(proposal,previous,motion,angle,spin,shell,dt)
+	for row in active:
+		history[row.slot] = [row.bad,row.counted,row.closest,row.contact_hold,row.s-proposal.y]
+	return result

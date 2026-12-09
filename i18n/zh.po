@@ -485,3 +485,138 @@ msgstr "完赛名次 %d/%d"
 
 msgid "%s wins by %.2f s"
 msgstr "%s夺冠，差距 %.2f 秒"
+
+msgid "Local Network"
+msgstr "局域网联机"
+
+msgid "%s’s room"
+msgstr "%s 的房间"
+
+msgid "Create room"
+msgstr "创建房间"
+
+msgid "Join a nearby room"
+msgstr "加入附近房间"
+
+msgid "Join by address"
+msgstr "通过地址加入"
+
+msgid "Back to garage"
+msgstr "回车库"
+
+msgid "Connecting…"
+msgstr "正在连接…"
+
+msgid "Looking for rooms on this network…"
+msgstr "正在寻找局域网内的房间…"
+
+msgid "Enter the host’s LAN IP address"
+msgstr "请输入房主的局域网 IP 地址"
+
+msgid "Game port is in use"
+msgstr "游戏端口已被占用，请关闭重复创建的房间"
+
+msgid "Host address · %s"
+msgstr "房主地址 · %s"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Ready"
+msgstr "已准备"
+
+msgid "Not ready"
+msgstr "取消准备"
+
+msgid "Change car"
+msgstr "换车"
+
+msgid "Host"
+msgstr "房主"
+
+msgid "In room"
+msgstr "等待中"
+
+msgid "In session"
+msgstr "进行中"
+
+msgid "Harbor Chase"
+msgstr "港湾追逐赛"
+
+msgid "Free Drive"
+msgstr "自由驾驶"
+
+msgid "Race results"
+msgstr "比赛成绩"
+
+msgid "Continue driving"
+msgstr "继续驾驶"
+
+msgid "End this run"
+msgstr "结束本局"
+
+msgid "Close room"
+msgstr "关闭房间"
+
+msgid "Leave room"
+msgstr "退出房间"
+
+msgid "Return to room"
+msgstr "返回房间"
+
+msgid "Waiting for all drivers to load…"
+msgstr "等待所有车手加载港区…"
+
+msgid "Race in progress · waiting for next round"
+msgstr "比赛进行中，下一局即可参赛"
+
+msgid "Chase needs two drivers and everyone ready"
+msgstr "至少两位车手，全部准备后即可开赛"
+
+msgid "Room closed"
+msgstr "房间已关闭"
+
+msgid "Left room"
+msgstr "已退出房间"
+
+msgid "Could not connect to room"
+msgstr "连接失败，请核对房主地址及网络权限"
+
+msgid "The host closed the room"
+msgstr "与房主的连接已结束"
+
+msgid "Discovery unavailable. Join by address."
+msgstr "房间发现不可用，请让家人手动输入房主地址加入"
+
+msgid "Incompatible game version"
+msgstr "版本不兼容，请使用相同版本"
+
+msgid "Room is full"
+msgstr "房间已满"
+
+msgid "Connection timed out"
+msgstr "连接超时，请确认设备在同一网络且允许互访"
+
+msgid "Loading timed out. Start again."
+msgstr "加载超时，请重新开始"
+
+msgid "Esc / Start · Room menu"
+msgstr "Esc / Start · 房间菜单"
+
+msgid "DNF"
+msgstr "未完赛"
+
+msgid "Ready up"
+msgstr "准备"
+
+msgid "Contact"
+msgstr "发生碰撞"
+
+msgid "Driver"
+msgstr "车手"
+
+msgid "Joining the drive…"
+msgstr "正在同步赛道和车流…"
+
+msgid "%s  ·  %d drivers  ·  Laps %d"
+msgstr "%s  ·  %d 位车手  ·  %d 圈"

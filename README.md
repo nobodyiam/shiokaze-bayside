@@ -1,22 +1,22 @@
-# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.12.0
+# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.13.0
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.12.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.12.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.13.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.13.0) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
 ## 下载与首次驾驶
 
-| 你的电脑 | 下载 v0.12.0 | 解压后打开 |
+| 你的电脑 | 下载 v0.13.0 | 解压后打开 |
 | --- | --- | --- |
-| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.12.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 从中国大陆下载较慢时，可以在[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
 
-完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，首次打开可能需要在「系统设置 → 隐私与安全性」中确认。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
+完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://g.nobodyiam.com/mac-install.html?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
 游戏启动时跟随系统语言，中文系统显示简体中文，其他系统显示英文。在车库点「全屏」或按 **F11** 可切换全屏和窗口。比赛中也能用 F11，下次启动会记住选择。
 
@@ -25,6 +25,14 @@
 每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。回到车库按 **H** 或 **F** 进入港湾追逐赛。
 
 开发目标以《极限竞速：地平线 6》的画面、声音和驾驶体验为参照。港区首先检验一件事：坐进恶魔 Z，在出洞的左弯能不能感觉到轮胎何时开始滑，以及自己有没有把车接住。
+
+## 局域网联机
+
+在同一家庭网络的 Mac 或 Windows 电脑上打开同一版本的游戏，每台电脑一名车手。也可以在各台电脑上运行同一版本的项目源码。车库点 **局域网联机 → 创建房间**，家人在自己的房间列表里点房名加入。每房最多四人，大家可以选同款车，小地图和车顶用不同颜色区分车手。
+
+房主可独自开始自由驾驶，家人随后加入会在附近出车。切换为「港湾追逐赛」后，至少两位车手入房，其他车手点「准备」，房主选「开始」。等全部电脑加载完港区，一起看灯起跑。真人车辆能相互穿过，道路车流和护栏会碰撞减速。各自冲线后看全房成绩，房主点「返回房间」就能换玩法或再赛一场。开车时按 **Esc / 手柄 Start** 打开房间菜单。
+
+找不到房间时，可在「通过地址加入」输入房主界面显示的 IP。系统询问时允许游戏访问本地网络，Windows 防火墙选择家庭专用网络。访客 Wi-Fi 需要允许设备互访。游戏使用 UDP 39270 连接、39271 找房。局域网成绩只显示在本局，单机纪录和首胜奖励按原有方式保存。
 
 ## 车库与对手
 

@@ -1,19 +1,12 @@
-extends Node3D
-const Harbor = preload("res://harbor.gd")
-const Track = preload("res://track.gd")
-const Car = preload("res://car.gd")
+extends "res://driver_sim.gd"
 const Map = preload("res://map.gd")
 const Traffic = preload("res://traffic.gd")
 const Rival = preload("res://rival.gd")
 const Profiles = preload("res://profiles.gd")
 const GaragePanel = preload("res://garage_panel.gd")
 const Replay = preload("res://replay.gd")
-const Drivetrain = preload("res://drivetrain.gd")
 const StartingLights = preload("res://starting_lights.gd")
-const START := Harbor.LAP_LINE
 const FINISH := 2284.0
-var track: Track
-var car: Car
 var chase_camera := preload("res://chase_camera.gd").new()
 var camera: Camera3D
 var menu: PanelContainer
@@ -62,22 +55,15 @@ var music_label:Label
 var result:PanelContainer
 var result_labels:Label
 var finished:=false
-var elapsed:=0.0
 var profiles := Profiles.new()
 var garage_panel: GaragePanel
-var transmission := Drivetrain.new()
 var replay := Replay.new()
 var free_track: Track
-var harbor_track: Track
 var harbor_button: Button
 var rivals: Array[Rival] = []
 var starting_lights: StartingLights
 var countdown: Label
-var circuit_base := 0.0
 var race_laps := 2
-var race_station: float:
-	get: return circuit_base+route_s
-var chase := false
 var won := false
 var personal_best := false
 var run_key := ""
@@ -102,31 +88,24 @@ var retry: Button
 var passed:=0
 var near:=0
 var hits:=0
-var speed_value:=0.0
-var route_s:=START
 var free_lap := 1
 var free_distance := 0.0
 var sector_clock := 0.0
 var timing_sector := false
-var lateral:=0.0
-var lateral_v:=0.0
-var heading_offset := 0.0 # Rightward angle relative to the road tangent, in radians.
-var tire_load := 0.0
-var brakes := preload("res://service_brakes.gd").new()
-var brake_pressure := 0.0
-var vehicle_wake := preload("res://vehicle_wake.gd").new()
-var axle_slip := preload("res://axle_slip.gd").new()
 var joint_feedback := Vector2.ZERO
 var active_pad := -1
-var lateral_acceleration := 0.0
-var lean:=0.0
-var steer_echo:=0.0
-var rail := preload("res://rail_contact.gd").new()
 var rail_marks := preload("res://rail_marks.gd").new()
 var rail_sound := preload("res://rail_sound.gd").new()
 var body_sound := preload("res://vehicle_contact_sound.gd").new()
 var flash:=""
 var flash_left:=0.0
+
+const LanSession = preload("res://lan_session.gd")
+var lan := LanSession.new()
+var lan_drive := preload("res://lan_drive.gd").new()
+var lan_panel := preload("res://lan_panel.gd").new()
+var lan_loading := false
+var lan_menu_open := false
 
 func _ready() -> void:
 	# Godot initializes this from the system language (or --language).
@@ -233,7 +212,13 @@ func _ready() -> void:
 	free_track = track
 	add_child(replay)
 	profiles.read_save()
+	lan.name = "LanSession"
+	add_child(lan)
+	add_child(lan_drive)
+	lan_drive.setup(self,lan)
 	_make_ui()
+	lan.changed.connect(_lan_changed)
+	lan.closed.connect(_lan_closed)
 	_restore_display()
 	_select(profiles.current().car)
 	harbor_button.grab_focus()
@@ -333,7 +318,14 @@ func _make_ui() -> void:
 	go.custom_minimum_size = Vector2(270,39)
 	go.add_theme_font_size_override("font_size",22)
 	go.pressed.connect(_start)
-	stack.add_child(go)
+	var play_row := HBoxContainer.new()
+	stack.add_child(play_row)
+	go.custom_minimum_size.x = 175
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	play_row.add_child(go)
+	var network := _garage_button(play_row,lan_panel.open)
+	network.text = tr("Local Network")
+	network.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(_label(tr("Drag or use the right stick to orbit   ·   V to flip the view"),14,Color("#9cb6ca")))
 	root.add_child(standings)
 	race_info = _label("",22,Color("#ffd099"))
@@ -433,6 +425,8 @@ func _make_ui() -> void:
 	garage_panel.profiles = profiles
 	root.add_child(garage_panel)
 	garage_panel.dismissed.connect(_close_garage_panel)
+	root.add_child(lan_panel)
+	lan_panel.setup(self,lan,network)
 
 func _garage_button(parent: Control, action: Callable, primary := false) -> Button:
 	var b := Button.new()
@@ -608,11 +602,13 @@ func _start_harbor(with_rivals := true) -> void:
 	# Cover the first visit before constructing the scene. Tools embedding
 	# the game own their frame clock and do not display a loading screen.
 	if get_tree().current_scene==self and DisplayServer.get_name()!="headless":
-		var mode := Vector3i(picked,int(with_rivals),int(profiles.current().port_weather))
+		var mode := _port_mode(with_rivals,lan.weather if lan_loading else int(profiles.current().port_weather))
 		if not primed_port_modes.has(mode):
 			launch = PortLaunch.new()
 			launch.weather_mode = mode.z
 			launch.entrants = tr("%s  ·  5 cars  ·  Laps %d") % [tr(car.spec.name),profiles.current().laps] if with_rivals else tr("%s  ·  Free Drive")%tr(car.spec.name)
+			if lan_loading and lan.racing:
+				launch.entrants = tr("%s  ·  %d drivers  ·  Laps %d")%[tr(car.spec.name),lan.entrants.size(),lan.laps]
 			menu.get_parent().add_child(launch)
 			await launch.show_stage(tr("Preparing course"),0.0)
 	chase = with_rivals
@@ -633,7 +629,7 @@ func _start_harbor(with_rivals := true) -> void:
 	skylight.directional_shadow_pancake_size = harbor_track.pylons.SHADOW_REACH
 	skylight.directional_shadow_split_1 = 0.15
 	skylight.directional_shadow_blend_splits = true
-	harbor_track.set_weather(profiles.current().port_weather,port_sky.sky_material)
+	harbor_track.set_weather(lan.weather if lan_loading else profiles.current().port_weather,port_sky.sky_material)
 	environment.sky = port_sky
 	garage_hdr = get_viewport().use_hdr_2d
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
@@ -655,6 +651,7 @@ func _start_harbor(with_rivals := true) -> void:
 	traffic.track = track
 	traffic.racers.assign([car])
 	_begin_run()
+	if lan_loading: lan_drive.stage_cars()
 	await _prime_port_lighting()
 	if launch:
 		await launch.reveal()
@@ -700,8 +697,16 @@ func _port_observer() -> void:
 		anchor_rain = region
 		(port_sky.sky_material as ShaderMaterial).set_shader_parameter("light_anchor",eye)
 
+func _port_mode(with_rivals: bool, weather: int) -> Vector3i:
+	var field := int(with_rivals)
+	if lan_loading:
+		field = 2
+		for id in lan.entrants:
+			field |= 1<<(int(lan.members[id].car)+2)
+	return Vector3i(picked,field,weather)
+
 func _prime_port_lighting() -> void:
-	var mode := Vector3i(picked,int(chase),harbor_track.weather.mode)
+	var mode := _port_mode(chase,harbor_track.weather.mode)
 	if DisplayServer.get_name()=="headless" or primed_port_modes.has(mode):
 		return
 	# The GL driver compiles on first use. Exercise the exact player eye, lights,
@@ -999,7 +1004,7 @@ func _restart(s:float)->void:
 	sector_clock = 0.0
 	timing_sector = track.free_drive and is_equal_approx(s,START)
 	finished=false
-	speed_value = 0.0 if on_grid else 25.5
+	speed_value = 0.0 if on_grid or lan_loading else 25.5
 	lateral=0.0
 	lateral_v=0.0
 	heading_offset=0.0
@@ -1044,7 +1049,10 @@ func _restart(s:float)->void:
 	transmission.reset(speed_value,car.spec.top)
 	sound.throttle = 0
 	sound.shifting = false
-	_start_ghost(route_s)
+	if not lan_loading: _start_ghost(route_s)
+	else:
+		ghost_owner = -1
+		replay.hide()
 	map.offset_left = -192.0 if track.is_circuit else -241.0
 	map.offset_bottom = 101.0 if track.is_circuit else 60.0
 	map.set_course(track,START)
@@ -1105,6 +1113,8 @@ func _input(event:InputEvent)->void:
 		_toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
+	if lan_panel.visible or lan.peer or lan_loading:
+		if _lan_input(event): return
 	if launch:
 		get_viewport().set_input_as_handled()
 		return
@@ -1215,7 +1225,7 @@ func _physics_process(dt:float)->void:
 	if corner_film.cursor>=0:
 		corner_film.advance(self,dt)
 		return
-	if not driving or finished or launch:
+	if not driving or finished or launch or lan_loading:
 		return
 	var gas:=Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
 	var brake:=Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_SPACE)
@@ -1230,6 +1240,10 @@ func _physics_process(dt:float)->void:
 	brake_amount = maxf(brake_amount,Input.get_action_strength("pad_brake"))
 	var parking := maxf(float(Input.is_physical_key_pressed(KEY_SHIFT)),Input.get_action_strength("handbrake"))
 	var look := Input.get_axis("look_left","look_right") if cockpit else 0.0
+	if lan_drive.on_course:
+		var controls := Vector4(gas_amount,brake_amount,steer,parking) if not lan_panel.visible else Vector4(0,0.3,0,0)
+		lan_drive.advance(dt,controls,digital_steer,look)
+		return
 	_run_step(dt,gas_amount,brake_amount,steer,parking,look,digital_steer)
 
 func _start_ghost(station: float) -> void:
@@ -1256,111 +1270,19 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	var old:=route_s
 	var old_lane := lateral
 	var old_angle := heading_offset+axle_slip.angle
-	var limit:=float(car.spec["top"])
-	var aero:=lerpf(1.0,0.56,clampf(speed_value/limit,0.0,1.0))
-	var curvature := track.curvature_at(old)
-	var rear_drive: float = car.spec.rear_drive
-	var shaft_slip := axle_slip.wheelspin.dot(Vector2(1.0-rear_drive,rear_drive))
-	var torque := transmission.torque(dt,speed_value,limit,gas,shaft_slip)
-	sound.throttle = gas*transmission.coupling
-	sound.shifting = transmission.shift_left > 0.0
-	var port_z := track==harbor_track and picked==0
 	var on_port := track==harbor_track
-	var grip_limit := 10.5
-	var bank := track.bank_at(old)
-	var profile := track.vertical_profile(old)
+	var port_z := on_port and picked==0
 	var metric := track.metres_per_station(old,lateral)
-	var left_on_line := curvature*speed_value*speed_value
-	var tyre_demand := left_on_line*cos(bank)-9.81*sin(bank)
-	var free_air_drag := 0.00020*speed_value*speed_value
-	var rolling_drag := 0.15+free_air_drag
-	var net_drive := float(car.spec.accel)*aero*gas*torque
-	if on_port:
-		vehicle_wake.advance(dt,elapsed,car,traffic,rivals,route_s,speed_value)
-		car.air_pressure = vehicle_wake.pressure
-		var mean_pressure := 0.5*(car.air_pressure.x+car.air_pressure.y)
-		rolling_drag = 0.15+free_air_drag*mean_pressure
-		axle_slip.air_moment = 0.125*float(car.spec.size.x)*free_air_drag*(car.air_pressure.y-car.air_pressure.x)
-		var suspension := car.suspension
-		var wheel_load := suspension.normal_forces()
-		axle_slip.displace_water(harbor_track.weather.wheel_water_mm,car.footprint_width,wheel_load,
-			suspension.sprung_mass+4.0*suspension.hub_mass,speed_value,suspension.across,car.spec.radius)
-		rolling_drag += axle_slip.water_drag.dot(Vector4.ONE)
-		grip_limit = harbor_track.tyre_grip(car.spec,speed_value,curvature,bank,harbor_track.weather.local_film,profile,mean_pressure)
-		var pedal := brake if brake>0.04 else 0.0
-		brake_pressure = move_toward(brake_pressure,pedal,dt*(6.5 if pedal>brake_pressure else 12.0))
-		var full_drive := float(car.spec.accel)*minf(aero,30.0/maxf(speed_value,1.0))*torque
-		var reserve := maxf(0.0,limit-speed_value)/maxf(0.62,dt)
-		# The top-gear curve meets level-road resistance at the tuned speed.
-		# Scale that available force by the pedal: holding terminal speed in
-		# clean air still loads the engine, while a lift unloads the exhaust.
-		if transmission.gear==Drivetrain.REDLINES.size():
-			full_drive = minf(full_drive,0.15+free_air_drag+reserve)
-		var request := gas*full_drive
-		# A downhill or a slipstream can still require the governor to trim
-		# torque below what the driver requests at this shaft speed.
-		var road_up := track.road_basis(old,lateral)
-		var grade_drag := 9.81*(-road_up.z.y*cos(heading_offset)+road_up.x.y*sin(heading_offset))
-		var allowed := maxf(0.0,rolling_drag+grade_drag+reserve)
-		if request>allowed:
-			sound.throttle *= allowed/request
-			request = allowed
-		# The line-following assist must spend tyre grip to follow the road.
-		# A deliberate steering input lets the driver trade that reserve for drive.
-		var manual := maxf(smoothstep(0.06,0.65,absf(steer_echo)),smoothstep(0.04,0.22,absf(axle_slip.angle)))
-		var line_load := clampf(absf(tyre_demand)/grip_limit,0.0,1.0)
-		request *= lerpf(sqrt(maxf(0.0,1.0-line_load*line_load)),1.0,manual)
-		# As the driver releases a rail, give the driven tyres grip to steer
-		# away. Keep drive available when pulling away from a standstill.
-		if rail.release_guide!=0.0 and rail.release_guide*steer<=0.0:
-			var drive_share := 1.0-absf(rail.release_guide)*smoothstep(3.0,12.0,speed_value)
-			request *= drive_share
-			sound.throttle *= drive_share
-		if brake_pressure>0.0 or gas<=0.04: request = 0.0
-		brakes.advance(dt,brake_pressure,speed_value,axle_slip.side_force,grip_limit,harbor_track.weather.local_film,
-			wheel_load,suspension.across,car.spec.brake_bias,car.spec.antilock,handbrake,axle_slip.water_support,request*rear_drive)
-		axle_slip.brake_moment = brakes.moment
-		net_drive = axle_slip.transmit(dt,request,speed_value,lateral_acceleration,grip_limit,
-			car.front_station-car.rear_station,car.spec.balance,rear_drive,brakes.absorbed_drive)-rolling_drag-brakes.decel
-	if on_port and (brake_pressure>0.0 or gas<=0.04):
-		var gear_fraction: float = Drivetrain.REDLINES[transmission.gear-1]
-		var engine_drag := (0.22+0.48*transmission.rpm*transmission.rpm)/gear_fraction
-		var drag := rolling_drag+engine_drag*smoothstep(3.0,9.0,speed_value)
-		speed_value = move_toward(speed_value,0.0,dt*(brakes.decel+drag))
-	elif brake > 0.04:
-		speed_value=move_toward(speed_value,0.0,dt*29.0*brake)
-	elif gas > 0.04:
-		speed_value = move_toward(speed_value,limit,net_drive*dt) if net_drive>=0.0 else maxf(0.0,speed_value+net_drive*dt)
-	else:
-		speed_value=move_toward(speed_value,0.0,dt*4.4)
-	if (bank!=0.0 or profile.y!=0.0) and speed_value>0.0:
-		var road := track.road_basis(old,lateral)
-		var climb := -road.z.y*cos(heading_offset)+road.x.y*sin(heading_offset)
-		speed_value = clampf(speed_value-9.81*climb*dt,0.0,limit)
-	# A car riding the outside rail above cornering speed must shed enough
-	# speed for its tyres to bring it back in, even with the throttle held.
-	if rail.release_guide*curvature>0.0:
-		var corner_grip := maxf(1.0,0.70*grip_limit+signf(curvature)*9.81*sin(bank))
-		var clear_pace := sqrt(corner_grip/(absf(curvature)*cos(bank)))
-		if speed_value>clear_pace:
-			speed_value = move_toward(speed_value,clear_pace,dt*15.0*absf(rail.release_guide))
-	_cornering(dt,gas,brake,steer,curvature,brakes.rear_lock,grip_limit,bank,digital_steer,handbrake)
+	if on_port: vehicle_wake.advance(dt,elapsed,car,traffic,rivals,route_s,speed_value)
+	accelerate(dt,gas,brake,steer,handbrake,digital_steer,
+		harbor_track.weather.local_film if on_port else 0.0,
+		harbor_track.weather.wheel_water_mm if on_port else Vector4.ZERO)
+	_drive_audio()
 	var body_angle := heading_offset+axle_slip.angle
-	var motion := Vector2(lateral_v,speed_value*cos(heading_offset))
-	rail.move(dt,track,old+motion.y*dt/metric,lateral,motion,body_angle,angle_difference(old_angle,body_angle)/dt)
-	lateral = rail.lane
-	if rail.normal_impulse>0.0:
-		speed_value = rail.velocity.length()
-		lateral_v = rail.velocity.x
-		heading_offset = atan2(lateral_v,maxf(0.001,rail.velocity.y))
-		# The velocity can change at impact. The body keeps its orientation
-		# and the contact moment changes its subsequent yaw.
-		axle_slip.angle = body_angle-heading_offset
-		axle_slip.rate = clampf(axle_slip.rate+rail.yaw_kick,-1.2,1.2)
 	if rail.entered:
 		hits += 1
 		_event(tr("Brushed the guardrail"),0.9)
-	var player_motion := Vector3(old,old_lane,motion.y)
+	var player_motion := Vector3(old,old_lane,rail_input_speed)
 	traffic.tick(dt,old,player_motion)
 	var finish_station := START+race_laps*track.length if chase else track.finish_line
 	for other in rivals:
@@ -1376,15 +1298,7 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	var spin := angle_difference(old_angle,body_angle)/dt+rail.yaw_kick
 	var contact := traffic.check(Vector2(lateral,proposal),Vector2(old_lane,old),forward_v,body_angle,spin,rail,dt)
 	route_s = maxf(0.0,contact.s) if track.free_drive else clampf(contact.s,0.0,line)
-	if contact.x!=lateral:
-		lateral = rail.limit_lane(track,route_s,contact.x,body_angle)
-	if contact.motion!=forward_v or not is_zero_approx(contact.yaw_kick):
-		var velocity_after: Vector2 = contact.motion
-		lateral_v = velocity_after.x
-		speed_value = velocity_after.length()
-		heading_offset = atan2(lateral_v,maxf(0.001,velocity_after.y))
-		axle_slip.angle = body_angle-heading_offset
-		axle_slip.rate = clampf(axle_slip.rate+contact.yaw_kick,-2.8,2.8)
+	resolve_contact(contact,forward_v,body_angle)
 	for other in rivals:
 		var behind := track.station_gap(old,other.previous_s)>0.0
 		var gap := track.station_gap(route_s,other.s)
@@ -1566,61 +1480,11 @@ func _event(t:String,d:float)->void:
 	flash=t
 	flash_left=d
 
-func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: float, locked_rear := 0.0, grip_limit := 10.5, bank := 0.0, digital_steer := false, handbrake := 0.0) -> void:
-	var grip: float = car.spec.grip
-	var assist := 1.0 if chase else 0.32
-	var slip := maxf(0.0,tire_load-0.86)
-	if digital_steer and handbrake==0.0 and absf(axle_slip.angle)<0.10:
-		# A brief key press asks for a small correction. Holding it still
-		# reaches full steering, and releasing it unloads the old side quickly.
-		var build := lerpf(3.2,1.65,smoothstep(18.0,62.0,speed_value))
-		if steer_echo*steer<0.0:
-			steer_echo = move_toward(steer_echo,0.0,dt*6.5)
-		else:
-			steer_echo = move_toward(steer_echo,steer,dt*(6.5 if steer==0.0 else build))
-	else:
-		var turn_in := lerpf(8.0,15.0,handbrake)
-		steer_echo = lerpf(steer_echo,steer,1.0-exp(-dt*turn_in))
-	var lane_rate := lerpf(2.4,8.35,clampf(speed_value/73.0,0,1))*(0.92+(float(car.spec.turn)-1.0)*0.36)
-	var steer_angle := atan2(steer_echo*lane_rate,maxf(speed_value,12.0))*smoothstep(0.0,8.0,speed_value)
-	var response := (8.0+grip*0.45)/(1.0+slip)
-	# Road-following assistance leaves part of the bend for the driver to steer.
-	var road_yaw := curvature*speed_value*assist*(0.68+slip)*lerpf(0.50,1.0,gas)
-	var desired_v := sin(steer_angle+road_yaw/response)*speed_value
-	if rail.release_guide!=0.0:
-		# On release, aim just inside the barrier. A deliberate steer away
-		# retains the driver's full request, even during the first unwind tick.
-		var wall := signf(rail.release_guide)
-		if steer*wall<=0.0:
-			var clear_speed := 2.4*absf(rail.release_guide)*smoothstep(0.0,8.0,speed_value)
-			desired_v = wall*minf(-clear_speed,desired_v*wall)
-	var previous_side_speed := lateral_v
-	# Limit the tyre force during a reversal. Yaw follows the resulting
-	# path, so the shell and camera cannot rotate ahead of the wheels.
-	var side_grip := minf(8.8+0.33*grip,grip_limit)
-	var force := side_grip*tanh((desired_v-lateral_v)*response/side_grip)
-	var gravity_left := 9.81*sin(bank)
-	force += axle_slip.advance(dt,speed_value,steer,(force-curvature*speed_value*speed_value)*cos(bank)+gravity_left,
-		brakes.decel,locked_rear,grip_limit,car.front_station-car.rear_station,car.spec.balance,brakes.lateral,
-		harbor_track.weather.local_film if track==harbor_track and harbor_track!=null else 0.0,steer_echo)/cos(bank)
-	speed_value = maxf(0.0,speed_value-axle_slip.drag*dt)
-	lateral_v = clampf(lateral_v+dt*force,-speed_value,speed_value)
-	heading_offset = asin(clampf(lateral_v/maxf(speed_value,1.0),-0.7,0.7))
-	# Steering into the bend adds tire load. Unwinding opens the exit radius.
-	var steer_accel := (lateral_v-previous_side_speed)/dt
-	lateral_acceleration = (curvature*speed_value*speed_value-steer_accel)*cos(bank)-gravity_left
-	var demand := absf((curvature*speed_value*speed_value-0.28*steer_accel)*cos(bank)-gravity_left)
-	var outside := signf(curvature)*(lateral+lateral_v*0.24)
-	var edge_load := smoothstep(0.5,5.3,outside)*smoothstep(0.0014,0.0024,absf(curvature))
-	var capacity := (13.0+grip)*lerpf(1.32,1.0,gas)*(1.0+0.15*brake)
-	var load_target := assist*demand*(1.0+1.65*edge_load)/capacity
-	var recovery := lerpf(5.0,1.9,gas) if tire_load>1.0 and load_target<tire_load else 4.0
-	tire_load = lerpf(tire_load,load_target,1.0-exp(-dt*recovery))
-	slip = maxf(0.0,tire_load-0.86)
-	speed_value = maxf(0.0,speed_value-slip*dt*32.0)
-	sound.scrub = clampf(maxf(maxf(slip,0.48*axle_slip.breakaway.x),maxf(axle_slip.scrub,brakes.scrub)),0.0,1.0)
-	var spin_ratio := maxf(axle_slip.wheelspin.x,axle_slip.wheelspin.y)/maxf(5.0,speed_value)
-	sound.driven_slip = smoothstep(0.07,0.24,spin_ratio)*(1.0-smoothstep(0.05,0.24,absf(axle_slip.angle)))
+func _drive_audio() -> void:
+	sound.throttle = throttle
+	sound.shifting = transmission.shift_left>0.0
+	sound.scrub = tyre_scrub
+	sound.driven_slip = driven_slip
 	sound.load_transfer = lateral_acceleration
 	sound.shoulder_slip = axle_slip.shoulder_slip if track==harbor_track else 0.0
 
@@ -1813,7 +1677,7 @@ func _update_hud() -> void:
 		var stage := starting_lights.stage
 		countdown.text = str(stage) if stage>0 else tr("GO!")
 		countdown.modulate = Color.WHITE if stage>0 else Color("#73ffac")
-	menu.visible=not driving and not garage_panel.visible
+	menu.visible=not driving and not garage_panel.visible and not lan_panel.visible
 	title_grad.visible=not driving
 	result.visible=driving and finished and corner_film.cursor<0
 	watch_corner.visible = finished and corner_film.frames.size()>=2
@@ -1923,3 +1787,130 @@ func _update_hud() -> void:
 			item.hide()
 	else:
 		music_label.show()
+	if lan_drive.on_course and lan.peer and driving: _lan_hud()
+
+func _lan_input(event: InputEvent) -> bool:
+	var cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)
+	if lan_panel.visible:
+		if cancel:
+			lan_panel.back()
+			get_viewport().set_input_as_handled()
+		else: lan_panel.navigate(event)
+		return true # Other input continues to the focused GUI control.
+	if lan_loading or not lan_drive.on_course: return true
+	if cancel or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_START):
+		lan_menu_open = true
+		lan_panel.refresh()
+		get_viewport().set_input_as_handled()
+		return true
+	if event is InputEventKey and event.keycode in [KEY_R,KEY_ENTER,KEY_KP_ENTER,KEY_X]:
+		get_viewport().set_input_as_handled()
+		return true
+	return false
+
+func _lan_closed(_reason: String) -> void:
+	lan_menu_open = false
+	if lan_loading: return
+	_leave_course()
+	lan.browse()
+	lan_panel.refresh()
+
+func _leave_course() -> void:
+	if not lan_drive.on_course and not driving: return
+	lan_drive.clear()
+	picked = profiles.current().car
+	_back_to_garage()
+
+func _lan_changed() -> void:
+	if lan_loading: return
+	if lan.phase==LanSession.LOBBY:
+		lan_menu_open = false
+		_leave_course()
+		lan_panel.refresh()
+		return
+	if lan.phase==LanSession.RESULTS:
+		sound.on = false
+		for other in rivals: other.exhaust.stop()
+		lan_panel.refresh()
+		return
+	if lan.entrants.has(lan.local_id()) and not lan_drive.on_course:
+		_prepare_lan()
+		return
+	if lan_drive.on_course:
+		lan_drive.prune()
+		if lan.phase==LanSession.DRIVING and lan_drive.local_driver and not lan_menu_open:
+			lan_panel.hide()
+		elif lan_panel.visible: lan_panel.refresh()
+	else: lan_panel.refresh()
+
+func _prepare_lan() -> void:
+	var epoch := lan.round_id
+	var key := lan.room_id
+	lan_loading = true
+	lan_panel.hide()
+	# Finish disposing the previous field before fitting cars and warming new materials.
+	await get_tree().process_frame
+	if lan.room_id!=key or lan.round_id!=epoch or lan.phase not in [LanSession.LOADING,LanSession.DRIVING]:
+		lan_loading = false
+		if lan.peer: _lan_changed()
+		else: _lan_closed(lan.message)
+		return
+	picked = lan.members[lan.local_id()].car
+	_equip(picked)
+	await _start_harbor(false)
+	lan_loading = false
+	if lan.room_id!=key or lan.round_id!=epoch or lan.phase not in [LanSession.LOADING,LanSession.DRIVING]:
+		_leave_course()
+		if lan.peer: _lan_changed()
+		else:
+			lan.browse()
+			lan_panel.refresh()
+		return
+	lan_drive.begin()
+	if lan.phase==LanSession.LOADING or not lan_drive.local_driver: lan_panel.refresh()
+
+func lan_results() -> PackedStringArray:
+	var rows := lan.scores.values()
+	rows.sort_custom(func(a,b):
+		if a.dnf!=b.dnf: return not a.dnf
+		if a.time!=b.time: return a.time<b.time
+		return a.slot<b.slot)
+	var lines := PackedStringArray()
+	for i in rows.size():
+		var r = rows[i]
+		var time := tr("DNF") if r.dnf else "%.3f s"%r.time
+		lines.append("%d.   %s     %s"%[i+1,r.name,time])
+	return lines
+
+func _lan_hud() -> void:
+	var local_id := lan.local_id()
+	map.driver_color = LanSession.COLORS[lan.members[local_id].slot]
+	map.rival_colors.clear()
+	var positions := []
+	for id in lan_drive.remotes:
+		if not lan.members.has(id): continue
+		var m: Dictionary = lan.members[id]
+		map.rival_colors.append(LanSession.COLORS[m.slot])
+		positions.append([id,lan_drive.remotes[id].race_station])
+	positions.append([local_id,race_station])
+	foot.text = tr("Esc / Start · Room menu")
+	if not lan.racing: return
+	positions.sort_custom(func(a,b):
+		var ta: float = lan.scores.get(a[0],{}).get("time",-1)
+		var tb: float = lan.scores.get(b[0],{}).get("time",-1)
+		if ta!=tb: return ta>=0 and (tb<0 or ta<tb)
+		if a[1]!=b[1]: return a[1]>b[1]
+		return lan.members[a[0]].slot<lan.members[b[0]].slot)
+	var lines := PackedStringArray()
+	for i in positions.size():
+		var id: int = positions[i][0]
+		var time: float = lan.scores.get(id,{}).get("time",-1)
+		lines.append("%d.  %s   %s"%[i+1,lan.members[id].name,"%.3f s"%time if time>=0 else ""])
+	race_info.text = "\n".join(lines)
+	race_info.visible = true
+	var lap := clampi(1+floori((race_station-START)/track.length),1,lan.laps)
+	dash.text = tr("%s    Lap %d/%d    %.2f s")%[track.section_name(route_s),lap,lan.laps,elapsed]
+	if starting_lights and starting_lights.stage>=0 and elapsed<0.7:
+		countdown.visible = true
+		countdown.text = str(starting_lights.stage) if starting_lights.stage>0 else tr("GO!")
+		countdown.modulate = Color.WHITE if starting_lights.stage>0 else Color("#73ffac")

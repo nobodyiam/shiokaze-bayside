@@ -1,6 +1,8 @@
 extends Control
 var progress:=0.0
 var rival_progress := PackedFloat32Array()
+var rival_colors := PackedColorArray()
+var driver_color := Color("#a3f6e5")
 var tunnel := Vector2.ZERO
 var circuit := PackedVector2Array()
 var covered_road := PackedVector2Array()
@@ -49,13 +51,14 @@ func _draw()->void:
 		draw_polyline(covered_road,Color("#729bd3"),3.2,true)
 		draw_line(start_mark[0],start_mark[1],Color("#ffbe87"),1.7,true)
 		var sample := clampf(progress,0.0,1.0)*(circuit.size()-1)
-		for other in rival_progress:
-			draw_circle(_point_at(other*(circuit.size()-1)),3.0,Color("#ffab6e"),true,-1.0,true)
+		for i in rival_progress.size():
+			var color := rival_colors[i] if i<rival_colors.size() else Color("#ffab6e")
+			draw_circle(_point_at(rival_progress[i]*(circuit.size()-1)),3.0,color,true,-1.0,true)
 		var at := _point_at(sample)
 		var ahead := _direction_at(sample)
 		var side := ahead.orthogonal()
 		var arrow := PackedVector2Array([at+ahead*5.2,at-ahead*3.2+side*3.7,at-ahead*1.6,at-ahead*3.2-side*3.7])
-		draw_colored_polygon(arrow,Color("#a3f6e5"))
+		draw_colored_polygon(arrow,driver_color)
 		arrow.append(arrow[0])
 		draw_polyline(arrow,Color("#162e39"),1.1,true)
 		return

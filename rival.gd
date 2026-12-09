@@ -55,12 +55,13 @@ func _visibility_changed() -> void:
 	if not is_visible_in_tree():
 		exhaust.stop()
 
-func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary, audible := true, grid_slot := 0) -> void:
+func start(track, start_s: float, model_index: int, difficulty: int, player_spec: Dictionary, audible := true, grid_slot := 0, setup := {}) -> void:
 	var harbor: bool = track.course_id=="harbor"
 	var moon: bool = harbor and track.weather.after_dark
 	var change_voice := model_index!=car_index or exhaust.stream==null
 	if model_index != car_index or in_port!=harbor or moonlit!=moon:
 		pick(model_index)
+		if not setup.is_empty(): apply_setup(setup)
 		car_index = model_index
 		in_port = harbor
 		moonlit = moon
