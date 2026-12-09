@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Apple 芯片 Mac | [macOS Metal 版](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://atomgit.com/gcw_u6q0TRvl/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)
 

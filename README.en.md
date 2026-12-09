@@ -12,7 +12,7 @@ Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of fiv
 | --- | --- | --- |
 | Apple silicon Mac | [macOS Metal build](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://atomgit.com/gcw_u6q0TRvl/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://g.nobodyiam.com/?lang=en#downloads)
 
