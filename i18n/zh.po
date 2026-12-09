@@ -498,12 +498,6 @@ msgstr "创建房间"
 msgid "Join a nearby room"
 msgstr "加入附近房间"
 
-msgid "Room missing? Enter the host’s LAN IP below."
-msgstr "列表里没看到房间？在下方输入房主的局域网 IP。"
-
-msgid "Join by LAN IP"
-msgstr "通过局域网 IP 加入"
-
 msgid "Back to garage"
 msgstr "回车库"
 
@@ -513,17 +507,8 @@ msgstr "正在连接…"
 msgid "Looking for rooms on this network…"
 msgstr "正在寻找局域网内的房间…"
 
-msgid "Enter the host’s LAN IP address"
-msgstr "请输入房主的局域网 IP 地址"
-
 msgid "Game port is in use"
 msgstr "游戏端口已被占用，请关闭重复创建的房间"
-
-msgid "Host LAN IP · %s"
-msgstr "房主局域网 IP · %s"
-
-msgid "Other local addresses · %s"
-msgstr "其他本机地址 · %s"
 
 msgid "Start"
 msgstr "开始"
@@ -586,13 +571,16 @@ msgid "Left room"
 msgstr "已退出房间"
 
 msgid "Could not connect to room"
-msgstr "连接失败，请核对房主地址及网络权限"
+msgstr "连接失败，请确认房间仍然开放，且设备允许本地网络访问"
 
 msgid "The host closed the room"
 msgstr "与房主的连接已结束"
 
-msgid "Discovery unavailable. Join by address."
-msgstr "房间发现不可用，请让家人手动输入房主地址加入"
+msgid "Could not advertise the room. Check local network access and try again."
+msgstr "无法让其他设备发现房间，请检查本地网络权限后重试。"
+
+msgid "Could not look for rooms. Check local network access and try again."
+msgstr "无法搜索房间，请检查本地网络权限后重试。"
 
 msgid "Incompatible game version"
 msgstr "版本不兼容，请使用相同版本"

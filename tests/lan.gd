@@ -56,6 +56,7 @@ func _test() -> void:
 	game.lan_panel.open()
 	game.lan_panel.chosen = 1
 	var identity: Dictionary = game.lan_panel._identity()
+	var room_name := "Family test " + path.get_file()
 	if role=="late":
 		await wait_for(func(): return marked("chase"),"race in progress")
 		session.join("127.0.0.1",identity)
@@ -72,22 +73,21 @@ func _test() -> void:
 		quit()
 		return
 	if role=="host":
-		session.host("Family test",identity)
+		session.host(room_name,identity)
 		session.start_round()
 		await wait_for(func(): return game.lan_drive.on_course and session.phase==Room.DRIVING,"free drive opens")
 		mark("open")
 	else:
 		await wait_for(func(): return marked("open"),"host is driving")
-		if role=="kid":
-			# Send the same discovery query on loopback, including on CI networks without broadcast routing.
-			session.socket.set_dest_address("127.0.0.1",Room.DISCOVERY_PORT)
-			session.socket.put_packet(Room.MAGIC.to_ascii_buffer())
-			await wait_for(func(): return not session.listings.is_empty(),"discovery reply")
-			var listing: Dictionary = session.listings.values()[0]
-			session.join(listing.address,identity,listing.port)
-		else:
-			game.lan_panel.address.text = "127.0.0.1"
-			game.lan_panel.address.text_submitted.emit("127.0.0.1")
+		# Deliver the discovery broadcast on loopback on CI networks without broadcast routing.
+		session.socket.set_dest_address("127.0.0.1",Room.DISCOVERY_PORT)
+		session.socket.put_packet(Room.MAGIC.to_ascii_buffer())
+		var find_room := func() -> Button:
+			for row in game.lan_panel.room_list.get_children():
+				if row is Button and row.text.begins_with(room_name+"   ·"): return row
+			return null
+		await wait_for(func(): return find_room.call()!=null,"discovery reply")
+		find_room.call().pressed.emit()
 	await wait_for(func(): return game.lan_drive.remotes.size()==2 and game.lan_drive.local_driver!=null,"all three cars visible")
 	Input.action_press("pad_gas",1)
 	await wait_for(func(): return game.speed_value>3 and game.lan_drive.remotes.values().all(func(car): return car.pace>2),"shared throttle and snapshots")

@@ -28,13 +28,13 @@ The visual, sound and driving reference for development is *Forza Horizon 6*. Th
 
 ## Local network play
 
-On Macs or Windows PCs connected to the same home network, open the same game version on each device, or run the same project revision. In the garage select **Local Network → Create room**. Other drivers can join from the list or enter the host’s LAN IP. A room seats up to four people, one per computer. You can pick the same model and recognize one another by the colors on the map and above the cars.
+On Macs or Windows PCs connected to the same home network, open the same game version on each device, or run the same project revision. In the garage select **Local Network → Create room**. Other drivers can join by selecting the room name from the list. A room seats up to four people, one per computer. You can pick the same model and recognize one another by the colors on the map and above the cars.
 
 In the room, each driver can change cars and cycle the paint, rims and tune. Each model shares its saved setup with that driver's garage. In Harbor Chase, ready up again if you change your car or setup.
 
 Start Free Drive alone and the others can drop in near you. For Harbor Chase, gather at least two drivers, ready up and let the host start. The grid waits for everyone to load. Player cars make contact in both modes. A rear-end hit pushes the leading car forward, and a sideswipe can move or turn both cars. Finished drivers can follow the remaining places. The host can return everyone to the room for a rematch. Press **Esc / controller Start** for the room menu.
 
-If the room list is empty but your computers can reach one another, enter the address shown in the host's room (for example, `192.168.1.10`) and select **Join by LAN IP**. This connects directly over your home network even when discovery broadcasts are blocked. Allow local network access when prompted. On Windows, allow the game on your private network. Discovery uses UDP 39271 and the game uses UDP 39270. Guest Wi-Fi must allow connections between devices. LAN results are shown for the round and solo records are saved separately.
+The room list refreshes automatically. If it stays empty, check that the computers are on the same home network and can reach one another. Allow local network access when prompted. On Windows, allow the game on your private network. Discovery uses UDP 39271 and the game uses UDP 39270. Guest Wi-Fi must allow connections between devices. LAN results are shown for the round and solo records are saved separately.
 
 ## Cars and rivals
 

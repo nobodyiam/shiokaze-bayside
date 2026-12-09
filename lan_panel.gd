@@ -6,7 +6,6 @@ var game
 var session: Session
 var content := VBoxContainer.new()
 var room_list := VBoxContainer.new()
-var address := LineEdit.new()
 var title_edit := LineEdit.new()
 var note := Label.new()
 var car_choices := GridContainer.new()
@@ -37,9 +36,6 @@ func setup(owner_game, room: Session, entry: Button) -> void:
 	content.custom_minimum_size.x = 450
 	content.add_theme_constant_override("separation",7)
 	title_edit.max_length = 40
-	address.placeholder_text = "192.168.1.10"
-	address.max_length = 60
-	address.text_submitted.connect(func(_value): _direct())
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.modulate = Color("#ffd199")
 	car_choices.columns = 2
@@ -52,7 +48,6 @@ func setup(owner_game, room: Session, entry: Button) -> void:
 func open() -> void:
 	chosen = game.profiles.current().car
 	title_edit.text = tr("%s’s room")%game.profiles.driver_name(game.profiles.driver)
-	address.text = ""
 	session.message = ""
 	session.browse()
 	refresh()
@@ -87,7 +82,7 @@ func refresh() -> void:
 	showing_rooms = session.peer==null
 	var car_focus := get_viewport().gui_get_focus_owner()
 	if not car_focus or not car_choices.is_ancestor_of(car_focus): car_focus = null
-	for kept in [title_edit,address,room_list,note,car_choices]:
+	for kept in [title_edit,room_list,note,car_choices]:
 		if kept.get_parent(): kept.get_parent().remove_child(kept)
 	for child in content.get_children():
 		content.remove_child(child)
@@ -106,11 +101,6 @@ func refresh() -> void:
 		scroll.add_child(room_list)
 		room_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_list()
-		_label(tr("Room missing? Enter the host’s LAN IP below."),15)
-		var direct := _row()
-		direct.add_child(address)
-		address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(direct,tr("Join by LAN IP"),_direct)
 		content.add_child(note)
 		_button(content,tr("Back to garage"),back)
 	elif session.members.is_empty():
@@ -130,14 +120,14 @@ func _host() -> void:
 	session.racing = false
 	if session.host(title,_identity())!=OK:
 		session.browse()
-		note.text = tr("Game port is in use")
+		note.text = tr(session.message)
 
 func _list() -> void:
 	if not showing_rooms or not visible: return
 	for child in room_list.get_children():
 		room_list.remove_child(child)
 		child.queue_free()
-	if session.listings.is_empty():
+	if session.listings.is_empty() and session.socket:
 		var label := Label.new()
 		label.text = tr("Looking for rooms on this network…")
 		room_list.add_child(label)
@@ -147,13 +137,6 @@ func _list() -> void:
 		_button(room_list,"%s   ·   %s   ·   %d/4   ·   %s"%[listing.title,mode,listing.count,state],
 			_join.bind(listing.address,listing.port))
 
-func _direct() -> void:
-	var host := address.text.strip_edges()
-	if not host.is_valid_ip_address():
-		note.text = tr("Enter the host’s LAN IP address")
-		return
-	_join(host,Session.GAME_PORT)
-
 func _join(host: String, port: int) -> void:
 	if session.join(host,_identity(),port)!=OK:
 		session.browse()
@@ -162,19 +145,6 @@ func _join(host: String, port: int) -> void:
 func _room() -> void:
 	_label(session.room,27)
 	var host := session.hosting()
-	if host:
-		var addresses := PackedStringArray()
-		var other_addresses := PackedStringArray()
-		for ip in IP.get_local_addresses():
-			if not "." in ip or ":" in ip or ip.begins_with("127.") or ip.begins_with("169.254."): continue
-			var private_ip: bool = ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32))
-			if private_ip: addresses.append(ip)
-			else: other_addresses.append(ip)
-		if addresses.is_empty(): addresses = other_addresses
-		var host_ip := _label(tr("Host LAN IP · %s")%", ".join(addresses),15)
-		if not other_addresses.is_empty() and other_addresses!=addresses:
-			host_ip.mouse_filter = Control.MOUSE_FILTER_PASS
-			host_ip.tooltip_text = tr("Other local addresses · %s") % ", ".join(other_addresses)
 	var settings := _row()
 	var mode := tr("Harbor Chase") if session.racing else tr("Free Drive")
 	var edit := host and session.phase==Session.LOBBY
@@ -259,5 +229,5 @@ func back() -> void:
 		menu_button.grab_focus()
 
 func _exit_tree() -> void:
-	for kept in [title_edit,address,room_list,note,car_choices]:
+	for kept in [title_edit,room_list,note,car_choices]:
 		if not kept.get_parent(): kept.free()

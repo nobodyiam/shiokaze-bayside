@@ -62,6 +62,7 @@ func browse() -> void:
 	socket = PacketPeerUDP.new()
 	if socket.bind(0,"0.0.0.0")!=OK:
 		socket = null
+		message = "Could not look for rooms. Check local network access and try again."
 		return
 	socket.set_broadcast_enabled(true)
 	next_search = 0
@@ -76,7 +77,16 @@ func host(title: String, driver: Dictionary, port := GAME_PORT) -> Error:
 	_stop_discovery()
 	var candidate := ENetMultiplayerPeer.new()
 	var error := candidate.create_server(port,8,3)
-	if error!=OK: return error
+	if error!=OK:
+		message = "Game port is in use"
+		return error
+	var discovery := PacketPeerUDP.new()
+	error = discovery.bind(DISCOVERY_PORT,"0.0.0.0")
+	if error!=OK:
+		candidate.close()
+		message = "Could not advertise the room. Check local network access and try again."
+		return error
+	socket = discovery
 	peer = candidate
 	multiplayer.multiplayer_peer = peer
 	multiplayer.server_relay = false
@@ -87,10 +97,6 @@ func host(title: String, driver: Dictionary, port := GAME_PORT) -> Error:
 	members[1] = _member(driver,0)
 	phase = LOBBY
 	message = ""
-	socket = PacketPeerUDP.new()
-	if socket.bind(DISCOVERY_PORT,"0.0.0.0")!=OK:
-		socket = null
-		message = "Discovery unavailable. Join by address."
 	changed.emit()
 	return OK
 
