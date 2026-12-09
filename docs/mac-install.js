@@ -4,7 +4,7 @@ const downloads = [...document.querySelectorAll(".install-downloads [data-build]
 const selected = downloads.find(link => link.dataset.build === selection.get("build")
   && link.dataset.source === selection.get("source"));
 for (const link of downloads) {
-  link.hidden = selected ? link !== selected : link.dataset.source !== "github";
+  link.hidden = selected ? link !== selected : link.dataset.source !== "mirror";
 }
 if (selected) {
   document.querySelector(".choose-build").hidden = true;

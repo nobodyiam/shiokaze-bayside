@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.13.1](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.13.1) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.13.1](https://g.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
@@ -10,11 +10,11 @@ Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of fiv
 
 | Your computer | Download v0.13.1 | Open after extracting |
 | --- | --- | --- |
-| Apple silicon Mac | [macOS Metal build](https://g.nobodyiam.com/mac-install.html?build=metal&source=github&lang=en) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://g.nobodyiam.com/mac-install.html?build=universal&source=github&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Apple silicon Mac | [macOS Metal build](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows build](https://atomgit.com/gcw_u6q0TRvl/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-If GitHub downloads are slow, the [website download section](https://g.nobodyiam.com/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
+The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://g.nobodyiam.com/?lang=en#downloads)
 
 The game uses Simplified Chinese on Chinese-language systems and English elsewhere. Choose **Full Screen** in the garage or press **F11** at any time, including during a race. Your display choice is saved for the next launch.
 

@@ -78,7 +78,7 @@ def publish():
                     break
         if current != expected:
             raise SystemExit(f"Public SHA-256 verification failed for {package.name}")
-        print(f"Verified {package.name}", flush=True)
+        print(f"Verified {url}", flush=True)
         links.append(f"- [{package.name}]({url})")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
         summary.write("## Verified AtomGit downloads\n\n" + "\n".join(links) + "\n")

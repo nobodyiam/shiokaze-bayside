@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.13.1](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.13.1) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.13.1](https://g.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
@@ -10,11 +10,11 @@
 
 | 你的电脑 | 下载 v0.13.1 | 解压后打开 |
 | --- | --- | --- |
-| Apple 芯片 Mac | [macOS Metal 版](https://g.nobodyiam.com/mac-install.html?build=metal&source=github&lang=zh) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://g.nobodyiam.com/mac-install.html?build=universal&source=github&lang=zh) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Apple 芯片 Mac | [macOS Metal 版](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
+| Windows x64 | [Windows 版](https://atomgit.com/gcw_u6q0TRvl/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-从中国大陆下载较慢时，可以在[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。
+官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)
 
 完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://g.nobodyiam.com/mac-install.html?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
