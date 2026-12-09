@@ -16,6 +16,7 @@ on:
         options:
           - desktop
           - gameplay
+          - trailer
 
 permissions:
   contents: read
@@ -44,16 +45,21 @@ jobs:
           cd "$RUNNER_TEMP/packages"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,body,isDraft,assets > release.json
           jq -e '.isDraft == false' release.json > /dev/null
-      - name: Fetch and verify the three desktop packages
-        if: inputs.assets == 'desktop'
+      - name: Fetch and verify published release attachments
+        if: inputs.assets == 'desktop' || inputs.assets == 'trailer'
         env:
+          ASSETS: ${{ inputs.assets }}
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/packages"
-          for variant in macOS-Metal macOS-universal Windows-x64; do
-            name="Shiokaze-Bayside-$variant.zip"
+          if [[ "$ASSETS" == trailer ]]; then
+            files=(harbor-chase-1080p.mp4)
+          else
+            files=(Shiokaze-Bayside-{macOS-Metal,macOS-universal,Windows-x64}.zip)
+          fi
+          for name in "${files[@]}"; do
             digest=$(jq -er --arg n "$name" '.assets[] | select(.name==$n) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' release.json)
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name"
             echo "${digest#sha256:}  $name" | sha256sum --check
