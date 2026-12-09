@@ -93,6 +93,7 @@ func _test() -> void:
 	await wait_for(func(): return marked("host-free") and marked("guest-free") and marked("kid-free"),"all see each other driving")
 	Input.action_release("pad_gas")
 	await _check_seam_and_fleet()
+	await _check_driver_contact()
 	if role=="host":
 		await wait_for(func(): return marked("kid-free") and marked("guest-free"),"both clients driving")
 		session.end_round()
@@ -188,3 +189,35 @@ func _check_seam_and_fleet() -> void:
 		mark(role+"-seam")
 		await wait_for(func(): return absf(game.track.station_gap(510.0,game.traffic.active[2].s))<35,"shared truck position")
 		mark(role+"-truck")
+
+func _check_driver_contact() -> void:
+	var drive = game.lan_drive
+	var ids := {}
+	for id in session.members: ids[session.members[id].name] = id
+	if role=="host":
+		await wait_for(func(): return marked("kid-bumper-ready") and marked("guest-bumper-ready"),"both clients ready for bumper test")
+		var rear = drive.drivers[ids.kid]
+		var front = drive.drivers[ids.guest]
+		rear.set_station(game.track.length-8.0)
+		front.set_station(0.5)
+		for driver in [front,rear]:
+			driver.lateral = -1.0
+			driver.lateral_v = 0
+			driver.heading_offset = 0
+			driver.axle_slip.angle = 0
+		rear.speed_value = 48
+		front.speed_value = 4
+		var prev_front: int = front.hit_count
+		var prev_rear: int = rear.hit_count
+		await wait_for(func(): return front.hit_count>prev_front and rear.hit_count>prev_rear and front.speed_value>14,"host resolves client-to-client rear impact across lap seam")
+		await wait_for(func(): return marked("kid-bumper") and marked("guest-bumper"),"both client screens agree on the collision")
+	else:
+		var before: int = drive.local_driver.hit_count
+		var other: int = ids.guest if role=="kid" else ids.kid
+		mark(role+"-bumper-ready")
+		await wait_for(func(): return drive.local_driver.hit_count>before and game.speed_value>12 and drive.remotes[other].pace>12,"local contact and remote speed replicated")
+		await wait_for(func():
+			var gap: float = game.track.station_gap(game.race_station,drive.remotes[other].race_station)
+			return gap>3 and gap<15 if role=="kid" else gap< -3 and gap> -15,
+			"front and rear stay visibly ordered")
+		mark(role+"-bumper")

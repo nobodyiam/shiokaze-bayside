@@ -1,18 +1,18 @@
-# Shiokaze Bayside Run / 潮风湾岸 · v0.13.0
+# Shiokaze Bayside Run / 潮风湾岸 · v0.13.1
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.13.0](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.13.0) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.13.1](https://github.com/nobodyiam/shiokaze-bayside/releases/tag/v0.13.1) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
 ## Download and take your first drive
 
-| Your computer | Download v0.13.0 | Open after extracting |
+| Your computer | Download v0.13.1 | Open after extracting |
 | --- | --- | --- |
 | Apple silicon Mac | [macOS Metal build](https://g.nobodyiam.com/mac-install.html?build=metal&source=github&lang=en) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://g.nobodyiam.com/mac-install.html?build=universal&source=github&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows build](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 If GitHub downloads are slow, the [website download section](https://g.nobodyiam.com/?lang=en#downloads) offers a free mirror and SHA-256 checksums for all three builds.
 
@@ -30,7 +30,7 @@ The visual, sound and driving reference for development is *Forza Horizon 6*. Th
 
 On Macs or Windows PCs connected to the same home network, open the same game version on each device, or run the same project revision. In the garage select **Local Network → Create room**. Other drivers can join from the list or enter the host’s LAN IP. A room seats up to four people, one per computer. You can pick the same model and recognize one another by the colors on the map and above the cars.
 
-Start Free Drive alone and the others can drop in near you. For Harbor Chase, gather at least two drivers, ready up and let the host start. The grid waits for everyone to load. Human cars pass through one another, while traffic and guardrails retain contact. Finished drivers can follow the remaining places. The host can return everyone to the room for a rematch. Press **Esc / controller Start** for the room menu.
+Start Free Drive alone and the others can drop in near you. For Harbor Chase, gather at least two drivers, ready up and let the host start. The grid waits for everyone to load. Player cars make contact in both modes. A rear-end hit pushes the leading car forward, and a sideswipe can move or turn both cars. Finished drivers can follow the remaining places. The host can return everyone to the room for a rematch. Press **Esc / controller Start** for the room menu.
 
 Allow local network access when prompted. On Windows, allow the game on your private network. Discovery uses UDP 39271 and the game uses UDP 39270. Guest Wi-Fi must allow connections between devices. LAN results are shown for the round and solo records are saved separately.
 

@@ -9,6 +9,7 @@ var game
 var session: Session
 var epoch := -1
 var drivers := {}
+var contact := preload("res://lan_contact.gd").new()
 var remotes := {}
 var sequence := 0
 var history := {}
@@ -63,6 +64,7 @@ func clear() -> void:
 		vehicle.queue_free()
 	for driver in drivers.values(): driver.queue_free()
 	drivers.clear()
+	contact.last_touch.clear()
 	remotes.clear()
 	local_driver = null
 	frames.clear()
@@ -96,7 +98,6 @@ func _remote(id: int) -> RemoteCar:
 	vehicle.start(game.track,game.START,member.car,0,game.car.spec,false,member.slot,member)
 	vehicle.tag.text = member.name
 	vehicle.tag.modulate = Session.COLORS[member.slot]
-	vehicle.set_driver_color(Session.COLORS[member.slot])
 	vehicle.tag.visibility_range_end = 160.0
 	vehicle.tag.show()
 	remotes[id] = vehicle
@@ -160,20 +161,21 @@ func _host_step(dt: float, input: Vector4, digital: bool) -> void:
 	var finish: float = game.START+session.laps*game.track.length
 	for id in drivers:
 		var actor: Driver = drivers[id]
-		if session.scores[id].time>=0: continue
-		if id==1:
+		if session.scores[id].time>=0:
+			# Let a finisher roll out under braking instead of parking on the timing line.
+			actor.last_input = Vector4(0,0.22,0,0)
+		elif id==1:
 			actor.last_input = input
 			actor.digital = digital
 		else: actor.consume()
-		var before := actor.race_station
-		var advance_m := actor.step(dt,actor.last_input,actor.digital,fleet,true)
-		if session.racing and actor.race_station>=finish:
-			actor.set_station(finish)
-			actor.speed_value = 0.0
-			actor.throttle = 0.0
-			actor.last_input = Vector4(0,1,0,0)
-			actor.transmission.reset(0,actor.car.spec.top)
-			session.record_finish(id,(tick-1+clampf((finish-before)/maxf(0.000001,advance_m),0,1))*dt)
+		actor.step(dt,actor.last_input,actor.digital,fleet,true)
+	contact.advance(drivers,tick,dt)
+	for id in drivers:
+		var actor: Driver = drivers[id]
+		if session.racing and session.scores[id].time<0 and actor.race_station>=finish:
+			var distance := maxf(0.000001,actor.race_station-actor.previous_station)
+			var fraction := clampf((finish-actor.previous_station)/distance,0,1)
+			session.record_finish(id,(tick-1+fraction)*dt)
 		if id!=1: _pose_remote(id,actor.road_pose(),dt)
 	fleet.align_fleet(local_driver.route_s)
 	for row in fleet.active:
@@ -236,15 +238,30 @@ func _client_step(dt: float, input: Vector4, digital: bool) -> void:
 			newer = frame
 			break
 	var fraction := clampf((sample_tick-older.tick)/maxf(1.0,newer.tick-older.tick),0,1)
+	_show_fleet(older.fleet,newer.fleet,fraction,dt)
+	if session.scores.get(session.local_id(),{}).get("time",-1)<0:
+		_predict_input(dt,input,digital)
+	correction_offset *= exp(-dt*15.0)
+	# Compare nearby bumpers on the same host tick. A five-tick visual delay on
+	# just the leading car would place it inside its pursuer at highway speed.
+	var local_id := session.local_id()
+	var latest: PackedFloat64Array = newer.poses[local_id]
+	var prior_local: PackedFloat64Array = older.poses.get(local_id,latest)
+	var reference := Vector2(lerpf(prior_local[0],latest[0],fraction),lerpf(prior_local[1],latest[1],fraction))
+	var alignment := Vector2(local_driver.race_station,local_driver.lateral)+correction_offset-reference
 	for id in newer.poses:
 		if id==session.local_id() or not session.members.has(id): continue
 		_remote(id)
 		var pose: PackedFloat64Array = newer.poses[id].duplicate()
 		var prior: PackedFloat64Array = older.poses.get(id,pose)
 		for i in pose.size(): pose[i] = lerpf(prior[i],pose[i],fraction)
+		var distance := Vector2(game.track.station_gap(reference.x,pose[0]),pose[1]-reference.y).length()
+		var weight := 1.0-smoothstep(10.0,28.0,distance)
+		pose[0] += alignment.x*weight
+		pose[1] += alignment.y*weight
 		_pose_remote(id,pose,dt)
-	_show_fleet(older.fleet,newer.fleet,fraction,dt)
-	if session.scores.get(session.local_id(),{}).get("time",-1)>=0: return
+
+func _predict_input(dt: float, input: Vector4, digital: bool) -> void:
 	sequence += 1
 	var live := display_tick>0.0
 	history[sequence] = [input,digital,live]
@@ -258,7 +275,6 @@ func _client_step(dt: float, input: Vector4, digital: bool) -> void:
 			if history[seq][1]: mask |= 1<<batch.size()
 			batch.append(history[seq][0])
 		session.controls.rpc_id(1,epoch,sequence,batch,mask)
-	correction_offset *= exp(-dt*15.0)
 
 func _show_fleet(a: PackedVector4Array, b: PackedVector4Array, t: float, dt: float) -> void:
 	var fleet = game.traffic
@@ -281,7 +297,7 @@ func _show_fleet(a: PackedVector4Array, b: PackedVector4Array, t: float, dt: flo
 
 func _pose_remote(id: int, pose: PackedFloat64Array, dt: float) -> void:
 	var vehicle: RemoteCar = remotes[id]
-	vehicle.present(game.track,pose,dt,game.car)
+	vehicle.present(game.track,pose,dt)
 
 func _lights() -> void:
 	var lights = game.starting_lights

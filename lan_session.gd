@@ -10,7 +10,7 @@ signal driver_loaded(id: int)
 const GAME_PORT := 39270
 const DISCOVERY_PORT := 39271
 const CAPACITY := 4
-const PROTOCOL := 1 # Bump when the wire format, course or handling rules change.
+const PROTOCOL := 2 # Bump when the wire format, course or handling rules change.
 const JOIN_TIMEOUT_MS := 30000
 const MAGIC := "shiokaze-bayside-lan"
 const COLORS := [Color("#80f3da"),Color("#ffc279"),Color("#9fc4ff"),Color("#eaa9ee")]

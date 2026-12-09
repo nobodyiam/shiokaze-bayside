@@ -15,6 +15,8 @@ var ack := 0
 var pending := {}
 var missed := 0
 var start_station := 0.0
+var previous_station := 0.0
+var previous_lane := 0.0
 var pass_count := 0
 var near_count := 0
 var hit_count := 0
@@ -57,9 +59,10 @@ func consume() -> void:
 		missed += 1
 		if missed>15: last_input = Vector4(0,0.3,0,0)
 
-func step(dt: float, input: Vector4, keys: bool, fleet, authoritative: bool) -> float:
+func step(dt: float, input: Vector4, keys: bool, fleet, authoritative: bool) -> void:
 	var old := route_s
-	var previous_lane := lateral
+	previous_station = race_station
+	previous_lane = lateral
 	var angle := heading_offset+axle_slip.angle
 	var film: float = track.weather.road_film(old,track,lateral)
 	var water := Vector4.ZERO
@@ -82,7 +85,7 @@ func step(dt: float, input: Vector4, keys: bool, fleet, authoritative: bool) -> 
 		fleet.impact_load = contact_load
 		var contact: Dictionary = fleet.check_driver(contacts,Vector2(lateral,next),Vector2(previous_lane,old),motion,body_angle,spin,rail,dt)
 		contact_patch = fleet.contact_patch
-		contact_sound = Vector3(fleet.contact_hit,fleet.contact_rub,fleet.contact_slide)
+		contact_sound = Vector3(maxf(fleet.contact_hit,contact_sound.x*exp(-dt*12.0)),fleet.contact_rub,fleet.contact_slide)
 		contact_load = fleet.impact_load
 		route_s = contact.s
 		resolve_contact(contact,motion,body_angle)
@@ -99,10 +102,8 @@ func step(dt: float, input: Vector4, keys: bool, fleet, authoritative: bool) -> 
 		if joint>=0: chassis.span_joint(i,wheels[i]-joint,after[i]-joint)
 	var grade := track.vertical_profile(old)
 	chassis.advance(dt,(speed_value-prior_speed)/dt+9.81*grade.y,lateral_acceleration+rail.seat_load,grade.z*speed_value*speed_value)
-	var advance := route_s-old
 	set_station(circuit_base+route_s)
 	last_input = input
-	return advance
 
 func pack_state() -> Array:
 	var result := []
