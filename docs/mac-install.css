@@ -1,0 +1,75 @@
+.install-page .header-inner { flex-wrap: nowrap; }
+.back-link { margin-left: auto; font-size: .9rem; }
+.back-link:hover { color: var(--orange); }
+.install-wrap { width: min(100% - var(--pad) * 2, 65rem); margin: 0 auto; padding: clamp(2rem, 5vw, 4.5rem) 0; }
+.install-intro h1 {
+  margin: 1.1rem 0 .85rem;
+  font: italic 800 clamp(2.6rem, 5vw, 4.6rem)/1.02 var(--display);
+  text-transform: none;
+}
+.install-intro h1:lang(zh-CN) { font-style: normal; font-size: clamp(2rem, 4.5vw, 3.6rem); line-height: 1.2; }
+.install-intro p, .install-steps p, .install-help p, .lan-help p { color: var(--muted); line-height: 1.65; }
+.install-intro p { max-width: 46rem; }
+.install-downloads { display: flex; flex-wrap: wrap; gap: .75rem 1.2rem; align-items: center; margin-top: 1.3rem; }
+.checksum, .diagram-note, .install-help a { font-size: .88rem; }
+.diagram-note { margin: 2rem 0 .6rem; color: var(--muted); }
+.install-steps { list-style: none; padding: 0; margin: 0; counter-reset: steps; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.install-steps li { counter-increment: steps; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.step-copy { padding: 1.35rem 1.35rem 1rem; }
+.install-wrap h2 { font: 700 1.55rem/1.2 var(--display); text-transform: none; letter-spacing: normal; margin: 0 0 .65rem; }
+.install-wrap h2:lang(zh-CN) { font-size: 1.25rem; }
+.step-copy h2 { display: flex; align-items: baseline; gap: .7rem; }
+.step-copy h2::before { content: counter(steps, decimal-leading-zero); color: var(--orange); font: 700 1rem/1 var(--mono); }
+.step-copy p, .lan-help p { font-size: .96rem; }
+.diagram {
+  color-scheme: light; color: #242937; font: 500 .87rem/1.35 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  display: grid; place-items: center; min-height: 12.5rem; margin: auto 1.35rem 1.35rem; padding: 1rem;
+  border-radius: .45rem; background: linear-gradient(135deg, #dae7ed 0%, #cbd9ed 50%, #b4bedb 100%);
+}
+.mock-window, .mock-alert { background: #f9f9fb; border: 1px solid #adb4c1; box-shadow: 0 4px 12px #25355330; border-radius: .65rem; overflow: hidden; }
+.mock-window { width: min(100%, 22rem); }
+.window-bar { display: flex; align-items: center; gap: .75rem; background: #e8e9ed; border-bottom: 1px solid #d5d7de; padding: .5rem .7rem; font-size: .8rem; }
+.lights { display: block; width: 2rem; height: .48rem; background: radial-gradient(circle at .24rem 50%, #ed7669 0 .21rem, transparent .23rem), radial-gradient(circle at .9rem 50%, #e8bb58 0 .21rem, transparent .23rem), radial-gradient(circle at 1.56rem 50%, #73b28a 0 .21rem, transparent .23rem); }
+.finder-files { display: flex; justify-content: space-around; align-items: center; padding: 1.3rem .6rem; }
+.finder-files > div { display: grid; justify-items: center; align-content: end; gap: .4rem; font-size: .75rem; }
+.finder-files img, .mock-alert img { width: 2.45rem; height: 2.45rem; border-radius: .55rem; }
+.zip-file { display: grid; align-items: end; width: 1.95rem; height: 2.45rem; padding-bottom: .15rem; text-align: center; border: 1px solid #aeb9ca; border-radius: .25rem; background: linear-gradient(90deg, transparent 43%, #a8b1bf 44% 55%, transparent 56%) center top / 100% 48% no-repeat, white; color: #4a5870; font: 700 .65rem var(--mono); }
+.folder-shape { position: relative; width: 2.8rem; height: 1.9rem; margin: .55rem 0 0; border-radius: .2rem; background: linear-gradient(#73cfff,#38a2ed); }
+.folder-shape::before { content: ""; position: absolute; top: -.25rem; left: 0; width: 43%; height: .4rem; border-radius: .12rem .2rem 0 0; background: #73cfff; }
+.flow-arrow { font: 600 1.15rem sans-serif; color: #657693; }
+.mock-alert { display: grid; justify-items: center; width: min(100%, 16rem); gap: .25rem; text-align: center; padding: 1rem; }
+.mock-alert img { margin-bottom: .2rem; }
+.mock-alert > span { color: #50576a; font-size: .76rem; }
+.alert-actions { display: flex; width: 100%; gap: .4rem; margin-top: .5rem; }
+.alert-actions > *, .mock-choice { padding: .3rem .45rem; border-radius: .35rem; font-size: .78rem; }
+.alert-actions > * { flex: 1; background: #e2e4e9; }
+.alert-actions strong, .mock-choice, .settings-side strong { background: #225ea8; color: white; }
+.settings-body { display: grid; grid-template-columns: 39% 61%; }
+.settings-side { display: grid; align-content: start; gap: .35rem; padding: .7rem .35rem; background: #e9ebf0; border-right: 1px solid #d5d7de; font-size: .74rem; }
+.settings-side > * { padding: .33rem .4rem; border-radius: .3rem; }
+.settings-pane { display: grid; justify-items: start; gap: .4rem; padding: .75rem; }
+.settings-pane span { color: #545d6f; font-size: .77rem; }
+.lan-help, .install-help { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+.lan-help { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.4rem; align-items: center; }
+.lan-help .diagram { margin: 0; min-height: 8rem; }
+.network-row { display: flex; align-items: center; gap: .55rem; padding: .8rem; }
+.network-row img { width: 1.65rem; border-radius: .3rem; }
+.mock-switch { display: block; margin-left: auto; width: 1.95rem; height: 1.15rem; border-radius: 1rem; background: radial-gradient(circle at 70% 50%, white 0 .42rem, transparent .46rem), #225ea8; }
+.install-help p { max-width: 53rem; margin-bottom: .6rem; }
+@media (max-width: 46rem) {
+  .install-steps, .lan-help { grid-template-columns: 1fr; }
+  .install-wrap { width: min(calc(100% - 2rem), 36rem); }
+  .step-copy { padding: 1rem; }
+  .diagram { margin: auto 1rem 1rem; min-height: 10.5rem; }
+  .back-link { font-size: .78rem; }
+  .install-page .languages { margin-left: 0; }
+}
+@media (max-width: 23rem) {
+  .install-page .header-inner { gap: .6rem; }
+  .diagram { padding: .65rem; }
+}
+.install-intro .choose-build { margin-top: .65rem; }
+.finder-name { border-top: 1px solid #d5d7de; background: #eff0f3; color: #485268; font-size: .73rem; padding: .35rem .7rem; }
+.settings-diagram { align-content: center; gap: .45rem; }
+.menu-path { display: flex; align-items: center; gap: .5rem; width: min(100%, 22rem); font-size: .75rem; }
+.menu-path strong { border-radius: .25rem; padding: .14rem .5rem; background: #f9f9fb; }

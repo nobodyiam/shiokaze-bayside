@@ -10,8 +10,8 @@
 
 | 你的电脑 | 下载 v0.13.0 | 解压后打开 |
 | --- | --- | --- |
-| Apple 芯片 Mac | [macOS Metal 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-Metal.zip) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-universal.zip) | `Shiokaze-Bayside.app` |
+| Apple 芯片 Mac | [macOS Metal 版](https://g.nobodyiam.com/mac-install.html?build=metal&source=github&lang=zh) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://g.nobodyiam.com/mac-install.html?build=universal&source=github&lang=zh) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows 版](https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 从中国大陆下载较慢时，可以在[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)选择免费镜像，并查看每个安装包的 SHA-256 校验值。

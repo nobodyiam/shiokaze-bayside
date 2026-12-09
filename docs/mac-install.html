@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141518">
+  <title data-zh="Mac 安装与首次授权 · 潮风湾岸">Mac installation guide · Shiokaze Bayside Run</title>
+  <link rel="icon" href="media/icon.png">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="mac-install.css?v=13">
+  <script src="language.js?v=13" defer></script>
+  <script src="mac-install.js?v=13" defer></script>
+</head>
+<body class="install-page">
+  <a class="skip" href="#main" data-zh="跳到安装步骤">Skip to installation steps</a>
+  <header class="masthead">
+    <div class="wrap header-inner">
+      <a class="brand" href="./?lang=en" data-zh-href="./?lang=zh" aria-label="Shiokaze Bayside Run">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-text">SHIOKAZE <b>BAYSIDE RUN</b></span>
+      </a>
+      <a class="back-link" href="./?lang=en#downloads" data-zh-href="./?lang=zh#downloads" data-zh="← 返回下载区">← All downloads</a>
+      <div class="languages" role="group" aria-label="Website language" data-zh-label="网页语言">
+        <a href="?lang=en" lang="en" hreflang="en" data-lang="en">EN</a><span aria-hidden="true">/</span>
+        <a href="?lang=zh" lang="zh-CN" hreflang="zh-CN" data-lang="zh">中文</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="install-wrap">
+    <header class="install-intro">
+      <div class="eyebrow release"><span>V0.13.0</span><span class="rule"></span><span>macOS</span></div>
+      <h1 data-zh="在 Mac 上安装潮风湾岸">Install Shiokaze Bayside on Mac</h1>
+      <p data-zh="这两个 Mac 版本都使用临时签名，尚无 Apple 开发者 ID 签名，也未经过公证。首次打开时，macOS 可能会拦下游戏。下载 ZIP 后，保留这页，按下面四步操作。">Both Mac builds use an ad hoc signature and have no Apple Developer ID signature or notarization. macOS may block the first launch. Download the ZIP and keep this guide open for the four steps below.</p>
+      <p class="choose-build" data-zh="Apple 芯片 Mac 可选 Metal 版，Intel Mac 请选择通用版。">Choose Metal for Apple silicon or the universal build for an Intel Mac.</p>
+      <div class="install-downloads">
+        <a class="button primary" data-build="metal" data-source="mirror" target="_blank" rel="noopener" href="https://gh-proxy.org/https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-Metal.zip"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载 Metal 版 ZIP · 镜像">Download Metal ZIP · Mirror</span></a>
+        <a class="button primary" data-build="metal" data-source="github" target="_blank" rel="noopener" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-Metal.zip"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载 Metal 版 ZIP · GitHub">Download Metal ZIP · GitHub</span></a>
+        <a class="button primary" data-build="universal" data-source="mirror" target="_blank" rel="noopener" href="https://gh-proxy.org/https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-universal.zip"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载通用版 ZIP · 镜像">Download universal ZIP · Mirror</span></a>
+        <a class="button primary" data-build="universal" data-source="github" target="_blank" rel="noopener" href="https://github.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.0/Shiokaze-Bayside-macOS-universal.zip"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载通用版 ZIP · GitHub">Download universal ZIP · GitHub</span></a>
+        <a class="guide-link checksum" href="v0.13.0-SHA256SUMS.txt" target="_blank" rel="noopener" data-zh="核对 SHA-256">Check SHA-256</a>
+      </div>
+    </header>
+    <p class="diagram-note" data-zh="下图为操作示意，按钮文字可能随 macOS 版本略有不同。">The illustrations show where to click. Labels may vary with your macOS version.</p>
+    <ol class="install-steps">
+      <li>
+        <div class="step-copy"><h2 data-zh="解压并打开游戏一次">Unzip and open the game once</h2>
+          <p data-zh="在访达打开「下载」，连按两下 ZIP。把解压出来的游戏 App 拖到「应用程序」，再到那里连按两下游戏图标。如果游戏直接进入车库，安装就完成了。">In Finder, open Downloads and double-click the ZIP. Drag the extracted game app to Applications and double-click it there. If the garage opens, you’re ready to play.</p></div>
+        <div class="diagram finder-diagram" aria-hidden="true">
+          <div class="mock-window">
+            <div class="window-bar"><i class="lights"></i><b data-zh="访达">Finder</b></div>
+            <div class="finder-files">
+              <div><i class="zip-file">ZIP</i><b data-zh="下载">Downloads</b></div><i class="flow-arrow">→</i>
+              <div><img src="media/icon.png" alt=""><b data-zh="游戏 App">Game app</b></div><i class="flow-arrow">→</i>
+              <div><i class="folder-shape"></i><b data-zh="应用程序">Applications</b></div>
+            </div>
+            <div class="finder-name" hidden><span data-zh="应用程序">Applications</span> › <span class="app-file"></span></div>
+          </div>
+        </div>
+      </li>
+      <li>
+        <div class="step-copy"><h2 data-zh="关闭首次验证提示">Dismiss the first alert</h2>
+          <p data-zh="如果提示 Apple 无法验证游戏或无法验证开发者，点「完成」（部分版本显示「好」），保留 App。确认这是你从官网下载的潮风湾岸。需要核对文件时，可使用本页的 SHA-256。">If Apple cannot verify the game or its developer, click Done (or OK on some versions) to keep the app. Continue if you recognize the game and downloaded it from the official site. The SHA-256 link above lets you check the file.</p></div>
+        <div class="diagram" aria-hidden="true"><div class="mock-alert">
+          <img src="media/icon.png" alt=""><b data-zh="Apple 无法验证此 App">Apple cannot verify this app</b><span>Shiokaze Bayside</span>
+          <div class="alert-actions"><span data-zh="移到废纸篓">Move to Trash</span><strong data-zh="完成">Done</strong></div>
+        </div></div>
+      </li>
+      <li>
+        <div class="step-copy"><h2 data-zh="在「隐私与安全性」找到游戏">Find the game in Privacy &amp; Security</h2>
+          <p data-zh="点屏幕左上角的苹果菜单，打开「系统设置」。在左侧选「隐私与安全性」，右侧往下滚动到「安全性」。找到刚刚被阻止的潮风湾岸，在游戏名称旁点「仍要打开」。">Open the Apple menu at the top left of your screen and choose System Settings. Select Privacy &amp; Security in the sidebar. Scroll down to Security and click Open Anyway beside the blocked Shiokaze Bayside app.</p></div>
+        <div class="diagram settings-diagram" aria-hidden="true">
+          <div class="menu-path"><b data-zh="苹果菜单 ▾">Apple menu ▾</b><span>›</span><strong data-zh="系统设置…">System Settings…</strong></div>
+          <div class="mock-window settings-window">
+          <div class="window-bar"><i class="lights"></i><b data-zh="系统设置">System Settings</b></div>
+          <div class="settings-body">
+            <div class="settings-side"><span data-zh="通用">General</span><strong data-zh="隐私与安全性">Privacy &amp; Security</strong></div>
+            <div class="settings-pane"><b data-zh="安全性">Security</b><span data-zh="已阻止打开 Shiokaze Bayside">Shiokaze Bayside was blocked</span><strong class="mock-choice" data-zh="仍要打开">Open Anyway</strong></div>
+          </div>
+        </div></div>
+      </li>
+      <li>
+        <div class="step-copy"><h2 data-zh="确认打开，进入车库">Confirm and enter the garage</h2>
+          <p data-zh="在再次弹出的提示里核对游戏名称，点「打开」或「仍要打开」。如果 Mac 要求验证身份，按提示用触控 ID 或输入 Mac 的登录密码。以后可以直接从「应用程序」启动。">Check the game name in the confirmation and click Open or Open Anyway. If your Mac asks you to authenticate, use Touch ID or your Mac login password. Next time, open the game from Applications.</p></div>
+        <div class="diagram" aria-hidden="true"><div class="mock-alert">
+          <img src="media/icon.png" alt=""><b data-zh="确定要打开这个 App 吗？">Open this app?</b><span>Shiokaze Bayside</span>
+          <div class="alert-actions"><span data-zh="取消">Cancel</span><strong data-zh="打开">Open</strong></div>
+        </div></div>
+      </li>
+    </ol>
+    <section class="lan-help">
+      <div><h2 data-zh="和家里人联机时">When you play over LAN</h2>
+        <p data-zh="在车库创建或加入房间时，如果 Mac 询问是否允许游戏访问本地网络，点「允许」。之前选错了，可以在「系统设置 → 隐私与安全性 → 本地网络」打开游戏旁的开关。">When you host or join a room, your Mac may ask for local network access. Click Allow. To change your choice later, open System Settings → Privacy &amp; Security → Local Network and turn on the switch beside the game.</p></div>
+      <div class="diagram" aria-hidden="true"><div class="mock-window"><div class="window-bar"><i class="lights"></i><b data-zh="本地网络">Local Network</b></div><div class="network-row"><img src="media/icon.png" alt=""><b>Shiokaze Bayside</b><i class="mock-switch"></i></div></div></div>
+    </section>
+    <aside class="install-help">
+      <h2 data-zh="找不到「仍要打开」？">Can’t see Open Anyway?</h2>
+      <p data-zh="先从「应用程序」再打开一次游戏，关闭验证提示，然后回到「隐私与安全性」查看。如果系统提示 App 已损坏或会损害电脑，请停止安装，重新核对下载来源和校验值。">Try opening the game from Applications again, dismiss the verification alert, then return to Privacy &amp; Security. If macOS says the app is damaged or will damage your computer, stop and check the download source and checksum.</p>
+      <a class="guide-link" href="https://support.apple.com/en-us/102445" data-zh-href="https://support.apple.com/zh-cn/102445" data-zh="Apple 支持 · 在 Mac 上安全地打开 App">Apple Support · Safely open apps on your Mac</a>
+    </aside>
+  </main>
+</body>
+</html>
