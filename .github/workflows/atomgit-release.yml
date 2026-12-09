@@ -1,4 +1,4 @@
-name: Mirror desktop downloads to AtomGit
+name: Mirror release assets to AtomGit
 on:
   workflow_dispatch:
     inputs:
@@ -6,8 +6,16 @@ on:
         description: Published GitHub release tag
         required: true
       repository:
-        description: Existing AtomGit owner/repository (defaults to the token owner's shiokaze-bayside)
-        required: false
+        description: Existing public AtomGit owner/repository
+        required: true
+        default: nobodyiam/shiokaze-bayside
+      assets:
+        description: Files to mirror from this release
+        type: choice
+        default: desktop
+        options:
+          - desktop
+          - gameplay
 
 permissions:
   contents: read
@@ -25,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - name: Fetch and verify the three published GitHub packages
+      - name: Fetch the published GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -36,13 +44,34 @@ jobs:
           cd "$RUNNER_TEMP/packages"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,body,isDraft,assets > release.json
           jq -e '.isDraft == false' release.json > /dev/null
+      - name: Fetch and verify the three desktop packages
+        if: inputs.assets == 'desktop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/packages"
           for variant in macOS-Metal macOS-universal Windows-x64; do
             name="Shiokaze-Bayside-$variant.zip"
             digest=$(jq -er --arg n "$name" '.assets[] | select(.name==$n) | .digest | select(test("^sha256:[0-9a-f]{64}$"))' release.json)
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name"
             echo "${digest#sha256:}  $name" | sha256sum --check
           done
-      - name: Mirror packages and verify anonymous downloads
+      - name: Fetch and verify the gameplay video from the release tag
+        if: inputs.assets == 'gameplay'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/packages"
+          video="repos/$GITHUB_REPOSITORY/contents/docs/media/harbor-run.mp4?ref=$TAG"
+          blob=$(gh api "$video" --jq .sha)
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG/docs/media/harbor-run.mp4" -o harbor-run.mp4
+          test "$(git hash-object harbor-run.mp4)" = "$blob"
+      - name: Mirror files and verify anonymous downloads
         env:
           ATOMGIT_TOKEN: ${{ secrets.ATOMGIT_TOKEN }}
           ATOMGIT_REPOSITORY: ${{ inputs.repository }}

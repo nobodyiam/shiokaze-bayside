@@ -1,4 +1,4 @@
-"""Publish the verified desktop ZIPs and report the public AtomGit download URLs."""
+"""Mirror verified release files and report their public AtomGit URLs."""
 import hashlib
 import json
 import os
@@ -28,7 +28,7 @@ def api(path, *, body=None, missing_ok=False, **query):
 def public_digest(url):
     try:
         with urlopen(url, timeout=90) as response:
-            return "sha256:" + hashlib.file_digest(response, "sha256").hexdigest()
+            return hashlib.file_digest(response, "sha256").hexdigest()
     except HTTPError as error:
         if error.code == 404:
             return None
@@ -41,28 +41,23 @@ def publish():
     tag = os.environ["TAG"]
     packages = Path(sys.argv[1])
     release = json.loads((packages / "release.json").read_text())
-    target = os.environ.get("ATOMGIT_REPOSITORY")
-    if target:
-        if not re.fullmatch(r"[\w.-]+/[\w.-]+", target):
-            raise SystemExit("Use an AtomGit repository in owner/name format.")
-        repo = api("repos/" + target)
-    else:
-        name = "shiokaze-bayside"
-        target = api("user")["login"] + "/" + name
-        repo = api("repos/" + target, missing_ok=True)
-        if repo is None:
-            repo = api("user/repos", body={"name": name, "path": name, "private": False,
-                       "auto_init": True, "description": "Shiokaze Bayside Run desktop releases"})
+    target = os.environ["ATOMGIT_REPOSITORY"]
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", target):
+        raise SystemExit("Use an AtomGit repository in owner/name format.")
+    repo = api("repos/" + target)
     if repo.get("private") or repo.get("visibility") == "private":
         raise SystemExit("The download repository must be public.")
     base = f"repos/{target}/releases"
     if api(f"{base}/{tag}", missing_ok=True) is None:
         api(base, body={"tag_name": tag, "name": release["name"], "body": release["body"]})
-    digests = {a["name"]: a["digest"] for a in release["assets"]}
+    files = sorted(path for path in packages.iterdir() if path.suffix in {".zip", ".mp4"})
+    if not files:
+        raise SystemExit("No files to mirror.")
     links = []
-    for package in sorted(packages.glob("*.zip")):
+    for package in files:
         url = f"https://atomgit.com/{target}/releases/download/{tag}/{package.name}"
-        expected = digests[package.name]
+        with package.open("rb") as stream:
+            expected = hashlib.file_digest(stream, "sha256").hexdigest()
         current = public_digest(url)
         if current is None:
             upload = api(f"{base}/{tag}/upload_url", file_name=package.name)
