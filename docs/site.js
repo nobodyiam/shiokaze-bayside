@@ -7,25 +7,26 @@ const fullPhoto = viewer.querySelector(".full-photo");
 const photoControls = viewer.querySelector(".viewer-controls");
 const photos = Array.from(document.querySelectorAll("[data-photo]"));
 let activePhoto = 0;
-let originalFilm;
-let startupTimer;
+let siteFilm;
+let mirrorTimer;
 let resumeAt = 0;
 let resumePlaying = true;
 
 function loadFilm(source, from = 0, play = true) {
-  clearTimeout(startupTimer);
   resumeAt = from;
   resumePlaying = play;
   sourceSelect.value = source;
-  video.src = source === "mirror" ? video.dataset.mirror : originalFilm;
-  if (source === "mirror") {
-    // Some networks leave a blocked connection pending without a media error.
-    startupTimer = setTimeout(useOriginalFilm, 8000);
-  }
+  video.src = source === "mirror" ? video.dataset.mirror : siteFilm;
+  watchMirror();
   if (play) video.play().catch(() => { /* The native play control stays available. */ });
 }
 
-function useOriginalFilm() {
+function watchMirror() {
+  clearTimeout(mirrorTimer);
+  if (sourceSelect.value === "mirror") mirrorTimer = setTimeout(useSiteFilm, 8000);
+}
+
+function useSiteFilm() {
   if (viewer.open && !video.hidden && sourceSelect.value === "mirror") {
     loadFilm("origin", video.currentTime || resumeAt, resumePlaying);
   }
@@ -34,8 +35,12 @@ function useOriginalFilm() {
 sourceSelect.addEventListener("change", () => {
   loadFilm(sourceSelect.value, video.currentTime || resumeAt, !video.paused || Boolean(video.error));
 });
-video.addEventListener("error", useOriginalFilm);
-video.addEventListener("canplay", () => clearTimeout(startupTimer));
+video.addEventListener("error", useSiteFilm);
+video.addEventListener("waiting", watchMirror);
+video.addEventListener("seeking", watchMirror);
+video.addEventListener("canplay", () => clearTimeout(mirrorTimer));
+video.addEventListener("play", () => { resumePlaying = true; });
+video.addEventListener("pause", () => { if (!video.error && video.paused) resumePlaying = false; });
 video.addEventListener("loadedmetadata", () => {
   if (resumeAt) video.currentTime = resumeAt;
   resumeAt = 0;
@@ -60,13 +65,13 @@ for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
     if (isFilm) {
       viewerTitle.textContent = document.querySelector("#film-title").textContent;
       video.poster = document.querySelector(".film-poster img").src;
-      originalFilm = link.href;
+      siteFilm = link.href;
       video.setAttribute("aria-label", viewerTitle.textContent);
     } else {
       showPhoto(photos.indexOf(link));
     }
     viewer.showModal();
-    if (isFilm) loadFilm("mirror");
+    if (isFilm) loadFilm("origin");
   });
 }
 for (const button of photoControls.querySelectorAll("[data-step]")) {
@@ -80,7 +85,7 @@ viewer.addEventListener("keydown", event => {
 viewer.querySelector(".close").addEventListener("click", () => viewer.close());
 viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
 viewer.addEventListener("close", () => {
-  clearTimeout(startupTimer);
+  clearTimeout(mirrorTimer);
   if (!video.hasAttribute("src")) return;
   video.pause();
   video.removeAttribute("src");
