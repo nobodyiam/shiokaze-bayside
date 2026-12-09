@@ -9,6 +9,9 @@ var room_list := VBoxContainer.new()
 var address := LineEdit.new()
 var title_edit := LineEdit.new()
 var note := Label.new()
+var car_choices := GridContainer.new()
+var model_button: Button
+var setup_buttons := {}
 var menu_button: Button
 var first_action: Button
 var chosen := 0
@@ -39,6 +42,10 @@ func setup(owner_game, room: Session, entry: Button) -> void:
 	address.text_submitted.connect(func(_value): _direct())
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.modulate = Color("#ffd199")
+	car_choices.columns = 2
+	model_button = _button(car_choices,"",_change_car)
+	for key in ["paint","rim","tune"]:
+		setup_buttons[key] = _button(car_choices,"",_change_setup.bind(key))
 	session.listings_changed.connect(_list)
 	hide()
 
@@ -78,7 +85,9 @@ func refresh() -> void:
 	show()
 	game.menu.hide()
 	showing_rooms = session.peer==null
-	for kept in [title_edit,address,room_list,note]:
+	var car_focus := get_viewport().gui_get_focus_owner()
+	if not car_focus or not car_choices.is_ancestor_of(car_focus): car_focus = null
+	for kept in [title_edit,address,room_list,note,car_choices]:
 		if kept.get_parent(): kept.get_parent().remove_child(kept)
 	for child in content.get_children():
 		content.remove_child(child)
@@ -97,10 +106,11 @@ func refresh() -> void:
 		scroll.add_child(room_list)
 		room_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_list()
+		_label(tr("Room missing? Enter the host’s LAN IP below."),15)
 		var direct := _row()
 		direct.add_child(address)
 		address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(direct,tr("Join by address"),_direct)
+		_button(direct,tr("Join by LAN IP"),_direct)
 		content.add_child(note)
 		_button(content,tr("Back to garage"),back)
 	elif session.members.is_empty():
@@ -109,6 +119,7 @@ func refresh() -> void:
 	else:
 		_room()
 	var focus := first_action if showing_rooms else content.find_next_valid_focus()
+	if car_focus and car_choices.is_inside_tree(): focus = car_focus
 	if focus: focus.grab_focus()
 
 func _host() -> void:
@@ -153,12 +164,17 @@ func _room() -> void:
 	var host := session.hosting()
 	if host:
 		var addresses := PackedStringArray()
+		var other_addresses := PackedStringArray()
 		for ip in IP.get_local_addresses():
 			if not "." in ip or ":" in ip or ip.begins_with("127.") or ip.begins_with("169.254."): continue
 			var private_ip: bool = ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and int(ip.get_slice(".",1)) in range(16,32))
-			if private_ip: addresses.insert(0,ip)
-			else: addresses.append(ip)
-		_label(tr("Host address · %s")%", ".join(addresses),15)
+			if private_ip: addresses.append(ip)
+			else: other_addresses.append(ip)
+		if addresses.is_empty(): addresses = other_addresses
+		var host_ip := _label(tr("Host LAN IP · %s")%", ".join(addresses),15)
+		if not other_addresses.is_empty() and other_addresses!=addresses:
+			host_ip.mouse_filter = Control.MOUSE_FILTER_PASS
+			host_ip.tooltip_text = tr("Other local addresses · %s") % ", ".join(other_addresses)
 	var settings := _row()
 	var mode := tr("Harbor Chase") if session.racing else tr("Free Drive")
 	var edit := host and session.phase==Session.LOBBY
@@ -169,20 +185,18 @@ func _room() -> void:
 	for id in session.members:
 		var m: Dictionary = session.members[id]
 		var status := tr("Host") if id==1 else (tr("Ready") if m.ready else "")
-		var line := _label("%s    %s    %s"%[m.name,tr(Car.GARAGE[m.car].name),status])
+		var line := _label("%s    %s · %s    %s"%[m.name,tr(Car.GARAGE[m.car].name),tr(Profiles.PAINT[m.paint]),status])
 		line.modulate = Session.COLORS[m.slot]
 	if session.phase==Session.LOBBY:
-		var actions := _row()
-		_button(actions,tr("Change car"),func():
-			chosen = (chosen+1)%Car.GARAGE.size()
-			session.choose(_identity()))
+		content.add_child(car_choices)
+		_show_setup()
 		if host:
-			var start := _button(actions,tr("Start"),session.start_round)
+			var start := _button(content,tr("Start"),session.start_round)
 			start.disabled = not session.can_start()
 			if start.disabled: note.text = tr("Chase needs two drivers and everyone ready")
 		elif session.racing:
 			var ready: bool = session.members[session.local_id()].ready
-			_button(actions,tr("Not ready") if ready else tr("Ready up"),func(): session.ready_for_race.rpc_id(1,not ready))
+			_button(content,tr("Not ready") if ready else tr("Ready up"),func(): session.ready_for_race.rpc_id(1,not ready))
 	elif session.phase==Session.RESULTS:
 		_label(tr("Race results"),23)
 		for line in game.lan_results(): _label(line)
@@ -198,6 +212,20 @@ func _room() -> void:
 	else: _label(tr("Race in progress · waiting for next round"))
 	content.add_child(note)
 	_button(content,tr("Close room") if host else tr("Leave room"),_leave)
+
+func _show_setup() -> void:
+	model_button.text = tr("Change car · %s") % tr(Car.GARAGE[chosen].name)
+	game._label_setup_buttons(setup_buttons,game.profiles.setup(chosen))
+
+func _change_car() -> void:
+	chosen = (chosen+1)%Car.GARAGE.size()
+	_show_setup()
+	session.choose(_identity())
+
+func _change_setup(key: String) -> void:
+	game.profiles.cycle(chosen,key)
+	_show_setup()
+	session.choose(_identity())
 
 func _leave() -> void:
 	session.close("Room closed" if session.hosting() else "Left room")
@@ -227,9 +255,9 @@ func back() -> void:
 	else:
 		session._stop_discovery()
 		hide()
-		game._update_hud()
+		game._select(game.profiles.current().car)
 		menu_button.grab_focus()
 
 func _exit_tree() -> void:
-	for kept in [title_edit,address,room_list,note]:
+	for kept in [title_edit,address,room_list,note,car_choices]:
 		if not kept.get_parent(): kept.free()

@@ -52,10 +52,10 @@ func _test() -> void:
 	game.display_settings_path = path+"/display"
 	root.add_child(game)
 	session = game.lan
+	game.profiles.name_account(role,true)
 	game.lan_panel.open()
 	game.lan_panel.chosen = 1
 	var identity: Dictionary = game.lan_panel._identity()
-	identity.name = role
 	if role=="late":
 		await wait_for(func(): return marked("chase"),"race in progress")
 		session.join("127.0.0.1",identity)
@@ -85,7 +85,9 @@ func _test() -> void:
 			await wait_for(func(): return not session.listings.is_empty(),"discovery reply")
 			var listing: Dictionary = session.listings.values()[0]
 			session.join(listing.address,identity,listing.port)
-		else: session.join("127.0.0.1",identity)
+		else:
+			game.lan_panel.address.text = "127.0.0.1"
+			game.lan_panel.address.text_submitted.emit("127.0.0.1")
 	await wait_for(func(): return game.lan_drive.remotes.size()==2 and game.lan_drive.local_driver!=null,"all three cars visible")
 	Input.action_press("pad_gas",1)
 	await wait_for(func(): return game.speed_value>3 and game.lan_drive.remotes.values().all(func(car): return car.pace>2),"shared throttle and snapshots")
@@ -99,11 +101,32 @@ func _test() -> void:
 		session.end_round()
 		session.options(true,1,2)
 	await wait_for(func(): return session.phase==Room.LOBBY and session.racing,"same lobby for chase")
+	await _customize_in_room()
+	if role=="guest": session.changed.connect(_edit_at_grid_lock)
 	if role!="host": session.ready_for_race.rpc_id(1,true)
 	else:
 		await wait_for(session.can_start,"everyone ready")
 		session.start_round()
 	await wait_for(func(): return session.phase==Room.DRIVING and session.racing and game.lan_drive.local_driver!=null,"loaded race grid")
+	for id in session.members:
+		var member: Dictionary = session.members[id]
+		var vehicle = game.car if id==session.local_id() else game.lan_drive.remotes[id]
+		if member.name=="guest":
+			if not is_equal_approx(vehicle.spec.top,vehicle.GARAGE[1].top):
+				push_error("A late tune change affected the locked grid")
+				quit(1)
+				return
+			continue
+		var kid: bool = member.name=="kid"
+		var pigment := Color("#bf4045") if kid else Color("#158e92")
+		var rim := Color("#ad7142") if kid else Color("#d7dce2")
+		var top: float = vehicle.GARAGE[1].max_kmh/3.6 if kid else vehicle.GARAGE[1].top*1.045
+		if not (vehicle.port_enamel.get_shader_parameter("enamel").is_equal_approx(pigment) and
+				vehicle.wheel_exposure.opaque[0].get_shader_parameter("lip").is_equal_approx(rim) and
+				is_equal_approx(vehicle.spec.top,top)):
+			push_error(role+" saw the wrong paint, rims or tune for "+member.name)
+			quit(1)
+			return
 	Input.action_press("pad_gas",1)
 	if game.speed_value>0.01 or game.lan_drive.remotes.size()!=2:
 		push_error("Grid not held or missing a driver: speed=%s other=%s"%[game.speed_value,game.lan_drive.remotes.keys()])
@@ -136,6 +159,8 @@ func _test() -> void:
 	if role=="host":
 		await wait_for(func(): return marked("kid-results") and marked("guest-results"),"results delivered")
 		session.back_to_room()
+		await wait_for(func(): return session.members.values().any(func(m): return m.name=="guest" and m.tune==1),
+			"late tune change accepted for next run")
 		session.options(false,1,0)
 		session.start_round()
 	await wait_for(func(): return session.phase==Room.DRIVING and not session.racing and session.round_id==3 and game.lan_drive.local_driver!=null,"another round")
@@ -164,6 +189,45 @@ func _test() -> void:
 		print("LAN PASS ",role)
 		quit()
 
+
+func _customize_in_room() -> void:
+	var panel = game.lan_panel
+	if role=="kid":
+		session.ready_for_race.rpc_id(1,true)
+		await wait_for(func(): return session.members[session.local_id()].ready,"ready before editing")
+		panel.model_button.pressed.emit()
+		panel.setup_buttons.paint.pressed.emit()
+		for i in 4: panel.model_button.pressed.emit()
+	if role in ["host","kid"]:
+		var steps := 2 if role=="kid" else 1
+		panel.setup_buttons.paint.grab_focus()
+		for i in steps:
+			panel.setup_buttons.paint.pressed.emit()
+			panel.setup_buttons.rim.pressed.emit()
+			panel.setup_buttons.tune.pressed.emit()
+		if role=="kid": panel.setup_buttons.tune.pressed.emit()
+	await wait_for(func():
+		for m in session.members.values():
+			var finish := 2 if m.name=="kid" else (1 if m.name=="host" else 0)
+			if m.car!=1 or m.paint!=finish or m.rim!=finish or m.tune!=(3 if m.name=="kid" else finish):
+				return false
+		return true,"independent room setups replicated")
+	if role=="kid":
+		var saved := preload("res://profiles.gd").new()
+		saved.path = game.profiles.path
+		saved.read_save()
+		var saved_models: bool = saved.setup(1)=={"paint":2,"rim":2,"tune":3} and saved.setup(2).paint==1
+		if not saved_models or session.members[session.local_id()].ready or not panel.setup_buttons.paint.has_focus():
+			push_error("Room editing must retain focus, clear ready and save each model separately")
+			quit(1)
+			await process_frame
+
+func _edit_at_grid_lock() -> void:
+	if session.phase!=Room.LOADING: return
+	session.changed.disconnect(_edit_at_grid_lock)
+	# Deliver an edit after the host starts but before this client equips its car.
+	game.profiles.cycle(game.lan_panel.chosen,"tune")
+	session.choose(game.lan_panel._identity())
 
 func _check_seam_and_fleet() -> void:
 	if role=="host":

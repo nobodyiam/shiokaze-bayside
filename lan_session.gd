@@ -193,6 +193,7 @@ func options(chase_mode: bool, count: int, sky: int) -> void:
 	_publish()
 
 func choose(driver: Dictionary) -> void:
+	identity = driver
 	if hosting(): _choose(1,driver)
 	elif peer: choose_driver.rpc_id(1,driver)
 
@@ -283,6 +284,7 @@ func _publish() -> void:
 @rpc("authority","reliable")
 func room_state(key: String, title: String, roster: Dictionary, drivers: Dictionary, stage: int,
 		epoch: int, chase_mode: bool, count: int, sky: int, times: Dictionary) -> void:
+	var returning_to_lobby := stage==LOBBY and phase!=LOBBY
 	room_id = key
 	room = title
 	members = roster
@@ -295,6 +297,14 @@ func room_state(key: String, title: String, roster: Dictionary, drivers: Diction
 	scores = times
 	handshake_until = 0
 	message = ""
+	# A last edit can reach the host just after the grid is locked. Use the
+	# accepted setup on track and submit the saved preference for the next run.
+	if returning_to_lobby and members.has(local_id()):
+		var member: Dictionary = members[local_id()]
+		for field in ["car","paint","rim","tune"]:
+			if member[field]!=identity.get(field,0):
+				choose_driver.rpc_id(1,identity)
+				break
 	changed.emit()
 
 @rpc("any_peer","call_remote","unreliable_ordered",1)

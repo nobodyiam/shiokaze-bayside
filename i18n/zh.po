@@ -67,7 +67,7 @@ msgid "Driver · %s"
 msgstr "车手 · %s"
 
 msgid "Paint · %s"
-msgstr "漆 · %s"
+msgstr "车漆 · %s"
 
 msgid "Rims · %s"
 msgstr "轮圈 · %s"
@@ -498,8 +498,11 @@ msgstr "创建房间"
 msgid "Join a nearby room"
 msgstr "加入附近房间"
 
-msgid "Join by address"
-msgstr "通过地址加入"
+msgid "Room missing? Enter the host’s LAN IP below."
+msgstr "列表里没看到房间？在下方输入房主的局域网 IP。"
+
+msgid "Join by LAN IP"
+msgstr "通过局域网 IP 加入"
 
 msgid "Back to garage"
 msgstr "回车库"
@@ -516,8 +519,11 @@ msgstr "请输入房主的局域网 IP 地址"
 msgid "Game port is in use"
 msgstr "游戏端口已被占用，请关闭重复创建的房间"
 
-msgid "Host address · %s"
-msgstr "房主地址 · %s"
+msgid "Host LAN IP · %s"
+msgstr "房主局域网 IP · %s"
+
+msgid "Other local addresses · %s"
+msgstr "其他本机地址 · %s"
 
 msgid "Start"
 msgstr "开始"
@@ -528,8 +534,8 @@ msgstr "已准备"
 msgid "Not ready"
 msgstr "取消准备"
 
-msgid "Change car"
-msgstr "换车"
+msgid "Change car · %s"
+msgstr "换车 · %s"
 
 msgid "Host"
 msgstr "房主"

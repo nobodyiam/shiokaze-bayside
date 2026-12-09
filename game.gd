@@ -467,14 +467,12 @@ func _select(i: int) -> void:
 	if profiles.current().car != i:
 		profiles.current().car = i
 		profiles.save()
-	_equip(i)
-	garage_bay.show_finish(car.coachwork)
 	var setup := profiles.setup(i)
+	_equip(i,setup)
+	garage_bay.show_finish(car.coachwork)
 	profile_button.text = tr("Driver · %s") % profiles.driver_name(profiles.driver)
 	_refresh_race_options()
-	setup_buttons.paint.text = tr("Paint · %s") % tr(Profiles.PAINT[setup.paint])
-	setup_buttons.rim.text = tr("Rims · %s") % tr(Profiles.RIMS[setup.rim])
-	setup_buttons.tune.text = tr("Tune · %s") % tr(Profiles.TUNES[setup.tune])
+	_label_setup_buttons(setup_buttons,setup)
 	for j in buttons.size():
 		buttons[j].set_pressed_no_signal(j==i)
 	_refresh_car_status()
@@ -489,9 +487,14 @@ func _select(i: int) -> void:
 	_update_camera(1.0,true)
 	_update_hud()
 
-func _equip(i: int) -> void:
+func _label_setup_buttons(controls: Dictionary, setup: Dictionary) -> void:
+	controls.paint.text = tr("Paint · %s") % tr(Profiles.PAINT[setup.paint])
+	controls.rim.text = tr("Rims · %s") % tr(Profiles.RIMS[setup.rim])
+	controls.tune.text = tr("Tune · %s") % tr(Profiles.TUNES[setup.tune])
+
+func _equip(i: int, setup: Dictionary) -> void:
 	car.pick(i)
-	car.apply_setup(profiles.setup(i))
+	car.apply_setup(setup)
 	rail.fit(car)
 	car.fit_tail()
 	sound.engine_mount = car.coachwork
@@ -1855,8 +1858,9 @@ func _prepare_lan() -> void:
 		if lan.peer: _lan_changed()
 		else: _lan_closed(lan.message)
 		return
-	picked = lan.members[lan.local_id()].car
-	_equip(picked)
+	var member: Dictionary = lan.members[lan.local_id()]
+	picked = member.car
+	_equip(picked,member)
 	await _start_harbor(false)
 	lan_loading = false
 	if lan.room_id!=key or lan.round_id!=epoch or lan.phase not in [LanSession.LOADING,LanSession.DRIVING]:
