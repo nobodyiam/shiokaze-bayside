@@ -15,9 +15,10 @@
   <title data-zh="潮风湾岸 · 公开试玩">Shiokaze Bayside Run · Public playtest</title>
   <link rel="icon" href="media/icon.png">
   <link rel="preload" href="fonts/barlow-condensed-800-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script src="language.js?v=13" defer></script>
-  <script src="site.js?v=20" defer></script>
+  <script src="trailer-media.js?v=1" defer></script>
+  <script src="site.js?v=21" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-zh="跳到主要内容">Skip to content</a>
@@ -51,8 +52,7 @@
             <a class="button primary" href="#downloads"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载试玩版">Download playtest</span></a>
             <a class="button secondary" href="trailer.html" data-film>
               <span class="play-icon" aria-hidden="true"></span>
-              <span class="site-caption" data-zh="观看实录">Watch gameplay</span>
-              <span class="bili-caption" data-zh="在 B 站观看 ↗">Watch on Bilibili ↗</span>
+              <span data-zh="观看实录">Watch gameplay</span>
             </a>
           </div>
         </div>
@@ -78,12 +78,12 @@
         <p class="eyebrow kicker" data-zh="游戏实录">Gameplay film</p>
         <h2 id="film-title" data-zh="冲出隧道，抢进内弯">Out of the tunnel. Into the turn.</h2>
         <p data-zh="红色 Z 贴着隧道地面掠过，白色 R32 在下一个弯口并了上来。跟着两台车过桥，坐进雨中的驾驶舱，一路追到入夜的港区。片中配乐为 MintoDog 的《Pure Raceway》。">A red Z roars past in the tunnel. A white R32 draws alongside at the bend. Follow them across the bridge, slip behind the wheel in the rain, and chase the taillights into the harbor after dark. The soundtrack is MintoDog’s “Pure Raceway”.</p>
-        <a class="film-direct" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-site-film data-zh="在官网播放（免登录）">Watch on this site without signing in</a>
+        <a class="film-direct" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-zh="打开宣传片页面">Open trailer page</a>
       </div>
       <a class="film-poster" href="trailer.html" data-film>
         <img src="media/trailer.webp?v=17" loading="lazy" alt="">
         <span class="film-play"><span class="play-icon" aria-hidden="true"></span></span>
-        <span class="film-strip"><span class="visually-hidden" data-zh="播放">Play</span> <span class="site-caption" data-zh="港区实录">Harbor run</span><span class="bili-caption" data-zh="在 B 站观看 ↗">Watch on Bilibili ↗</span><i></i><time datetime="PT24S">00:24</time></span>
+        <span class="film-strip"><span class="visually-hidden" data-zh="播放">Play</span> <span data-zh="港区实录">Harbor run</span><i></i><time datetime="PT24S">00:24</time></span>
       </a>
     </section>
     <section id="gallery" class="gallery-section">
@@ -173,19 +173,13 @@
   <dialog id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-shell">
       <div class="viewer-head"><h2 id="viewer-title"></h2><button class="close" type="button" aria-label="Close" data-zh-label="关闭">×</button></div>
-      <iframe class="film-embed" title="Gameplay trailer" data-zh-label="实机预告片"
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen
-        referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
-      <video playsinline controls preload="none" hidden
-        data-hd="media/harbor-chase-1080p.mp4" data-compact="media/harbor-chase-compact.mp4" data-lite="media/harbor-chase-lite.mp4"></video>
+      <video playsinline controls preload="none" data-hd="https://media.nobodyiam.com/harbor-chase-1080p.mp4" hidden></video>
       <div class="film-route" hidden>
-        <a class="film-direct" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-zh="打开免登录播放页">Open the sign-in-free player</a>
-        <a class="film-watch" href="#" target="_blank" rel="noopener" data-zh="打开平台播放器" hidden>Open platform player</a>
-        <label for="film-source" data-zh="播放线路">Video source</label>
-        <select id="film-source">
-          <option value="youtube" data-video-id="6X6GTqk0-Yk">YouTube</option>
-          <option value="origin" data-zh="官网 · 1080p">Official site · 1080p</option>
-          <option value="lite" data-zh="官网 · 540p 省流">Official site · 540p data saver</option>
+        <a class="film-direct" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-zh="打开宣传片页面">Open trailer page</a>
+        <label for="film-quality" data-zh="清晰度">Quality</label>
+        <select id="film-quality">
+          <option value="hd">1080p</option>
+          <option value="lite" data-zh="540p 省流">540p data saver</option>
         </select>
       </div>
       <img class="full-photo" alt="" hidden>

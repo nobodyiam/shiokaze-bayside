@@ -106,7 +106,6 @@ h1 em { font-style: inherit; color: var(--orange); }
 h2 { font-size: clamp(2.85rem, 4.8vw, 5rem); line-height: .98; letter-spacing: -.015em; margin: .65rem 0 1rem; }
 .feature-copy > p:last-of-type, .download-intro { color: var(--muted); max-width: 29rem; line-height: 1.7; font-size: 1.02rem; }
 .feature-copy .film-direct { display: inline-block; margin-top: .75rem; }
-[data-film]:not([target="_blank"]) .bili-caption, [data-film][target="_blank"] .site-caption { display: none; }
 .film-poster { display: block; position: relative; border: 1px solid var(--line); overflow: hidden; aspect-ratio: 2.05; isolation: isolate; }
 .film-poster::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #090a0dba, transparent 53%); }
 .film-poster img, .photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .45s ease-out; }
@@ -168,15 +167,14 @@ body:has(dialog[open]) { overflow: hidden; }
 .close { font-size: 1.8rem; line-height: 1; }
 .close:hover, .viewer-controls button:hover { color: var(--orange); }
 .full-photo, video { display: block; width: 100%; max-height: 73dvh; object-fit: contain; background: #090a0c; }
-.film-embed { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; max-height: 73dvh; border: 0; background: #090a0c; }
 .film-direct { margin-right: auto; }
-.film-direct, .film-watch, .trailer-links a { text-decoration: underline; text-underline-offset: .2em; }
+.film-direct, .trailer-links a { text-decoration: underline; text-underline-offset: .2em; }
 .guest-trailer { width: min(94%, 64rem); margin: clamp(1rem, 5vh, 3rem) auto; }
 .guest-trailer h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4vw, 2.8rem); line-height: 1.15; }
 .guest-trailer video { height: auto; aspect-ratio: 16 / 9; }
 .trailer-links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding-block: 1rem; }
 .film-route { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .65rem; padding: .5rem 1rem; font-size: .9rem; }
-.film-route select { color: var(--paper); background: var(--panel); border: 1px solid var(--line); padding: .35rem; font: inherit; }
+.film-route select, .trailer-links select { color: var(--paper); background: var(--panel); border: 1px solid var(--line); padding: .35rem; font: inherit; }
 .counter { font-size: .85rem; color: var(--muted); }
 :lang(zh-CN) h2 { font-size: clamp(2.4rem, 3.75vw, 4rem); font-style: normal; line-height: 1.17; }
 :lang(zh-CN) .viewer-head h2 { font-size: 1.2rem; }

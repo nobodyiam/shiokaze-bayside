@@ -7,17 +7,22 @@
   <meta property="og:title" content="Shiokaze Bayside Run · 潮风湾岸实机预告">
   <meta property="og:image" content="https://g.nobodyiam.com/media/trailer.webp?v=17">
   <link rel="icon" href="media/icon.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
   <script src="language.js?v=13" defer></script>
+  <script src="trailer-media.js?v=1" defer></script>
 </head>
 <body>
   <main class="guest-trailer">
     <h1 data-zh="《潮风湾岸》实机预告">Shiokaze Bayside Run · Gameplay trailer</h1>
-    <video src="media/harbor-chase-lite.mp4" controls playsinline preload="none" width="960" height="540"
+    <video src="https://media.nobodyiam.com/harbor-chase-1080p.mp4" controls playsinline preload="none" width="1920" height="1080"
       aria-label="Gameplay trailer" data-zh-label="实机预告片" poster="media/trailer.webp?v=17"></video>
     <nav class="trailer-links" aria-label="Viewing options" data-zh-label="观看选项">
-      <a href="media/harbor-chase-1080p.mp4" data-zh="观看 1080p 高清版">Watch in 1080p</a>
-      <a href="https://player.bilibili.com/player.html?bvid=BV1KeCLz7EDp&amp;autoplay=1&amp;danmaku=0" target="_blank" rel="noopener" data-zh="用 B 站播放器观看">Watch on Bilibili</a>
+      <label hidden><span data-zh="清晰度">Quality</span>
+        <select id="trailer-quality">
+          <option value="hd">1080p</option>
+          <option value="lite" data-zh="540p 省流">540p data saver</option>
+        </select>
+      </label>
       <a href="./?lang=en#downloads" data-zh-href="./?lang=zh#downloads" data-zh="下载游戏">Download the game</a>
     </nav>
   </main>
