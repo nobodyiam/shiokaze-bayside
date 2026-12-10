@@ -7,110 +7,96 @@ const fullPhoto = viewer.querySelector(".full-photo");
 const photoControls = viewer.querySelector(".viewer-controls");
 const photos = Array.from(document.querySelectorAll("[data-photo]"));
 let activePhoto = 0;
+const embed = viewer.querySelector(".film-embed");
+const watchLink = viewer.querySelector(".film-watch");
+let originalFilm;
 let siteFilm;
-let compatibleFilm;
-let mirrorTimer;
-let probeTimer;
-let probeVideo;
-let probeDeadline;
-let nextAlternative;
 let resumeAt = 0;
 let resumePlaying = true;
+let filmRequest = 0;
+let chosenSource;
+let regionLookup;
+
+async function regionalPlatform() {
+  // GitHub Pages is static. Look up only the country when someone opens the film.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch("https://api.country.is/", {
+      credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal,
+    });
+    if (response.ok) {
+      const {country} = await response.json();
+      if (/^[A-Z]{2}$/.test(country)) return country === "CN" ? "bilibili" : "youtube";
+    }
+  } catch { /* The film can still open if the country service is unreachable. */ }
+  finally { clearTimeout(timeout); }
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return ["Asia/Shanghai", "Asia/Urumqi", "Asia/Chongqing", "Asia/Harbin", "Asia/Kashgar"].includes(zone)
+    ? "bilibili" : "youtube";
+}
+
+function stopFilm() {
+  embed.hidden = watchLink.hidden = video.hidden = true;
+  if (embed.hasAttribute("src")) embed.removeAttribute("src");
+  if (video.hasAttribute("src")) {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+}
 
 function loadFilm(source, from = 0, play = true) {
-  stopProbe();
+  stopFilm();
+  sourceSelect.value = source;
+  const id = sourceSelect.selectedOptions[0].dataset.videoId;
+  if (id) {
+    const isBili = source === "bilibili";
+    const url = new URL(isBili ? "https://player.bilibili.com/player.html" : "https://www.youtube-nocookie.com/embed/" + id);
+    if (isBili) {
+      url.searchParams.set("bvid", id);
+      url.searchParams.set("danmaku", "0");
+    } else {
+      url.searchParams.set("playsinline", "1");
+    }
+    url.searchParams.set("autoplay", play ? "1" : "0");
+    if (from) url.searchParams.set(isBili ? "t" : "start", String(Math.floor(from)));
+    watchLink.href = isBili ? "https://www.bilibili.com/video/" + id + "/" : "https://www.youtube.com/watch?v=" + id;
+    embed.title = viewerTitle.textContent;
+    embed.hidden = watchLink.hidden = false;
+    embed.src = url.href;
+    return;
+  }
   resumeAt = from;
   resumePlaying = play;
-  sourceSelect.value = source;
-  const sources = {origin: siteFilm, mirror: video.dataset.mirror, lite: video.dataset.lite};
-  video.src = sources[source];
-  watchMirror();
-  if (play) video.play().catch(() => { /* The native play control stays available. */ });
+  video.hidden = false;
+  video.src = source === "lite" ? video.dataset.lite : siteFilm;
+  if (play) video.play().catch(() => { /* Keep the native play button available. */ });
 }
 
-function stopProbe() {
-  clearTimeout(probeDeadline);
-  clearTimeout(probeTimer);
-  probeTimer = null;
-  if (!probeVideo) return;
-  probeVideo.oncanplay = probeVideo.onerror = probeVideo.onloadedmetadata = null;
-  probeVideo.removeAttribute("src");
-  probeVideo.load();
-  probeVideo = null;
-}
-
-function probeAlternative() {
-  probeTimer = null;
-  const source = nextAlternative;
-  if (!source || !resumePlaying || sourceSelect.value !== "origin" || !viewer.open) return;
-  // Keep the site request running while checking for actual decodable media.
-  // A fast HTTP error, redirect or HTML challenge must never win this choice.
-  probeVideo = document.createElement("video");
-  probeVideo.preload = "auto";
-  probeVideo.playsInline = true;
-  probeVideo.muted = true;
-  function tryNextSource() {
-    stopProbe();
-    nextAlternative = source === "mirror" && video.dataset.lite ? "lite" : null;
-    scheduleProbe();
-  }
-  probeVideo.onerror = tryNextSource;
-  probeDeadline = setTimeout(tryNextSource, source === "mirror" ? 3500 : 8000);
-  probeVideo.onloadedmetadata = () => {
-    if (video.currentTime) probeVideo.currentTime = video.currentTime;
-  };
-  probeVideo.oncanplay = () => {
-    if ((video.error || video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) && resumePlaying) {
-      loadFilm(source, video.currentTime || resumeAt);
-    } else {
-      stopProbe();
-    }
-  };
-  probeVideo.src = video.dataset[source];
-}
-
-function scheduleProbe() {
-  if (nextAlternative && sourceSelect.value === "origin" && !probeVideo && !probeTimer && resumePlaying) {
-    probeTimer = setTimeout(probeAlternative, nextAlternative === "mirror" ? 500 : 1200);
-  }
-}
-
-function watchMirror() {
-  clearTimeout(mirrorTimer);
-  if (sourceSelect.value === "mirror") mirrorTimer = setTimeout(useSiteFilm, 8000);
-}
-
-function useSiteFilm() {
-  if (viewer.open && !video.hidden && sourceSelect.value === "mirror") {
-    if (nextAlternative) nextAlternative = video.dataset.lite ? "lite" : null;
-    loadFilm("origin", video.currentTime || resumeAt, resumePlaying);
-    scheduleProbe();
-  }
+async function openFilm() {
+  const current = ++filmRequest;
+  if (chosenSource) return loadFilm(chosenSource);
+  sourceSelect.value = "";
+  video.hidden = false;
+  regionLookup ??= regionalPlatform();
+  const preferred = await regionLookup;
+  if (current === filmRequest && viewer.open && !filmRoute.hidden) loadFilm(preferred);
 }
 
 sourceSelect.addEventListener("change", () => {
-  nextAlternative = null;
-  loadFilm(sourceSelect.value, video.currentTime || resumeAt, !video.paused || Boolean(video.error));
+  ++filmRequest;
+  chosenSource = sourceSelect.value;
+  const playing = !video.hasAttribute("src") || !video.paused || Boolean(video.error);
+  loadFilm(chosenSource, video.hidden ? 0 : video.currentTime, playing);
 });
 video.addEventListener("error", () => {
-  if (sourceSelect.value === "mirror") useSiteFilm();
-  else if (sourceSelect.value === "lite" && viewer.open && !video.hidden) {
-    nextAlternative = null;
+  if (!viewer.open || video.hidden) return;
+  if (sourceSelect.value === "lite") loadFilm("origin", video.currentTime || resumeAt, resumePlaying);
+  else if (siteFilm !== originalFilm) {
+    siteFilm = originalFilm;
     loadFilm("origin", video.currentTime || resumeAt, resumePlaying);
-  } else if (sourceSelect.value === "origin" && viewer.open && !video.hidden && siteFilm !== compatibleFilm) {
-    siteFilm = compatibleFilm;
-    loadFilm("origin", video.currentTime || resumeAt, resumePlaying);
-    scheduleProbe();
-  } else scheduleProbe();
-});
-video.addEventListener("waiting", () => {
-  watchMirror();
-  scheduleProbe();
-});
-video.addEventListener("seeking", watchMirror);
-video.addEventListener("canplay", () => {
-  clearTimeout(mirrorTimer);
-  stopProbe();
+  }
 });
 video.addEventListener("play", () => { resumePlaying = true; });
 video.addEventListener("pause", () => { if (!video.error && video.paused) resumePlaying = false; });
@@ -133,26 +119,20 @@ for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
     if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     const isFilm = link.hasAttribute("data-film");
-    video.hidden = filmRoute.hidden = !isFilm;
+    filmRoute.hidden = !isFilm;
     fullPhoto.hidden = photoControls.hidden = isFilm;
     if (isFilm) {
       viewerTitle.textContent = document.querySelector("#film-title").textContent;
       video.poster = document.querySelector(".film-poster img").src;
-      compatibleFilm = link.href;
+      originalFilm = link.href;
       siteFilm = video.dataset.compact && video.canPlayType('video/mp4; codecs="av01.0.08M.08, mp4a.40.2"')
-        ? video.dataset.compact : compatibleFilm;
+        ? video.dataset.compact : originalFilm;
       video.setAttribute("aria-label", viewerTitle.textContent);
     } else {
       showPhoto(photos.indexOf(link));
     }
     viewer.showModal();
-    if (isFilm) {
-      const connection = navigator.connection;
-      const lowBandwidth = connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType);
-      nextAlternative = lowBandwidth ? null : "mirror";
-      loadFilm(lowBandwidth && video.dataset.lite ? "lite" : "origin");
-      scheduleProbe();
-    }
+    if (isFilm) openFilm();
   });
 }
 for (const button of photoControls.querySelectorAll("[data-step]")) {
@@ -166,11 +146,6 @@ viewer.addEventListener("keydown", event => {
 viewer.querySelector(".close").addEventListener("click", () => viewer.close());
 viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
 viewer.addEventListener("close", () => {
-  nextAlternative = null;
-  stopProbe();
-  clearTimeout(mirrorTimer);
-  if (!video.hasAttribute("src")) return;
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
+  ++filmRequest;
+  stopFilm();
 });
