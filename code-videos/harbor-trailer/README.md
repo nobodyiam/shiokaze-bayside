@@ -24,6 +24,6 @@ cd ..
 
 ## 官网播放与域名
 
-[官网宣传片](https://g.nobodyiam.com/trailer.html?lang=zh) 从 `media.nobodyiam.com` 播放。更新影片时，将 `docs/media/` 下的三个 `harbor-chase-*.mp4` 以原文件名上传到 R2 桶 `shiokaze-bayside-trailers` 的根目录。边缘缓存有效期为一小时。
+[官网宣传片](https://race.nobodyiam.com/trailer?lang=zh) 从 `media.nobodyiam.com` 播放。更新影片时，将 `docs/media/` 下的三个 `harbor-chase-*.mp4` 以原文件名上传到 R2 桶 `shiokaze-bayside-trailers` 的根目录。边缘缓存有效期为一小时。
 
 Cloudflare Pages 项目名为 `shiokaze-bayside-media`。生产环境的 R2 绑定名为 `TRAILERS`，[播放服务](media-worker.js) 通过它读取视频。项目的自定义域名是 `media.nobodyiam.com`。在 DNSPod 的 `nobodyiam.com` 下，主机记录 `media` 的类型为 `CNAME`，值为 `shiokaze-bayside-media.pages.dev`，使用默认线路。

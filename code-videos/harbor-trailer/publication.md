@@ -1,6 +1,6 @@
 # 《潮风湾岸》宣传片投稿文案
 
-[对外分享用的官网免登录播放页](https://g.nobodyiam.com/trailer.html?lang=zh)
+[对外分享用的官网免登录播放页](https://race.nobodyiam.com/trailer?lang=zh)
 
 ## [哔哩哔哩](https://www.bilibili.com/video/BV1KeCLz7EDp/)
 
@@ -10,7 +10,7 @@
 
 《潮风湾岸》是一款可以自由驾驶、也可以追逐竞速的独立游戏。在同一个局域网里，最多四人可以各开一台定制车，一起跑港湾。这支 24 秒预告全部取自实机。
 
-试玩下载（Windows / macOS）：https://g.nobodyiam.com/?lang=zh#downloads
+试玩下载（Windows / macOS）：https://race.nobodyiam.com/?lang=zh#downloads
 
 配乐：《Pure Raceway》— MintoDog（CC0）。
 
@@ -24,6 +24,6 @@ A red Z roars through the tunnel. A white R32 catches up at the bend. Follow the
 
 Cruise the coast on your own or race with up to three friends on the same local network. Pick your car, change its paint and tuning, and meet on the harbor bridge.
 
-Play on Windows or macOS: https://g.nobodyiam.com/?lang=en#downloads
+Play on Windows or macOS: https://race.nobodyiam.com/?lang=en#downloads
 
 Music: “Pure Raceway” by MintoDog (CC0).

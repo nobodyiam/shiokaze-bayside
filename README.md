@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://g.nobodyiam.com/?lang=zh) · [下载 v0.13.1](https://g.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://race.nobodyiam.com/?lang=zh) · [下载 v0.13.1](https://race.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
@@ -10,13 +10,13 @@
 
 | 你的电脑 | 下载 v0.13.1 | 解压后打开 |
 | --- | --- | --- |
-| Apple 芯片 Mac | [macOS Metal 版](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
+| Apple 芯片 Mac | [macOS Metal 版](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://g.nobodyiam.com/?lang=zh#downloads)
+官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://race.nobodyiam.com/?lang=zh#downloads)
 
-完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://g.nobodyiam.com/mac-install.html?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
+完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://race.nobodyiam.com/mac-install?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
 游戏启动时跟随系统语言，中文系统显示简体中文，其他系统显示英文。在车库点「全屏」或按 **F11** 可切换全屏和窗口。比赛中也能用 F11，下次启动会记住选择。
 

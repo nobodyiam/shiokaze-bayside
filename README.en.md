@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://g.nobodyiam.com/?lang=en) · [Download v0.13.1](https://g.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.13.1](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
@@ -10,15 +10,15 @@ Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of fiv
 
 | Your computer | Download v0.13.1 | Open after extracting |
 | --- | --- | --- |
-| Apple silicon Mac | [macOS Metal build](https://g.nobodyiam.com/mac-install.html?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
-| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://g.nobodyiam.com/mac-install.html?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
+| Apple silicon Mac | [macOS Metal build](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
+| Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
 | Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
-The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://g.nobodyiam.com/?lang=en#downloads)
+The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://race.nobodyiam.com/?lang=en#downloads)
 
 The game uses Simplified Chinese on Chinese-language systems and English elsewhere. Choose **Full Screen** in the garage or press **F11** at any time, including during a race. Your display choice is saved for the next launch.
 
-Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://g.nobodyiam.com/mac-install.html?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
+Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://race.nobodyiam.com/mac-install?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
 For a first drive, press **1** in the garage to pick the Devil Z, then **Enter** for Free Drive. Use **W / S** for throttle and brake and **A / D** to steer. Press **C** twice for the driver's seat. Listen to the exhaust as you enter the tunnel, brake before the exit, and ease off the pedal as the front tires bite into the first left.
 
