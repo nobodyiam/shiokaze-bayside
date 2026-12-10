@@ -15,10 +15,9 @@ let resumeAt = 0;
 let resumePlaying = true;
 let filmRequest = 0;
 let chosenSource;
-let regionLookup;
+const biliPlayerURL = "https://player.bilibili.com/player.html?bvid=BV1KeCLz7EDp&autoplay=1&danmaku=0";
 
-async function regionalPlatform() {
-  // GitHub Pages is static. Look up only the country when someone opens the film.
+async function isMainlandVisitor() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
   try {
@@ -27,14 +26,25 @@ async function regionalPlatform() {
     });
     if (response.ok) {
       const {country} = await response.json();
-      if (/^[A-Z]{2}$/.test(country)) return country === "CN" ? "bilibili" : "youtube";
+      if (/^[A-Z]{2}$/.test(country)) return country === "CN";
     }
   } catch { /* The film can still open if the country service is unreachable. */ }
   finally { clearTimeout(timeout); }
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return ["Asia/Shanghai", "Asia/Urumqi", "Asia/Chongqing", "Asia/Harbin", "Asia/Kashgar"].includes(zone)
-    ? "bilibili" : "youtube";
+  return ["Asia/Shanghai", "Asia/Urumqi", "Asia/Chongqing", "Asia/Harbin", "Asia/Kashgar"].includes(zone);
 }
+
+// Prepare real links before a click so the browser can open the player as a user gesture.
+const mainlandReady = isMainlandVisitor().then(mainland => {
+  if (mainland) {
+    for (const link of document.querySelectorAll("[data-film]")) {
+      link.href = biliPlayerURL;
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
+  }
+  return mainland;
+});
 
 function stopFilm() {
   embed.hidden = watchLink.hidden = video.hidden = true;
@@ -51,17 +61,11 @@ function loadFilm(source, from = 0, play = true) {
   sourceSelect.value = source;
   const id = sourceSelect.selectedOptions[0].dataset.videoId;
   if (id) {
-    const isBili = source === "bilibili";
-    const url = new URL(isBili ? "https://player.bilibili.com/player.html" : "https://www.youtube-nocookie.com/embed/" + id);
-    if (isBili) {
-      url.searchParams.set("bvid", id);
-      url.searchParams.set("danmaku", "0");
-    } else {
-      url.searchParams.set("playsinline", "1");
-    }
+    const url = new URL("https://www.youtube-nocookie.com/embed/" + id);
+    url.searchParams.set("playsinline", "1");
     url.searchParams.set("autoplay", play ? "1" : "0");
-    if (from) url.searchParams.set(isBili ? "t" : "start", String(Math.floor(from)));
-    watchLink.href = isBili ? url.href : "https://www.youtube.com/watch?v=" + id;
+    if (from) url.searchParams.set("start", String(Math.floor(from)));
+    watchLink.href = "https://www.youtube.com/watch?v=" + id;
     embed.title = viewerTitle.textContent;
     embed.hidden = watchLink.hidden = false;
     embed.src = url.href;
@@ -74,18 +78,7 @@ function loadFilm(source, from = 0, play = true) {
   if (play) video.play().catch(() => { /* Keep the native play button available. */ });
 }
 
-async function openFilm() {
-  const current = ++filmRequest;
-  if (chosenSource) return loadFilm(chosenSource);
-  sourceSelect.value = "";
-  video.hidden = false;
-  regionLookup ??= regionalPlatform();
-  const preferred = await regionLookup;
-  if (current === filmRequest && viewer.open && !filmRoute.hidden) loadFilm(preferred);
-}
-
 sourceSelect.addEventListener("change", () => {
-  ++filmRequest;
   chosenSource = sourceSelect.value;
   const playing = !video.hasAttribute("src") || !video.paused || Boolean(video.error);
   loadFilm(chosenSource, video.hidden ? 0 : video.currentTime, playing);
@@ -114,11 +107,28 @@ function showPhoto(index) {
   viewer.querySelector(".counter").textContent = `${activePhoto + 1} / ${photos.length}`;
 }
 
-for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
-  link.addEventListener("click", event => {
-    if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+for (const link of document.querySelectorAll("[data-film], [data-site-film], [data-photo]")) {
+  link.addEventListener("click", async event => {
+    const current = ++filmRequest;
+    if (link.target === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!viewer.showModal) return;
     event.preventDefault();
-    const isFilm = link.hasAttribute("data-film");
+    if (link.hasAttribute("data-film")) {
+      const mainland = await mainlandReady;
+      if (current !== filmRequest) return;
+      if (mainland) {
+        // A very early click can precede the lookup. Some browsers then deny a new tab.
+        const tab = window.open("about:blank", "_blank");
+        if (tab) {
+          tab.opener = null;
+          tab.location.replace(biliPlayerURL);
+        } else {
+          window.location.assign(biliPlayerURL);
+        }
+        return;
+      }
+    }
+    const isFilm = !link.hasAttribute("data-photo");
     filmRoute.hidden = !isFilm;
     fullPhoto.hidden = photoControls.hidden = isFilm;
     if (isFilm) {
@@ -132,7 +142,7 @@ for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
       showPhoto(photos.indexOf(link));
     }
     viewer.showModal();
-    if (isFilm) openFilm();
+    if (isFilm) loadFilm(link.hasAttribute("data-site-film") ? "lite" : chosenSource || "youtube");
   });
 }
 for (const button of photoControls.querySelectorAll("[data-step]")) {
