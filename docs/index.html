@@ -15,9 +15,9 @@
   <title data-zh="潮风湾岸 · 公开试玩">Shiokaze Bayside Run · Public playtest</title>
   <link rel="icon" href="media/icon.png">
   <link rel="preload" href="fonts/barlow-condensed-800-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="language.js?v=13" defer></script>
-  <script src="site.js?v=18" defer></script>
+  <script src="site.js?v=19" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-zh="跳到主要内容">Skip to content</a>
@@ -49,7 +49,7 @@
           <p class="hero-lead" data-zh="现在可以和家人一起开上港区大桥了。同一局域网最多四人，沿海堤兜风，或并排等一盏绿灯。超车时留点空间，小心擦到身旁的车。">Meet on the harbor bridge. Up to four drivers can cruise or race on the same home network. Leave room when you overtake. A sideswipe can send both cars wide.</p>
           <div class="actions">
             <a class="button primary" href="#downloads"><span class="icon download-icon" aria-hidden="true"></span><span data-zh="下载试玩版">Download playtest</span></a>
-            <a class="button secondary" href="media/harbor-chase-1080p.mp4" data-film><span class="play-icon" aria-hidden="true"></span><span data-zh="观看实录">Watch gameplay</span></a>
+            <a class="button secondary" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-film><span class="play-icon" aria-hidden="true"></span><span data-zh="观看实录">Watch gameplay</span></a>
           </div>
         </div>
         <div class="hero-foot">
@@ -75,7 +75,7 @@
         <h2 id="film-title" data-zh="冲出隧道，抢进内弯">Out of the tunnel. Into the turn.</h2>
         <p data-zh="红色 Z 贴着隧道地面掠过，白色 R32 在下一个弯口并了上来。跟着两台车过桥，坐进雨中的驾驶舱，一路追到入夜的港区。片中配乐为 MintoDog 的《Pure Raceway》。">A red Z roars past in the tunnel. A white R32 draws alongside at the bend. Follow them across the bridge, slip behind the wheel in the rain, and chase the taillights into the harbor after dark. The soundtrack is MintoDog’s “Pure Raceway”.</p>
       </div>
-      <a class="film-poster" href="media/harbor-chase-1080p.mp4" data-film>
+      <a class="film-poster" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-film>
         <img src="media/trailer.webp?v=17" loading="lazy" alt="">
         <span class="film-play"><span class="play-icon" aria-hidden="true"></span></span>
         <span class="film-strip"><span class="visually-hidden" data-zh="播放">Play</span> <span data-zh="港区实录">Harbor run</span><i></i><time datetime="PT24S">00:24</time></span>
@@ -172,9 +172,10 @@
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen
         referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
       <video playsinline controls preload="none" hidden
-        data-compact="media/harbor-chase-compact.mp4" data-lite="media/harbor-chase-lite.mp4"></video>
+        data-hd="media/harbor-chase-1080p.mp4" data-compact="media/harbor-chase-compact.mp4" data-lite="media/harbor-chase-lite.mp4"></video>
       <div class="film-route" hidden>
-        <a class="film-watch" href="#" target="_blank" rel="noopener" data-zh="在平台观看" hidden>Watch on platform</a>
+        <a class="film-direct" href="trailer.html?lang=en" data-zh-href="trailer.html?lang=zh" data-zh="官网直播（免登录）">Watch without signing in</a>
+        <a class="film-watch" href="#" target="_blank" rel="noopener" data-zh="打开平台播放器" hidden>Open platform player</a>
         <label for="film-source" data-zh="播放线路">Video source</label>
         <select id="film-source">
           <option value="" data-zh="正在选择线路…" disabled hidden>Selecting source…</option>

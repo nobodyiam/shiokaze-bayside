@@ -61,7 +61,7 @@ function loadFilm(source, from = 0, play = true) {
     }
     url.searchParams.set("autoplay", play ? "1" : "0");
     if (from) url.searchParams.set(isBili ? "t" : "start", String(Math.floor(from)));
-    watchLink.href = isBili ? "https://www.bilibili.com/video/" + id + "/" : "https://www.youtube.com/watch?v=" + id;
+    watchLink.href = isBili ? url.href : "https://www.youtube.com/watch?v=" + id;
     embed.title = viewerTitle.textContent;
     embed.hidden = watchLink.hidden = false;
     embed.src = url.href;
@@ -124,7 +124,7 @@ for (const link of document.querySelectorAll("[data-film], [data-photo]")) {
     if (isFilm) {
       viewerTitle.textContent = document.querySelector("#film-title").textContent;
       video.poster = document.querySelector(".film-poster img").src;
-      originalFilm = link.href;
+      originalFilm = video.dataset.hd;
       siteFilm = video.dataset.compact && video.canPlayType('video/mp4; codecs="av01.0.08M.08, mp4a.40.2"')
         ? video.dataset.compact : originalFilm;
       video.setAttribute("aria-label", viewerTitle.textContent);

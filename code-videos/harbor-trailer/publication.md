@@ -1,5 +1,7 @@
 # 《潮风湾岸》宣传片投稿文案
 
+[对外分享用的官网免登录播放页](https://g.nobodyiam.com/trailer.html?lang=zh)
+
 ## [哔哩哔哩](https://www.bilibili.com/video/BV1KeCLz7EDp/)
 
 **《潮风湾岸》实机预告｜从雨中大桥追到夜港**
