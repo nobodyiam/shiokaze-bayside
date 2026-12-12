@@ -47,6 +47,12 @@ func _test() -> void:
 	check(game.time_button.text.contains("黄昏" if chinese else "Dusk") and game.buttons[0].text.contains("恶魔 Z" if chinese else "Devil Z"),
 		"garage options and vehicle names use the selected language")
 	check(game.profile_button.text.contains("车手 1" if chinese else "Driver 1"),"the generated driver name is localized")
+	check(game.quit_button.text==("退出游戏" if chinese else "Quit Game") and game.quit_button.is_visible_in_tree()
+		and game.quit_button.get_global_rect().end.y<=root.get_visible_rect().end.y,
+		"the localized quit button fits inside the garage window")
+	var play := game.harbor_button.find_valid_focus_neighbor(SIDE_BOTTOM) as Button
+	check(play!=null and play.find_valid_focus_neighbor(SIDE_BOTTOM)==game.quit_button and game.harbor_button.has_focus(),
+		"the D-pad can reach Quit below the play options while Chase keeps initial focus")
 	game.profiles.name_account("晴天",false)
 	game._open_accounts()
 	check(game.garage_panel.entries.get_item_text(1).contains("晴天") and game.garage_panel.heading.text==("本机车手账号" if chinese else "Local Drivers"),
@@ -68,6 +74,7 @@ func _test() -> void:
 	game.primed_port_modes[Vector3i(game.picked,1,0)] = true
 	game._start_harbor()
 	game._run_step(1.0/60,0.5,0.0,0.0)
+	check(not game.quit_button.is_visible_in_tree(),"the quit button stays in the garage")
 	check(game.dash.text.contains("港区大桥" if chinese else "Harbor Bridge") and game.standings.visible and game.standings.place==5
 		and game.standings.gap_caption==("距上一名" if chinese else "Gap ahead"),
 		"the chase HUD translates the route and race position")

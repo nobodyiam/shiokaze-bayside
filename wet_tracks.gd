@@ -23,7 +23,7 @@ func clear() -> void:
 	dirty = true
 	commit()
 
-func record(axle: int, row: int, contact: Vector3, seconds: float, breadth := Vector2.ZERO, rubber := Vector2.ZERO) -> void:
+func record(axle: int, row: int, contact: Vector3, seconds: float, breadth := Vector2(0.115,0.115), rubber := Vector2.ZERO) -> void:
 	# Sample at metre boundaries, independently of speed and frame rate. Only
 	# consecutive measurements can join into a track after a teleport or restart.
 	var end := Vector4(contact.x,contact.y,seconds,fposmod(contact.z,LAP))
@@ -35,10 +35,15 @@ func record(axle: int, row: int, contact: Vector3, seconds: float, breadth := Ve
 		sections[axle] = shape
 	if end.w-start.w < -0.5*LAP:
 		end.w += LAP
+	elif end.w-start.w > 0.5*LAP:
+		end.w -= LAP
 	var travel := end.w-start.w
-	if travel<=0.0 or travel>5.0 or seconds-start.z>0.1:
+	if travel==0.0 or absf(travel)>5.0 or seconds-start.z>0.1:
 		return
-	for metre in range(floori(start.w)+1,floori(end.w)+1):
+	var step := 1 if travel>0.0 else -1
+	var first := floori(start.w)+1 if step>0 else ceili(start.w)-1
+	var stop := floori(end.w)+1 if step>0 else ceili(end.w)-1
+	for metre in range(first,stop,step):
 		var t := (metre-start.w)/travel
 		var sample := start.lerp(end,t)
 		var section := prior.lerp(shape,t)

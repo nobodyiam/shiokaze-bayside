@@ -136,12 +136,13 @@ func _loaded(id: int) -> void:
 func _input_batch(id: int, seq: int, batch: PackedVector4Array, mask: int) -> void:
 	if drivers.has(id): drivers[id].receive(seq,batch,mask)
 
-func advance(dt: float, input: Vector4, digital: bool, look: float) -> void:
+func advance(dt: float, input: Vector4, digital: bool, look: float, turn := false) -> void:
 	if not on_course or session.phase!=Session.DRIVING: return
+	var action := Driver.STOP if game.lan_panel.visible else (Driver.TURN if turn else 0)
 	if session.hosting():
-		_host_step(dt,input,digital)
+		_host_step(dt,input,digital,action)
 	else:
-		_client_step(dt,input,digital)
+		_client_step(dt,input,digital,action)
 	if not local_driver: return
 	game.elapsed = maxf(0.0,(tick if session.hosting() else display_tick)*STEP)
 	if session.racing: _lights()
@@ -150,25 +151,27 @@ func advance(dt: float, input: Vector4, digital: bool, look: float) -> void:
 		if tick%3==0: _send_frame()
 		session.check_complete()
 
-func _host_step(dt: float, input: Vector4, digital: bool) -> void:
+func _host_step(dt: float, input: Vector4, digital: bool, action: int) -> void:
 	tick += 1
 	if tick<=0:
 		for id in drivers:
 			if id!=1: drivers[id].consume()
 		return
 	var fleet = game.traffic
-	fleet.tick(dt,local_driver.route_s,Vector3(local_driver.route_s,local_driver.lateral,local_driver.speed_value))
+	fleet.tick(dt,local_driver.route_s,Vector3(local_driver.route_s,local_driver.lateral,local_driver.road_motion.y))
 	var finish: float = game.START+session.laps*game.track.length
 	for id in drivers:
 		var actor: Driver = drivers[id]
 		if session.scores[id].time>=0:
 			# Let a finisher roll out under braking instead of parking on the timing line.
 			actor.last_input = Vector4(0,0.22,0,0)
+			actor.command = Driver.STOP
 		elif id==1:
 			actor.last_input = input
 			actor.digital = digital
+			actor.command = action
 		else: actor.consume()
-		actor.step(dt,actor.last_input,actor.digital,fleet,true)
+		actor.step(dt,actor.last_input,actor.digital,fleet,true,actor.command)
 	contact.advance(drivers,tick,dt)
 	for id in drivers:
 		var actor: Driver = drivers[id]
@@ -215,7 +218,7 @@ func _receive_frame(frame: Dictionary, correction: Array) -> void:
 	for seq in history.keys():
 		if seq<=ack: history.erase(seq)
 		elif history[seq][2] and frame.tick>=0 and session.scores.get(id,{}).get("time",-1)<0:
-			local_driver.step(STEP,history[seq][0],history[seq][1],game.traffic,false)
+			local_driver.step(STEP,history[seq][0],history[seq][1],game.traffic,false,history[seq][3])
 	if not first:
 		var delta := before-Vector2(local_driver.race_station,local_driver.lateral)
 		correction_offset = (correction_offset+delta).limit_length(2.0) if delta.length()<6.0 else Vector2.ZERO
@@ -223,7 +226,7 @@ func _receive_frame(frame: Dictionary, correction: Array) -> void:
 	frames.append(frame)
 	while frames.size()>6: frames.pop_front()
 
-func _client_step(dt: float, input: Vector4, digital: bool) -> void:
+func _client_step(dt: float, input: Vector4, digital: bool, action: int) -> void:
 	if frames.is_empty(): return
 	# Keep a short interpolation buffer while allowing at most one snapshot of extrapolation.
 	var age := minf(6.0,session.snapshot_age_ms(frames[-1].sent)*RATE/1000.0)
@@ -240,7 +243,7 @@ func _client_step(dt: float, input: Vector4, digital: bool) -> void:
 	var fraction := clampf((sample_tick-older.tick)/maxf(1.0,newer.tick-older.tick),0,1)
 	_show_fleet(older.fleet,newer.fleet,fraction,dt)
 	if session.scores.get(session.local_id(),{}).get("time",-1)<0:
-		_predict_input(dt,input,digital)
+		_predict_input(dt,input,digital,action)
 	correction_offset *= exp(-dt*15.0)
 	# Compare nearby bumpers on the same host tick. A five-tick visual delay on
 	# just the leading car would place it inside its pursuer at highway speed.
@@ -255,24 +258,28 @@ func _client_step(dt: float, input: Vector4, digital: bool) -> void:
 		var pose: PackedFloat64Array = newer.poses[id].duplicate()
 		var prior: PackedFloat64Array = older.poses.get(id,pose)
 		for i in pose.size(): pose[i] = lerpf(prior[i],pose[i],fraction)
+		pose[3] = lerp_angle(prior[3],newer.poses[id][3],fraction)
 		var distance := Vector2(game.track.station_gap(reference.x,pose[0]),pose[1]-reference.y).length()
 		var weight := 1.0-smoothstep(10.0,28.0,distance)
 		pose[0] += alignment.x*weight
 		pose[1] += alignment.y*weight
 		_pose_remote(id,pose,dt)
 
-func _predict_input(dt: float, input: Vector4, digital: bool) -> void:
+func _predict_input(dt: float, input: Vector4, digital: bool, action: int) -> void:
 	sequence += 1
 	var live := display_tick>0.0
-	history[sequence] = [input,digital,live]
+	history[sequence] = [input,digital,live,action]
 	history.erase(sequence-120)
-	if live: local_driver.step(dt,input,digital,game.traffic,false)
+	if live: local_driver.step(dt,input,digital,game.traffic,false,action)
 	if sequence%2==0:
 		var batch := PackedVector4Array()
 		var mask := 0
 		for seq in range(maxi(1,sequence-5),sequence+1):
 			if not history.has(seq): continue
 			if history[seq][1]: mask |= 1<<batch.size()
+			# Low byte contains keyboard flags. Each sample has two extra
+			# bits for a one-shot turn or a brake-only room/timeout stop.
+			mask |= int(history[seq][3])<<(8+2*batch.size())
 			batch.append(history[seq][0])
 		session.controls.rpc_id(1,epoch,sequence,batch,mask)
 
@@ -317,6 +324,9 @@ func _present(dt: float, look: float) -> void:
 	game.lateral = actor.lateral+correction_offset.y
 	game.lateral_v = actor.lateral_v
 	game.speed_value = actor.speed_value
+	game.facing = actor.facing
+	game.turn_radius = actor.turn_radius
+	game.turn_elapsed = actor.turn_elapsed
 	game.heading_offset = actor.heading_offset
 	game.lateral_acceleration = actor.lateral_acceleration
 	game.steer_echo = actor.steer_echo
@@ -328,8 +338,8 @@ func _present(dt: float, look: float) -> void:
 	game.tyre_scrub = actor.tyre_scrub
 	game.driven_slip = actor.driven_slip
 	game.lean = clampf(-actor.lateral_acceleration*0.004,-0.056,0.056)
-	game.free_distance = maxf(0,actor.race_station-actor.start_station)
-	game.free_lap = 1+floori(game.free_distance/game.track.length)
+	game.free_distance = actor.distance_driven
+	game.free_lap = maxi(game.free_lap,1+floori((actor.race_station-actor.start_station)/game.track.length))
 	game._drive_audio()
 	var new_contact: bool = actor.hit_count>game.hits
 	if new_contact: game._event(tr("Contact"),0.9)
@@ -343,7 +353,7 @@ func _present(dt: float, look: float) -> void:
 	game.body_sound.follow(actor.contact_patch,actor.contact_sound.x if new_contact else 0.0,
 		actor.contact_sound.y,actor.contact_sound.z,dt)
 	game.rail_sound.follow(actor.rail.spot,actor.rail.attack if new_contact else 0.0,actor.rail.rub,actor.speed_value,dt)
-	game._place(dt,actor.last_input.y>0.04,look)
+	game._place(dt,actor.brake_lights,look)
 	game._drive_headlamps(dt)
 	if game.car.r32_instruments:
 		game.car.r32_instruments.advance(dt,actor.transmission.rpm,maxf(actor.throttle,actor.transmission.rev_match),

@@ -2,6 +2,11 @@ extends RefCounted
 # Redline road speeds relative to terminal speed. Sixth is an overdrive:
 # aerodynamic terminal speed comes before the engine runs out of revs.
 const REDLINES := [0.18, 0.32, 0.48, 0.65, 0.82, 1.105]
+const REVERSE_LIMIT := 12.5 # m/s
+const REVERSE_DELAY := 0.32
+var reverse_hold := 0.0
+var backing: bool:
+	get: return gear<0
 var gear := 1
 var rpm := 0.0
 var shift_left := 0.0
@@ -12,6 +17,7 @@ var coupling := 1.0
 var takeup := 0.0
 
 func reset(speed: float, top: float) -> void:
+	reverse_hold = 0.0
 	gear = 1
 	while gear < REDLINES.size() and speed > top * REDLINES[gear-1]:
 		gear += 1
@@ -22,7 +28,27 @@ func reset(speed: float, top: float) -> void:
 	coupling = 1.0
 	takeup = 0.0
 
+# Map player controls to mechanical throttle and service brake. Automated
+# stops (room menu, lost input, finishers) never request a gear change.
+func pedals(dt: float, speed: float, gas: float, brake: float, parking: float) -> Vector2:
+	if speed>0.01 or parking>0.0 or gas>0.04 or brake<0.15 or backing:
+		reverse_hold = 0.0
+	else:
+		reverse_hold += dt
+	if reverse_hold>=REVERSE_DELAY:
+		reset(0.0,REVERSE_LIMIT)
+		gear = -1
+	elif backing and speed<=0.01 and gas>0.04 and brake<=0.04:
+		reset(0.0,REVERSE_LIMIT)
+	if backing:
+		return Vector2(brake if parking==0.0 else 0.0,gas)
+	return Vector2(gas,brake)
+
 func torque(dt: float, speed: float, top: float, throttle := 0.0, extra_wheel_speed := 0.0) -> float:
+	if backing:
+		var revs := clampf((speed+extra_wheel_speed)/REVERSE_LIMIT,0.0,1.0)
+		rpm = lerpf(rpm,maxf(0.22*throttle,revs),1.0-exp(-dt*12.0))
+		return 0.56*lerpf(0.88,1.0,rpm)
 	var fraction := speed/top
 	shift_left = maxf(0.0,shift_left-dt)
 	if shift_left == 0:

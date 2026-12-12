@@ -12,21 +12,28 @@ var previous_speed := 0.0
 var lift_angle := 0.0
 var lift_rate := 0.0
 
+static func high_speed(speed: float) -> float:
+	# Keep some change in perspective for the long sixth gear of tuned cars.
+	return 0.76*smoothstep(26.0,80.0,speed)+0.24*smoothstep(68.0,116.0,speed)
+
 func follow(dt: float, road: Track, station: float, lane: float, lane_speed: float, car: Car, side_load: float,
-		fleet: Array[Dictionary], rivals: Array, snap: bool) -> void:
+		fleet: Array[Dictionary], rivals: Array, snap: bool, direction := 1.0, backing := false, turning := false) -> void:
 	var size: Vector3 = car.spec.size
 	var velocity: Vector3 = car.velocity
 	var speed := velocity.length()
 	var rolling := smoothstep(2.0,18.0,speed)
 	var fast := smoothstep(6.0,89.0,speed)
+	var rush := high_speed(speed)
 	var pose: Transform3D = car.global_transform
 	var body_yaw := atan2(pose.basis.z.x,pose.basis.z.z)
+	if backing: body_yaw += PI
 	var travel_yaw := lerp_angle(body_yaw,atan2(-velocity.x,-velocity.z),rolling)
 	# Sight a point along the driven lane. A chord sees the exit of a bend
 	# without pointing across the infield at the tangent beyond the corner.
 	var ahead := clampf(2.1*speed,9.0,142.0)
 	var future_lane := clampf(lane+lane_speed*0.50,-5.3,5.3)
-	var sight: Vector3 = road.point(station+ahead,future_lane)-pose.origin
+	var sight: Vector3 = road.point(station+direction*ahead,future_lane)-pose.origin
+	if turning: sight = -pose.basis.z*ahead
 	var yaw := lerp_angle(travel_yaw,atan2(-sight.x,-sight.z),0.84*rolling)
 	var longitudinal := (speed-previous_speed)/dt if dt>0.0 and not snap else 0.0
 	previous_speed = speed
@@ -47,7 +54,9 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 
 	var back := Vector3(sin(arm.x),0,cos(arm.x))
 	var right := Vector3(back.z,0,-back.x)
-	var reach := 0.49*size.z+1.50*size.x+0.38*fast+arm.z
+	# Drop closer to the road as the lens opens. Move forward with it to
+	# keep the rear tyres large enough to read a slide against the markings.
+	var reach := 0.49*size.z+1.50*size.x+0.38*fast-0.64*rush+arm.z
 	var desired := pose.origin+back*reach+right*arm.y
 	# Constrain the boom in the local road cross-section. The outside edge
 	# of a banked bend and the tunnel wall are at different world heights.
@@ -63,13 +72,14 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 		eye_lane = clampf(eye_lane,-limit,limit)
 		desired.x = bed.x+across.x*eye_lane
 		desired.z = bed.z+across.z*eye_lane
-	desired.y = road.point(eye_s,eye_lane).y+size.y+0.56+0.21*fast-0.20*arm.z
+	desired.y = road.point(eye_s,eye_lane).y+size.y+0.56+0.21*fast-0.48*rush-0.20*arm.z
 	# Swing up at a fixed radius when a following car fills the normal
 	# view. Simply shortening the boom cuts off the boot and rear wheels.
 	var pivot := pose.origin+Vector3.UP*(0.62*size.y)
 	var boom := desired-pivot
 	var side_axis := Vector3(boom.z,0,-boom.x).normalized()
-	var visible_tail := pose*Vector3(0,0.31*size.y,size.z*0.42)
+	var bumper := -size.z if backing else size.z
+	var visible_tail := pose*Vector3(0,0.31*size.y,bumper*0.42)
 	var half_tail := pose.basis.x*(0.40*size.x)
 	var required := Vector2.ZERO
 	for actor in fleet:
@@ -94,7 +104,7 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 		if next<required.x: lift_rate = maxf(0.0,lift_rate)
 	eye = pivot+boom.rotated(side_axis,-lift_angle)
 
-	fov = lerpf(59.5,73.0,fast)
+	fov = lerpf(59.5,73.0,fast)+8.0*rush+3.0*arm.z
 	var subject := pose.origin+Vector3.UP*(size.y*0.49)
 	var to_subject := subject-eye
 	var aim := lerp_angle(arm.x,atan2(-to_subject.x,-to_subject.z),lerpf(0.45,1.0,smoothstep(0.04,0.55,lift_angle)))
@@ -107,7 +117,7 @@ func follow(dt: float, road: Track, station: float, lane: float, lane_speed: flo
 	# frame. A high arm can otherwise trade a clear car for a view of tarmac.
 	var lower := PI*0.5
 	for side: float in [-1,1]:
-		var sill := pose*Vector3(side*size.x*0.48,0.10,size.z*0.50)-eye
+		var sill := pose*Vector3(side*size.x*0.48,0.10,bumper*0.50)-eye
 		lower = minf(lower,atan2(sill.y,sill.dot(forward)))
 	var exit_ray := pose.origin+sight-eye
 	var upper := atan2(exit_ray.y,exit_ray.dot(forward))

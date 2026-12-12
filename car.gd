@@ -573,7 +573,8 @@ func highway_pose(p: Vector3, heading: float, speed: float, lean: float, steer: 
 	var yaw_rate := angle_difference(yaw,heading)/dt if dt>0.0 else 0.0
 	var yaw_accel := (yaw_rate-previous_yaw_rate)/dt if dt>0.0 and is_finite(previous_yaw_rate) else 0.0
 	previous_yaw_rate = yaw_rate if dt>0.0 else NAN
-	var acceleration := clampf((speed-velocity.length())/dt,-32.0,20.0) if dt>0.0 else 0.0
+	var last_speed := -velocity.length() if velocity.dot(basis.z)>0.0 else velocity.length()
+	var acceleration := clampf((speed-last_speed)/dt,-32.0,20.0) if dt>0.0 else 0.0
 	if absf(contact_accel)>absf(acceleration): acceleration = clampf(contact_accel,-42.0,28.0)
 	position = p
 	yaw = heading

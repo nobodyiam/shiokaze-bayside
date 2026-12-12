@@ -114,30 +114,34 @@ func tyre_grip(spec: Dictionary, speed: float, curvature: float, bank: float, fi
 	var normal := (9.81/sqrt(1.0+profile.y*profile.y)+profile.z*speed*speed)*cos(bank)+curvature*speed*speed*sin(bank)
 	return (normal+float(spec.get("aero_grip",0.0))*speed*speed*air_pressure+0.16*(spec.grip-4.3))*lerpf(1.11,0.82,film)
 
+func corner_speed_squared(station: float, spec: Dictionary, reserve: float, across: float, profile: Vector3) -> float:
+	var bend := curvature_at(station)
+	var roll := bank_at(station)
+	# The outside lane follows a longer arc around the same turn centre.
+	bend /= maxf(0.8,1.0+across*bend*cos(roll))
+	var friction := reserve*lerpf(1.11,0.82,weather.road_film(station,self,across))
+	var downforce := float(spec.get("aero_grip",0.0))
+	var coefficient := absf(bend)*cos(roll)-friction*(bend*sin(roll)+profile.z*cos(roll)+downforce)
+	if coefficient<=0.00001: return INF
+	var gravity := 9.81/sqrt(1.0+profile.y*profile.y)
+	var support: float = friction*(gravity*cos(roll)+0.16*(spec.grip-4.3))+signf(bend)*gravity*sin(roll)
+	return support/coefficient
+
 func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, across := 0.0) -> float:
 	# Work back from each upcoming radius at the available braking rate.
 	# Solve the same bank, water-film and downforce balance as the player
 	# for speed squared, retaining some tyre force for lane changes.
 	var squared: float = spec.top*spec.top
-	var downforce := float(spec.get("aero_grip",0.0))
 	var height := vertical_profile(s).x
 	# Fixed road stations give a continuous brake target as the car moves.
 	var first := floori(s/24.0)
 	for sample_index in range(first,first+21):
 		var station := maxf(s,sample_index*24.0)
 		var distance := station-s
-		var bend := curvature_at(station)
-		var roll := bank_at(station)
-		# The outside lane follows a longer arc around the same turn centre.
-		bend /= maxf(0.8,1.0+across*bend*cos(roll))
 		var profile := vertical_profile(station)
-		var friction := reserve*lerpf(1.11,0.82,weather.road_film(station,self,across))
-		var coefficient := absf(bend)*cos(roll)-friction*(bend*sin(roll)+profile.z*cos(roll)+downforce)
-		if coefficient>0.00001:
-			var gravity := 9.81/sqrt(1.0+profile.y*profile.y)
-			var support: float = friction*(gravity*cos(roll)+0.16*(spec.grip-4.3))+signf(bend)*gravity*sin(roll)
-			var rise := profile.x-height
-			squared = minf(squared,support/coefficient+2.0*(decel*distance+9.81*rise))
+		var corner := corner_speed_squared(station,spec,reserve,across,profile)
+		var rise := profile.x-height
+		squared = minf(squared,corner+2.0*(decel*distance+9.81*rise))
 	return sqrt(squared)
 
 func section_name(s: float) -> String:

@@ -96,6 +96,7 @@ func _test() -> void:
 	Input.action_release("pad_gas")
 	await _check_seam_and_fleet()
 	await _check_driver_contact()
+	await _check_return_drive()
 	if role=="host":
 		await wait_for(func(): return marked("kid-free") and marked("guest-free"),"both clients driving")
 		session.end_round()
@@ -285,3 +286,45 @@ func _check_driver_contact() -> void:
 			return gap>3 and gap<15 if role=="kid" else gap< -3 and gap> -15,
 			"front and rear stay visibly ordered")
 		mark(role+"-bumper")
+
+func _check_return_drive() -> void:
+	var drive = game.lan_drive
+	var kid := 0
+	for id in session.members:
+		if session.members[id].name=="kid": kid = id
+	if role=="host":
+		var driver = drive.drivers[kid]
+		driver.set_station(7990.0)
+		driver.lateral = -2.0
+		driver.lateral_v = 0.0
+		driver.speed_value = 0.0
+		driver.heading_offset = 0.0
+		driver.axle_slip.reset()
+		driver.transmission.reset(0,driver.car.spec.top)
+	if role=="kid":
+		await wait_for(func(): return absf(game.route_s-7990.0)<1,"client in position for reverse")
+		Input.action_press("pad_brake",1)
+		await wait_for(func(): return game.rear_camera and game.road_motion.y< -1.0,"client reverses")
+		await wait_for(func(): return marked("guest-reverse") and marked("host-reverse"),"both see reverse")
+		Input.action_release("pad_brake")
+		var button := InputEventJoypadButton.new()
+		button.button_index = JOY_BUTTON_X
+		button.pressed = true
+		Input.parse_input_event(button.duplicate())
+		Input.flush_buffered_events()
+		button.pressed = false
+		Input.parse_input_event(button)
+		Input.flush_buffered_events()
+		await wait_for(func(): return game.facing<0 and not game.turning,"client completes U-turn")
+		mark("kid-turned")
+		Input.action_press("pad_gas",1)
+		await wait_for(func(): return marked("guest-return") and marked("host-return"),"both see return drive")
+		Input.action_release("pad_gas")
+		mark("kid-return")
+	else:
+		var remote = drive.remotes[kid]
+		await wait_for(func(): return remote.pace< -1.0 and remote.velocity.dot(remote.basis.z)>0.8,"remote backs up in R")
+		mark(role+"-reverse")
+		await wait_for(func(): return marked("kid-turned") and remote.pace< -3 and remote.velocity.dot(remote.basis.z)<-2.0,"remote drives forward against traffic")
+		mark(role+"-return")
+		await wait_for(func(): return marked("kid-return"),"returning client releases throttle")

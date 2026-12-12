@@ -1,18 +1,18 @@
-# Shiokaze Bayside Run / 潮风湾岸 · v0.13.1
+# Shiokaze Bayside Run / 潮风湾岸 · v0.14.0
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.13.1](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.14.0](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
 
 ## Download and take your first drive
 
-| Your computer | Download v0.13.1 | Open after extracting |
+| Your computer | Download v0.14.0 | Open after extracting |
 | --- | --- | --- |
 | Apple silicon Mac | [macOS Metal build](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.14.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://race.nobodyiam.com/?lang=en#downloads)
 
@@ -21,6 +21,14 @@ The game uses Simplified Chinese on Chinese-language systems and English elsewhe
 Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://race.nobodyiam.com/mac-install?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
 For a first drive, press **1** in the garage to pick the Devil Z, then **Enter** for Free Drive. Use **W / S** for throttle and brake and **A / D** to steer. Press **C** twice for the driver's seat. Listen to the exhaust as you enter the tunnel, brake before the exit, and ease off the pedal as the front tires bite into the first left.
+
+Press **T** in the garage or click **Steering** to switch modes. Each profile remembers its choice. **Assist** limits excess steering into a loaded bend to help the front tires hold their line. You choose the line, brake and unwind the wheel. The handbrake and a sliding rear end give you full steering for a drift. Select **Direct** to manage front grip yourself. Tap a key for a small correction, hold for a quicker turn, or press the opposite key to unwind faster.
+
+The arrow above the road shows the turn direction, distance to turn-in and suggested corner speed for your car and the road conditions. Press **S / LT** on a red **Brake** cue and release the brake at **Ease off**. Amber **Lift** means ease off the throttle. When **On pace** turns green, focus on your line and feed in power as the exit opens up.
+
+To back up, keep holding **S / ↓ / Space / LT** for about 0.3 seconds after stopping. The camera looks behind you in **R** and reverse speed tops out at 45 km/h. Hold **W / ↑ / RT** to brake, restore your previous view and drive forward. Hold the handbrake to stay parked.
+
+In Free Drive, slow to 30 km/h or less and press **U / controller X** with room around you for a U-turn. Accelerate to drive the course in the opposite direction. The map and corner arrows turn with you. Traffic keeps its original direction. Turn around again to rejoin the flow. Reversing or turning around cancels the current solo split. Cross the start line in the original direction to begin a new one. You can also back up in a chase. The finish requires the full race distance in the original direction.
 
 A lap is 9.136 km. Stay on the seawall past the sprint timing line and the West Dike bend takes you back to the Harbor Bridge for another lap. Back in the garage, press **H** or **F** to enter the Harbor Chase.
 
@@ -85,6 +93,8 @@ Select **Driver** in the garage or press **P**, enter a name and choose **Create
 
 Click **Chase Ghost** or press **G** to toggle the ghost. When enabled, it follows the fastest completed run on this computer for the current course, across all drivers, cars, tunes and difficulties. Standing starts have their own times and ghosts for each lap count. Free Drive records the dock sector separately. Earlier rolling-start records stay in their original profiles. The cyan ghost displays the record holder's name above the car, for example Ghost · Jason. If there is no record yet, complete a run. Finishes are recorded even when the ghost is off. Each profile remembers its toggle setting.
 
+For a two-player challenge, take turns running a one-lap chase in the same car on separate profiles. The live gap compares your time with the fastest ghost at the same point on the course. Check it before the tunnel and after the S-bends to see whether braking earlier saved time.
+
 To delete a driver, select the profile, click **Delete Selected Profile…**, check the name and confirm. This removes that driver's garage, rewards and ghost records for this version. Deleting the last profile creates a new, empty driver.
 
 Version 0.9 carried over local drivers, settings and original-course ghosts from 0.8. The game imports older saves on the first upgrade from 0.6 or 0.7.
@@ -135,17 +145,21 @@ In Godot's macOS export preset, select the resulting ZIP as the custom release t
 | --- | --- |
 | Select car / start Free Drive | 1–5, then Enter, or click the menu |
 | Accelerate / brake | W / S or ↑ / ↓. Space also brakes. |
+| Reverse / drive forward again | Keep holding S, ↓, Space or LT after stopping / hold W, ↑ or RT |
+| Free Drive U-turn | U or controller X at 30 km/h or less |
 | Steer | A / D or ← / → |
+| Switch between Assist and Direct steering in the garage | T |
 | Handbrake | Shift / controller A |
 | Cycle chase, hood and cockpit views | C / controller Y |
 | Switch garage front / rear view | V |
 | Toggle music / next track | M / N |
 | Restart the same route | R |
 | Return to the garage | Esc |
+| Quit the game | Select **Quit Game** at the bottom left of the garage with the mouse or the D-pad and A. |
 
 ## Harbor Free Drive
 
-- Start with the **Devil Z**. Hold **W** and move over a lane early when you catch traffic. You can carry full throttle through the bends. Try Blackbird on your second run. In stock trim it reaches 306 km/h.
+- Start with the **Devil Z**. Hold **W** on the bridge straight and move over a lane early when you catch traffic. Watch for the left-turn braking cue inside the tunnel. Try Blackbird on your second run. In stock trim it reaches 306 km/h.
 - Each lap is 9.136 km. Beyond the sprint timing line, take the East Dike onto the outer breakwater. The West Dike return bend brings you back to the Harbor Bridge. Your speed, gear and traffic carry over across the line. The upper-right minimap shows the full circuit, and the instruments show laps and total distance. Free Drive has road traffic and no rival, so you can practice corners and try for top speed. Traffic moves and follows other vehicles. Contact with a car or guardrail costs speed. A pass counts once you're clear, and passing close enough without contact also earns a near miss.
 - Around kilometer seven, pass the long headland on your left, then the rocky ridge on your right to enter the inner bay. Look right from the driver's seat just beyond the rocks. The boathouses stand over the water, and an ice chute extends from the ice plant toward the fishing boats. Past the boathouses, climb onto the red arch bridge on the West Dike.
 - Look right from the outer breakwater to see the towers, stay cables and underside of the deck reflected in the swell. The water traces the bridge mesh along your line of sight, with separate bridge lighting at dusk and under moonlight.
@@ -157,12 +171,16 @@ Four tracks play in rotation. **Redline Tide** is the original 154 BPM synth tra
 
 - `track.gd` and `harbor.gd` define the route, guardrails, harbor facilities, tunnel and night scenery.
 - `traffic.gd` handles traffic spawning, following, passes and collisions.
-- `game.gd` handles steering, grip, cameras, timing and results.
+- `driver_sim.gd` handles steering and grip. `corner_guide.gd` displays corner cues. `game.gd` handles input, cameras, timing and results.
 - The Ogg tracks are in `music/`. With Python and NumPy, run `python3 tools/render_score.py mix.wav redline-tide` to render **Redline Tide**. The [asset credits](assets/ATTRIBUTION.md#music) link to the original downloads for the other songs.
 - Vehicle asset sources and licenses are listed in the [asset credits](assets/ATTRIBUTION.md).
 - The game uses a route-based arcade driving model. Real highway physics and road rules are outside its scope.
 
 Before running headless tests for the first time, import the models with `godot --headless --path . --import`, then run `godot --headless --path . --script res://tests/smoke.gd`. Run `godot --headless --path . --script res://tests/duel.gd` to check closing on a rival in tunnel traffic, final-corner lines and race outcomes, restarts, controller inputs, cross-profile ghosts and save reloads. Harbor routing, throttle lifts, rival passes and ghost nameplates are covered in `res://tests/harbor.gd`. Profile migration, sign-in and cross-car challenges are covered in `res://tests/profiles.gd`.
+
+Run `godot --headless --path . --script res://tests/driving_feel.gd` to compare steering modes and braking versus lifting before the tunnel exit. It also checks the high-speed chase camera, passing air and ghost splits.
+
+Run `godot --headless --path . --script res://tests/reverse_drive.gd` to check reverse, U-turns, backing across the lap seam, traffic contact, ghost timing and network prediction.
 
 ### Harbor scenery and sound
 

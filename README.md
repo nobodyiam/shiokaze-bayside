@@ -1,18 +1,18 @@
-# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.13.1
+# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.14.0
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://race.nobodyiam.com/?lang=zh) · [下载 v0.13.1](https://race.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://race.nobodyiam.com/?lang=zh) · [下载 v0.14.0](https://race.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和对手争夺隧道里的超车线，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
 ## 下载与首次驾驶
 
-| 你的电脑 | 下载 v0.13.1 | 解压后打开 |
+| 你的电脑 | 下载 v0.14.0 | 解压后打开 |
 | --- | --- | --- |
 | Apple 芯片 Mac | [macOS Metal 版](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.13.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.14.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://race.nobodyiam.com/?lang=zh#downloads)
 
@@ -21,6 +21,14 @@
 游戏启动时跟随系统语言，中文系统显示简体中文，其他系统显示英文。在车库点「全屏」或按 **F11** 可切换全屏和窗口。比赛中也能用 F11，下次启动会记住选择。
 
 第一次开，推荐在车库按 **1** 选恶魔 Z，再按 **Enter** 进入自由驾驶。用 **W / S** 给油和刹车、**A / D** 转向。按两次 **C** 切进驾驶席，听听排气声进入隧道时的变化。出洞前提前刹车，轻轻松开，让前轮咬住第一个左弯。
+
+车库按 **T** 或点「转向」切换模式，每位车手单独保存。默认的「辅助」会在你朝弯内打方向时限制过大的转角，减少前胎打滑。你仍然要自己选线、刹车和回正。试漂移时，拉手刹和车尾大幅滑出都会解除限制。选「直接」可以自己控制前胎的抓地极限。键盘轻点适合修正车身，按住会加快转向，反打时会更快回正。
+
+弯前看屏幕上方的箭头。米数表示离弯口还有多远，右侧是根据车型、弯道和干湿状况估算的弯中建议时速。看到红色「刹车」就按 **S / LT**，出现「松刹」时放开刹车。黄色「收油」表示先松开油门。趁着绿色「速度合适」练习平顺入弯，看到出口再补油。
+
+想回去看看刚才错过的风景，可以先刹停。继续按住 **S / ↓ / 空格 / 手柄 LT** 约 0.3 秒就会挂入 **R** 挡，镜头自动朝后。倒车最高 45 km/h。按住 **W / ↑ / RT** 会先刹停，再恢复原视角向前开。想停在原地可以拉住手刹。
+
+自由驾驶中，降到 30 km/h 以内按 **U / 手柄 X**，周围有空位时车会沿半圆掉头。按油门就能用前进挡沿原路开回去。小地图和弯道提示会转向，车流仍按原方向行驶。再掉头一次就能回到正向。倒车和掉头会中断本次自由驾驶分段计时，正向通过起点后重新计时。追逐赛可以倒车脱困，只有正向跑完规定距离才能完赛。
 
 每圈 9.136 公里，经过短道计时线继续沿海堤开，就能从西堤弯回到港区大桥，直接进入下一圈。回到车库按 **H** 或 **F** 进入港湾追逐赛。
 
@@ -85,6 +93,8 @@ R32 的中控三联表显示电压、油温和增压。试着在桥上加速几�
 
 点「追逐影子」或按 **G** 即可开关。开启后，自动追本机所有车手在当前赛道的最快完赛轨迹，跨车型、调校和难度。静止发车的追逐赛按圈数保存成绩和影子，自由驾驶单独记录码头分段用时。以前滚动发车的成绩和影子仍保存在原档案。青色影子车顶显示纪录车手的名字，例如「影子 · Jason」。没有成绩时先跑一趟，关闭影子也会记录完赛成绩。开关按账号保存。
 
+两个人可以各选一个车手账号，用同一辆车跑一圈追逐赛。第二个人开跑后，画面会实时显示到达同一位置比最快影子快了或慢了几秒。比较进隧道前和出连续弯后的秒差，就知道这次提前刹车有没有追回时间。
+
 在车手列表中选中一个账号，点「删除选中账号」，核对名字后确认。该账号在本版的车库、奖励和影子成绩都会删除。删除最后一个账号后会生成一个新的空白车手。
 
 0.9 沿用 0.8 的本机账号、设置和原赛道影子。首次从 0.6 或 0.7 升级时会导入旧存档。
@@ -135,17 +145,21 @@ bash tools/macos/template.sh /tmp/godot-4.7.2-stable.tar.gz /tmp/templates/macos
 | --- | --- |
 | 自由驾驶选车 / 开跑 | 1–5、Enter，或用鼠标点菜单 |
 | 油门 / 刹车 | W / S 或 ↑ / ↓；空格也可刹车 |
+| 倒车 / 恢复前进 | 刹停后继续按 S、↓、空格或 LT / 按住 W、↑ 或 RT |
+| 自由驾驶掉头 | 30 km/h 以内按 U 或手柄 X |
 | 转向 | A / D 或 ← / → |
+| 车库切换辅助 / 直接转向 | T |
 | 手刹 | Shift / 手柄 A |
 | 循环切换追尾、引擎盖、驾驶位 | C / 手柄 Y |
 | 车库切换车头 / 车尾 | V |
 | 开关音乐 / 下一首 | M / N |
 | 同一条路线重跑 | R |
 | 回车库 | Esc |
+| 退出游戏 | 在车库左下方点「退出游戏」，或用手柄方向键选中后按 A |
 
 ## 港区自由驾驶
 
-- 推荐先选 **恶魔 Z**，W 按住不放。看到前车就提前移一条车道，不必为了过弯松油。第二趟再试最高 306 km/h 的黑鸟。
+- 推荐先选 **恶魔 Z**。大桥直道上按住 **W**，看到前车就提前变道，进隧道后留意左弯的刹车提示。第二趟再试最高 306 km/h 的黑鸟。
 - 自由驾驶每圈 9.136 km。经过短道计时线后沿东堤驶上外港防波堤，从西堤回港弯接回港区大桥。过线会保留车速、挡位和车流；右上角的小地图标出整圈路线，仪表显示圈数和累计里程。自由驾驶只有道路车流，可以单独练弯和测试极速。车辆会真实前进并跟车，不是贴图；碰车辆或护栏会减速。完整超车后才算成绩，没接触而且足够靠近时会加 1 次「贴身」。
 - 沿外港防波堤开到约七公里处，先经过左侧长岬，再从右侧岩脊旁开进内湾。过岩岬后从驾驶席向右看，船屋下层架在水面上，岸边的制冰房伸出一条向渔船送冰的斜槽。过了船屋，沿坡道驶上西堤的红色拱桥。
 - 从外港防波堤向右望，桥塔、斜拉索和梁底会随海面的起伏映在水上。水面按当前视线追踪桥梁网格，黄昏与月夜使用对应的桥体照明。
@@ -158,12 +172,16 @@ bash tools/macos/template.sh /tmp/godot-4.7.2-stable.tar.gz /tmp/templates/macos
 
 - `track.gd`、`harbor.gd`：路线、护栏、港区设施、隧道和夜景。
 - `traffic.gd`：车流出场、跟车、超车判定、碰撞。
-- `game.gd`：转向、抓地、镜头、计时、成绩。
+- `driver_sim.gd` 计算转向和轮胎抓地，`corner_guide.gd` 显示弯道提示，`game.gd` 管理输入、镜头、计时和成绩。
 - `music/` 存放 Ogg 配乐。用 Python 和 NumPy 运行 `python3 tools/render_score.py mix.wav redline-tide` 可重新生成《Redline Tide》。其余配乐的原始下载页见[素材来源](assets/ATTRIBUTION.md#music)。
 - 车辆资产的归属请见 [车辆模型授权](assets/ATTRIBUTION.md)。
 - 这是沿路线的街机驾驶模型，不是模拟真实高速公路的物理或规则。
 
 首次运行无界面测试前，先运行 `godot --headless --path . --import` 导入模型，再运行 `godot --headless --path . --script res://tests/smoke.gd`。再运行 `godot --headless --path . --script res://tests/duel.gd` 验证隧道借车流追近、末弯不同走线的胜负、重赛、手柄输入、跨账号影子与重新加载。港区路线、收油时机、对手反超和影子名牌的测试是 `res://tests/harbor.gd`，账号迁移、登录和跨车型挑战的测试是 `res://tests/profiles.gd`。
+
+运行 `godot --headless --path . --script res://tests/driving_feel.gd` 可以对比两种转向模式、出洞前刹车和只收油的走线，并检查高速镜头、贴身超车风声和影子秒差。
+
+运行 `godot --headless --path . --script res://tests/reverse_drive.gd` 检查倒挡、低速掉头、反向跨圈、车流碰撞、影子计时和联机同步。
 
 ### 港湾远景和声音
 

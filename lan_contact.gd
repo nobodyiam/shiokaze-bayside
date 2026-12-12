@@ -34,12 +34,12 @@ func _pair(a: Driver, b: Driver, pair: Vector2i, tick: int, dt: float, sweep: bo
 		var old_delta := road.point(a.previous_station,a.previous_lane)-road.point(b.previous_station,b.previous_lane)
 		travel = offset-_road_vector(old_delta,basis)
 	var bearing := angle_difference(road.heading_at(b.route_s),road.heading_at(a.route_s))
-	var yaw_a := a.heading_offset+a.axle_slip.angle-bearing
-	var yaw_b := b.heading_offset+b.axle_slip.angle
+	var yaw_a := a.road_angle-bearing
+	var yaw_b := b.road_angle
 	if not impact.find(a.rail.hull,yaw_a,b.rail.hull,yaw_b,offset,travel,a.rail.cg,dt): return false
 	impact.other_arm -= Vector2(0,b.rail.cg).rotated(-yaw_b)
-	var va := Vector2(a.lateral_v,a.speed_value*cos(a.heading_offset))
-	var vb := Vector2(b.lateral_v,b.speed_value*cos(b.heading_offset))
+	var va := a.road_motion
+	var vb := b.road_motion
 	impact.solve(va.rotated(bearing),a.axle_slip.rate,vb,b.axle_slip.rate,
 		a.rail.mass,a.rail.mass*a.rail.yaw_inertia,b.rail.mass,b.rail.mass*b.rail.yaw_inertia)
 	var share := b.rail.mass/(a.rail.mass+b.rail.mass)
@@ -62,11 +62,10 @@ func _road_vector(delta: Vector3, basis: Basis) -> Vector2:
 
 func _apply(driver: Driver, shift: Vector2, impulse: Vector2, arm: Vector2, velocity: Vector2,
 		first: bool, dt: float) -> float:
-	var angle := driver.heading_offset+driver.axle_slip.angle
+	var angle := driver.road_angle
 	var kick := impulse/driver.rail.mass
 	driver.set_station(driver.race_station+shift.y/driver.track.metres_per_station(driver.route_s,driver.lateral))
 	var after := velocity+kick
-	after.y = maxf(0.0,after.y)
 	var wanted_lane := driver.lateral+shift.x
 	driver.resolve_contact({"x":wanted_lane,"motion":after,
 		"yaw_kick":(arm.y*kick.x-arm.x*kick.y)/driver.rail.yaw_inertia},velocity,angle)

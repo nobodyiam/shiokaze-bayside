@@ -15,6 +15,9 @@ msgstr "SHIOKAZE  /  潮风湾岸"
 msgid "Harbor Garage"
 msgstr "港区车库"
 
+msgid "Quit Game"
+msgstr "退出游戏"
+
 msgid "Full Screen   F11"
 msgstr "全屏   F11"
 
@@ -29,6 +32,18 @@ msgstr "P   管理本机车手账号"
 
 msgid "G   Toggle the fastest local ghost for this course"
 msgstr "G   开关本机当前赛道的最快影子"
+
+msgid "Steering · %s"
+msgstr "转向 · %s"
+
+msgid "Assist"
+msgstr "辅助"
+
+msgid "Direct"
+msgstr "直接"
+
+msgid "T   Limit excess steering in bends. You still steer and brake."
+msgstr "T   限制弯中过大的转角。方向和刹车仍由你控制。"
 
 msgid "Change the harbor weather and time of day"
 msgstr "港区大桥的天气与时段"
@@ -190,6 +205,9 @@ msgid "Behind by %.2f s"
 msgstr "落后 %.2f 秒"
 
 msgid "Beat %s’s ghost by %.2f s"
+msgstr "比%s的影子快 %.2f 秒"
+
+msgid "Ahead of %s’s ghost by %.2f s"
 msgstr "比%s的影子快 %.2f 秒"
 
 msgid "Behind %s’s ghost by %.2f s"
@@ -386,6 +404,24 @@ msgstr "集装箱码头直道"
 
 msgid "Tunnel ahead · Watch for slow traffic"
 msgstr "前方隧道 · 留意慢车"
+
+msgid "Prepare"
+msgstr "准备"
+
+msgid "Brake"
+msgstr "刹车"
+
+msgid "Lift"
+msgstr "收油"
+
+msgid "Ease off"
+msgstr "松刹"
+
+msgid "On pace"
+msgstr "速度合适"
+
+msgid "In bend"
+msgstr "弯中"
 
 msgid "Left at exit · Lift early"
 msgstr "出口左弯 · 提前松油"
@@ -614,3 +650,36 @@ msgstr "正在同步赛道和车流…"
 
 msgid "%s  ·  %d drivers  ·  Laps %d"
 msgstr "%s  ·  %d 位车手  ·  %d 圈"
+
+msgid "U-turns are available in Free Drive"
+msgstr "自由驾驶时可以掉头"
+
+msgid "Slow to 30 km/h to turn around"
+msgstr "减速至 30 km/h 以下再掉头"
+
+msgid "Wait for a gap to turn around"
+msgstr "等附近车辆驶过再掉头"
+
+msgid "Turning around"
+msgstr "正在掉头"
+
+msgid "R   Reverse   ·   Hold RT to drive forward"
+msgstr "R   倒车   ·   按住 RT 刹停后前进"
+
+msgid "R   Reverse   ·   Hold W to drive forward"
+msgstr "R   倒车   ·   按住 W 刹停后前进"
+
+msgid "Return drive   ·   %s"
+msgstr "返程   ·   %s"
+
+msgid "Hold LT to reverse   ·   X to turn around"
+msgstr "按住 LT 倒车   ·   X 掉头"
+
+msgid "Hold S to reverse   ·   U to turn around"
+msgstr "按住 S 倒车   ·   U 掉头"
+
+msgid "   X U-turn"
+msgstr "   X 掉头"
+
+msgid "   U U-turn"
+msgstr "   U 掉头"

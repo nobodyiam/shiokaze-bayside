@@ -8,6 +8,9 @@ var tint := StandardMaterial3D.new()
 var trail := PackedVector3Array()
 var opponent := PackedVector3Array()
 var cursor := 0
+var split_cursor := 0
+var first_crossings := PackedInt32Array()
+var delta_seconds := 0.0 # positive when the player reached the same station later
 var interval := 0.1
 var ghost_s := 0.0
 var previous_wheels := Vector4.ZERO
@@ -29,9 +32,17 @@ func _ready() -> void:
 
 func start(car_index: int, start_s: float, record: Dictionary, owner_name: String) -> void:
 	cursor = 0
+	split_cursor = 0
+	delta_seconds = 0.0
 	interval = 0.1
 	trail = PackedVector3Array([Vector3(0, start_s, 0)])
 	opponent = record.get("trace", PackedVector3Array())
+	first_crossings.clear()
+	for i in range(1,opponent.size()):
+		# A chase ghost can reverse and cover a section twice. Index only
+		# new ground, but retain the actual approach sample for interpolation.
+		var high := 0 if first_crossings.is_empty() else first_crossings[-1]
+		if opponent[i].y>opponent[high].y: first_crossings.append(i)
 	ghost_s = start_s
 	first_pose = true
 	nameplate.text = tr("Ghost · %s") % owner_name
@@ -71,6 +82,7 @@ func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> voi
 		trail.append(Vector3(time, s, x))
 	if not visible:
 		return
+	delta_seconds = time-_time_at(s)
 	while cursor < opponent.size()-2 and time >= opponent[cursor+1].x:
 		cursor += 1
 	var a := opponent[cursor]
@@ -80,7 +92,7 @@ func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> voi
 	ghost_s = sample.y
 	var was_visible := ghost.visible
 	ghost.visible = time < opponent[-1].x and (absf(track.station_gap(s,sample.y))>3.8 or absf(sample.z-x)>1.8)
-	var offset := atan2(b.z-a.z, maxf(1.0,b.y-a.y))
+	var offset := atan2((b.z-a.z)*signf(b.y-a.y), maxf(1.0,absf(b.y-a.y)))
 	var station: float = fposmod(sample.y,track.length) if track.is_circuit else sample.y
 	var angle: float = track.heading_at(station)-offset
 	var speed := (b.y-a.y)/duration
@@ -93,3 +105,16 @@ func tick(time: float, s: float, x: float, track, dt: float, final: bool) -> voi
 	first_pose = false
 	if ghost.visible and not was_visible:
 		ghost.reset_physics_interpolation()
+
+func _time_at(station: float) -> float:
+	# Record stations include completed laps. Compare first arrival times,
+	# even when the ghost stopped here or has already crossed the finish.
+	if first_crossings.is_empty() or station<=opponent[0].y: return opponent[0].x
+	while split_cursor>0 and opponent[first_crossings[split_cursor-1]].y>=station:
+		split_cursor -= 1
+	while split_cursor<first_crossings.size()-1 and opponent[first_crossings[split_cursor]].y<station:
+		split_cursor += 1
+	var index := first_crossings[split_cursor]
+	var a := opponent[index-1]
+	var b := opponent[index]
+	return lerpf(a.x,b.x,clampf((station-a.y)/(b.y-a.y),0.0,1.0))

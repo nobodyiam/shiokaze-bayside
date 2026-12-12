@@ -32,6 +32,7 @@ var puddle_mm := Vector2.ZERO
 var air_pressure := Vector2.ONE
 var wake_shear := Vector2.ZERO
 var port_air := Vector2.ZERO
+var passing_air := Vector2.ZERO
 var listener_x := 0.0
 var wall_profile := Vector4(7.08,7.08,0,0)
 var enclosed := 0.0
@@ -108,6 +109,7 @@ func _process(dt: float) -> void:
 	mixer.spray_level = spray_level
 	mixer.puddle_mm = puddle_mm
 	mixer.port_air = port_air
+	mixer.passing_air = passing_air
 	mixer.air_pressure = air_pressure
 	mixer.wake_shear = wake_shear
 	mixer.listener_x = listener_x
@@ -147,6 +149,7 @@ func clear_road_audio() -> void:
 	air_pressure = Vector2.ONE
 	wake_shear = Vector2.ZERO
 	port_air = Vector2.ZERO
+	passing_air = Vector2.ZERO
 	rev_match = 0.0
 	enclosed = 0.0
 	wall_profile = Vector4(7.08,7.08,0,0)

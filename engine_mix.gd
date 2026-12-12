@@ -31,6 +31,7 @@ var wake_shear := Vector2.ZERO
 var buffet_gain := Vector2.ZERO
 var buffet_body := Vector2.ZERO
 var port_air := Vector2.ZERO
+var passing_air := Vector2.ZERO
 var window_gain := Vector2.ZERO
 var window_rumble := Vector2.ZERO
 var cabin := false
@@ -174,6 +175,7 @@ func clear_road_audio() -> void:
 	buffet_gain = Vector2.ZERO
 	buffet_body = Vector2.ZERO
 	port_air = Vector2.ZERO
+	passing_air = Vector2.ZERO
 	window_gain = Vector2.ZERO
 	window_rumble = Vector2.ZERO
 	window_body = Vector2.ZERO
@@ -373,12 +375,16 @@ func render(dt: float, n: int) -> PackedVector2Array:
 	var glass_returns := inside and cabin_return!=Vector2.ZERO
 	var delay_step_ear := (ear_delay_target-ear_delay)*(1.0-exp(-dt*36.0))/maxi(n,1)
 	var rpm_increment := (target_rpm-rendered_rpm)/maxi(1,n)
-	var wind_speed := air_speed*sqrt(0.5*(air_pressure.x+air_pressure.y))
-	var buffet_target := wake_shear*air_speed*air_speed if on else Vector2.ZERO
+	# Let the wind keep building past 80 m/s without pushing the tyre mix
+	# beyond its calibrated range. A close pass also excites the near window
+	# in the tunnel, where the normal crosswind is sheltered.
+	var wind_speed := (air_speed+0.22*smoothstep(1.0,1.46,road_speed))*sqrt(0.5*(air_pressure.x+air_pressure.y))
+	var wind_pressure := air_speed*air_speed*(1.0+0.45*smoothstep(0.55,1.46,road_speed))
+	var buffet_target := wake_shear*air_speed*air_speed+0.58*passing_air if on else Vector2.ZERO
 	var buffet_end := buffet_gain.lerp(buffet_target,1.0-exp(-dt*12.0))
 	var buffet_step := (buffet_end-buffet_gain)/maxi(1,n)
 	var buffeting := maxf(buffet_gain.length_squared(),buffet_end.length_squared())>0.000001
-	var air_target := port_air*air_pressure*air_speed*air_speed if on else Vector2.ZERO
+	var air_target := port_air*air_pressure*wind_pressure+1.65*passing_air if on else Vector2.ZERO
 	var air_end := window_gain.lerp(air_target,1.0-exp(-dt*12.0))
 	var air_step := (air_end-window_gain)/maxi(n,1)
 	var open_air := window_gain.length_squared()>0.000001 or air_target.length_squared()>0.000001

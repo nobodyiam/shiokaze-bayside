@@ -18,6 +18,9 @@ var dial: Control
 var sound: AudioStreamPlayer
 var hood := false
 var cockpit := false
+var rear_camera := false
+var previous_view := Vector2i.ZERO
+var turn_requested := false
 var garage_rear := false
 var garage_orbit := 0.0
 var orbit_drag := false
@@ -63,6 +66,7 @@ var harbor_button: Button
 var rivals: Array[Rival] = []
 var starting_lights: StartingLights
 var countdown: Label
+var corner_guide := preload("res://corner_guide.gd").new()
 var race_laps := 2
 var won := false
 var personal_best := false
@@ -72,9 +76,11 @@ var using_pad := false
 var unlocked_paint := false
 var profile_button: Button
 var ghost_button: Button
+var steering_button: Button
 var laps_button: Button
 var level_button: Button
 var fullscreen_button: Button
+var quit_button: Button
 var display_settings_path := "user://display.cfg"
 var previous_window_mode := Window.MODE_WINDOWED
 var time_button: Button
@@ -292,6 +298,8 @@ func _make_ui() -> void:
 		b.pressed.connect(_select.bind(i))
 		buttons.append(b)
 		roster.add_child(b)
+	steering_button = _garage_button(roster,_toggle_steering)
+	steering_button.tooltip_text = tr("T   Limit excess steering in bends. You still steer and brake.")
 	status = _label("",16,Color("#d4e4cb"))
 	stack.add_child(status)
 	var choices := HBoxContainer.new()
@@ -327,7 +335,11 @@ func _make_ui() -> void:
 	network.text = tr("Local Network")
 	network.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(_label(tr("Drag or use the right stick to orbit   ·   V to flip the view"),14,Color("#9cb6ca")))
+	quit_button = _garage_button(stack,get_tree().quit)
+	quit_button.text = tr("Quit Game")
+	quit_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	root.add_child(standings)
+	root.add_child(corner_guide)
 	race_info = _label("",22,Color("#ffd099"))
 	root.add_child(race_info)
 	race_info.position = Vector2(33,102)
@@ -564,6 +576,7 @@ func _chase_course() -> String:
 func _refresh_race_options() -> void:
 	var account := profiles.current()
 	ghost_button.text = tr("Chase Ghost · %s") % (tr("On") if account.ghosts else tr("Off"))
+	steering_button.text = tr("Steering · %s") % (tr("Assist") if account.steering_assist else tr("Direct"))
 	laps_button.text = tr("Laps · %d  ›") % account.laps
 	level_button.text = tr("Level · %s  ›") % tr(Rival.DIFFICULTIES[account.level])
 	time_button.text = tr("Weather · %s  ›")%tr(Profiles.WEATHER_NAMES[account.port_weather])
@@ -581,6 +594,9 @@ func _set_race_option(key: String, value: Variant) -> void:
 
 func _toggle_ghost() -> void:
 	_set_race_option("ghosts",not profiles.current().ghosts)
+
+func _toggle_steering() -> void:
+	_set_race_option("steering_assist",not profiles.current().steering_assist)
 
 func _cycle_laps() -> void:
 	_set_race_option("laps",int(profiles.current().laps)%3+1)
@@ -985,11 +1001,17 @@ func _start() -> void:
 
 func _begin_run() -> void:
 	driving=true
+	rear_camera=false
 	hood=false
 	cockpit=false
 	_restart(START)
 
 func _restart(s:float)->void:
+	corner_guide.hide()
+	facing = 1.0
+	turn_radius = 0.0
+	turn_elapsed = 0.0
+	turn_requested = false
 	vehicle_wake.clear()
 	car.air_pressure = Vector2.ONE
 	if car.r32_instruments:
@@ -1156,6 +1178,8 @@ func _input(event:InputEvent)->void:
 		return
 	if event is InputEventJoypadButton and event.pressed and driving:
 		match event.button_index:
+			JOY_BUTTON_X:
+				turn_requested = true
 			JOY_BUTTON_B:
 				_back_to_garage()
 			JOY_BUTTON_START:
@@ -1185,6 +1209,8 @@ func _input(event:InputEvent)->void:
 		_open_accounts()
 	elif not driving and (physical==KEY_G or code==KEY_G):
 		_toggle_ghost()
+	elif not driving and (physical==KEY_T or code==KEY_T):
+		_toggle_steering()
 	elif not driving and (physical==KEY_O or code==KEY_O):
 		_cycle_laps()
 	elif not driving and (physical==KEY_L or code==KEY_L):
@@ -1195,9 +1221,12 @@ func _input(event:InputEvent)->void:
 		_back_to_garage()
 	elif driving and (physical==KEY_C or code==KEY_C):
 		_cycle_camera()
+	elif driving and not finished and (physical==KEY_U or code==KEY_U):
+		turn_requested = true
 	elif driving and (physical==KEY_R or code==KEY_R):
 		_restart(START)
 	elif (not driving or finished) and (code==KEY_ENTER or code==KEY_KP_ENTER):
+		if quit_button.has_focus(): return # Let the focused button handle ui_accept.
 		_start()
 	elif not driving and code>=KEY_1 and code<KEY_1+Car.GARAGE.size():
 		_select(code-KEY_1)
@@ -1243,11 +1272,30 @@ func _physics_process(dt:float)->void:
 	brake_amount = maxf(brake_amount,Input.get_action_strength("pad_brake"))
 	var parking := maxf(float(Input.is_physical_key_pressed(KEY_SHIFT)),Input.get_action_strength("handbrake"))
 	var look := Input.get_axis("look_left","look_right") if cockpit else 0.0
+	var turn := turn_requested and not turning and not lan_panel.visible
+	turn_requested = false
+	if turn and (chase or (lan_drive.on_course and lan.racing)):
+		_event(tr("U-turns are available in Free Drive"),1.8)
+		turn = false
+	if turn and not can_turn(traffic):
+		_event(tr("Slow to 30 km/h to turn around") if speed_value>TURN_LIMIT else tr("Wait for a gap to turn around"),1.8)
+		turn = false
+	if profiles.current().steering_assist and track==harbor_track:
+		if lan_drive.on_course and lan_drive.local_driver:
+			steer = lan_drive.local_driver.guided_steer(steer,gas_amount,parking)
+		else:
+			steer = guided_steer(steer,gas_amount,parking)
 	if lan_drive.on_course:
 		var controls := Vector4(gas_amount,brake_amount,steer,parking) if not lan_panel.visible else Vector4(0,0.3,0,0)
-		lan_drive.advance(dt,controls,digital_steer,look)
+		lan_drive.advance(dt,controls,digital_steer,look,turn)
 		return
-	_run_step(dt,gas_amount,brake_amount,steer,parking,look,digital_steer)
+	if turn:
+		start_turn(steer)
+		flash_left = 0.0
+	var pedals := Vector2(gas_amount,brake_amount)
+	if not turning and not (chase and starting_lights.remaining>0.0):
+		pedals = transmission.pedals(dt,speed_value,gas_amount,brake_amount,parking)
+	_run_step(dt,pedals.x,pedals.y,steer,parking,look,digital_steer)
 
 func _start_ghost(station: float) -> void:
 	var course := "harbor_solo" if track.free_drive else track.course_id
@@ -1272,7 +1320,8 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		if dt<0.000001: return
 	var old:=route_s
 	var old_lane := lateral
-	var old_angle := heading_offset+axle_slip.angle
+	var old_angle := road_angle
+	var was_turning := turning
 	var on_port := track==harbor_track
 	var port_z := on_port and picked==0
 	var metric := track.metres_per_station(old,lateral)
@@ -1281,7 +1330,7 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		harbor_track.weather.local_film if on_port else 0.0,
 		harbor_track.weather.wheel_water_mm if on_port else Vector4.ZERO)
 	_drive_audio()
-	var body_angle := heading_offset+axle_slip.angle
+	var body_angle := road_angle
 	if rail.entered:
 		hits += 1
 		_event(tr("Brushed the guardrail"),0.9)
@@ -1294,28 +1343,33 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 		if other.finish_time<0 and other.race_station>=finish_station:
 			other.finish_time = elapsed+dt*clampf((finish_station-before)/maxf(0.0001,other.race_station-before),0,1)
 	# Positions used by the road and traffic stay local to the current circuit.
-	var proposed_distance := speed_value*cos(heading_offset)*dt/metric
+	var forward_v := road_motion
+	var proposed_distance := forward_v.y*dt/metric
 	var line := finish_station-circuit_base
 	var proposal := old+proposed_distance if track.free_drive else minf(line,old+proposed_distance)
-	var forward_v := Vector2(lateral_v,speed_value*cos(heading_offset))
 	var spin := angle_difference(old_angle,body_angle)/dt+rail.yaw_kick
 	var contact := traffic.check(Vector2(lateral,proposal),Vector2(old_lane,old),forward_v,body_angle,spin,rail,dt)
-	route_s = maxf(0.0,contact.s) if track.free_drive else clampf(contact.s,0.0,line)
+	route_s = contact.s if track.free_drive else minf(contact.s,line)
+	if not track.is_circuit: route_s = maxf(0.0,route_s)
 	resolve_contact(contact,forward_v,body_angle)
 	for other in rivals:
 		var behind := track.station_gap(old,other.previous_s)>0.0
 		var gap := track.station_gap(route_s,other.s)
 		var overlap := absf(lateral-other.x)<1.74 and absf(gap)<other.body_gap
-		if overlap and behind:
+		if overlap and not behind and transmission.backing:
+			route_s = maxf(route_s,route_s+gap+other.body_gap)
+			speed_value = 0.0
+			lateral_v = 0.0
+		elif overlap and behind and not transmission.backing:
 			route_s = maxf(old,route_s+gap-other.body_gap)
 			speed_value = minf(speed_value,other.pace)
 		if overlap and not other.touching:
 			hits += 1
 			_event(tr("Contact with %s") % tr(other.spec.name),0.8)
 		other.touching = overlap
-	if route_s>old:
+	if route_s!=old:
 		var before := car.wheel_stations(track,old,old_lane,old_angle)
-		var after := car.wheel_stations(track,route_s,lateral,heading_offset+axle_slip.angle)
+		var after := car.wheel_stations(track,route_s,lateral,road_angle)
 		car.cross_struts(track,before,after)
 		var span := 0.5*(after.x+after.y-after.z-after.w)
 		_cross_joint(0.5*(before.x+before.y),0.5*(after.x+after.y),dt,span,true,0.5*(after.y-after.x))
@@ -1323,20 +1377,22 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	elif sound.playback!=null:
 		sound.approach_axle(true,-1.0,0.0,0.0)
 		sound.approach_axle(false,-1.0,0.0,0.0)
-	passed+=int(contact["pass"])
-	near+=int(contact["near"])
+	var forward_pass := direction>0.0 and not was_turning and not transmission.backing
+	if forward_pass:
+		passed+=int(contact["pass"])
+		near+=int(contact["near"])
 	hits+=int(contact["hits"])
 	if int(contact["hits"])>0:
 		_event(tr("Contact with traffic"),1.3)
-	elif int(contact["near"])>0:
+	elif forward_pass and int(contact["near"])>0:
 		_event(tr("Close pass   +1"),1.15)
 	flash_left=maxf(0.0,flash_left-dt)
 	var target_lean := clampf(-lateral_acceleration*0.0040,-0.056,0.056)
 	lean = target_lean if port_z else lerpf(lean,target_lean,1.0-exp(-dt*10.0))
 	var advance := route_s-old
 	if track.is_circuit:
-		free_distance += maxf(0.0,advance)
-		if route_s>=track.length:
+		free_distance += absf(advance)
+		if route_s>=track.length or route_s<0.0:
 			var wrapped := fposmod(route_s,track.length)
 			# Move the station origin for every actor together; their world poses stay continuous.
 			for row in traffic.active:
@@ -1367,14 +1423,21 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	if car.r32_instruments:
 		car.r32_instruments.advance(dt,transmission.rpm,maxf(sound.throttle,transmission.rev_match),speed_value,car.main_filament)
 	if track.free_drive:
+		var outbound := facing>0 and not transmission.backing and not was_turning
+		if not outbound and timing_sector:
+			# Exploring in the other direction cancels the current split.
+			# A new forward crossing arms it again, including on the same lap.
+			timing_sector = false
+			replay.hide()
+			ghost_owner = -1
 		var start_line := START if old<START else track.length+START
-		if old<start_line and old+advance>=start_line:
-			if free_distance>START: free_lap += 1
+		if outbound and old<start_line and old+advance>=start_line:
+			free_lap = maxi(free_lap,1+roundi(circuit_base/track.length))
 			sector_clock = elapsed-dt*(old+advance-start_line)/maxf(0.0001,advance)
 			timing_sector = true
 			_start_ghost(START)
 		if timing_sector:
-			var crossed := old<track.finish_line and route_s>=track.finish_line
+			var crossed := old<track.finish_line and old+advance>=track.finish_line
 			var time_s := elapsed-sector_clock
 			if crossed: time_s -= dt*(route_s-track.finish_line)/maxf(0.0001,advance)
 			replay.tick(time_s,minf(route_s,track.finish_line),lateral,track,dt,crossed)
@@ -1411,9 +1474,25 @@ func _run_step(dt:float,gas:float,brake:float,steer:float,handbrake := 0.0,look 
 	_update_hud()
 
 func _hear_traffic(dt: float) -> void:
+	sound.passing_air = Vector2.ZERO
+	if driving and not finished and corner_film.cursor<0:
+		for row in traffic.active:
+			if absf(row.s-route_s)<20.0:
+				_pass_by(row.s-route_s,row.x-lateral,row.speed,row.w,row.l)
+		for other in rivals:
+			_pass_by(track.station_gap(route_s,other.s),other.x-lateral,other.pace,other.spec.size.x*0.5,other.spec.size.z*0.5)
 	if DisplayServer.get_name()!="headless":
 		var velocity := Vector3.ZERO if corner_film.cursor>=0 else car.velocity
 		traffic.listen(camera.global_position,velocity,cockpit,elapsed,dt,driving and (not finished or corner_film.cursor>=0))
+
+func _pass_by(along: float, across: float, pace: float, half_width: float, half_length: float) -> void:
+	if absf(along)>half_length+12.0: return
+	var clearance := absf(across)-half_width-0.5*float(car.spec.size.x)
+	if clearance<0.0 or clearance>=3.2: return
+	var rush := smoothstep(5.0,46.0,absf(direction*speed_value-pace))*(1.0-smoothstep(0.0,3.2,clearance))
+	rush *= 1.0-smoothstep(half_length,half_length+12.0,absf(along))
+	var side := 0 if facing*across<0.0 else 1
+	sound.passing_air[side] = maxf(sound.passing_air[side],rush)
 
 func _feedback(dt: float) -> void:
 	var impact := car.suspension.joint_response
@@ -1463,6 +1542,9 @@ func _drive_headlamps(dt: float) -> void:
 func _cross_joint(before: float, after: float, dt: float, span: float, front: bool, offset: float) -> void:
 	if after<=before:
 		sound.approach_axle(front,-1.0,0.0,0.0)
+		var reverse_joint := track.crossed_joint(after,before)
+		if reverse_joint>=0 and after<before:
+			sound.strike_axle(front,elapsed+dt*(reverse_joint-before)/(after-before),speed_value,reverse_joint,offset*dt/(after-before))
 		return
 	var travel_rate := (after-before)/dt
 	var skew := offset/travel_rate
@@ -1514,7 +1596,7 @@ func _place(dt:float,brake:bool=false,look := 0.0)->void:
 	car.rear_lock = axle_slip.rear_lock
 	car.wheelspin = axle_slip.wheelspin
 	car.brake_slip = brakes.wheel_slip
-	var angle := track.heading_at(route_s)-heading_offset-axle_slip.angle
+	var angle := track.heading_at(route_s)-road_angle
 	var at := track.point(route_s,lateral)
 	var bed_frame := track.road_basis(route_s,lateral)
 	var profile := track.vertical_profile(route_s)
@@ -1522,8 +1604,8 @@ func _place(dt:float,brake:bool=false,look := 0.0)->void:
 	if track==harbor_track and (car.sprung_z or cockpit):
 		# Sight the driver's line about a second ahead, including an ongoing lane change.
 		# Use the chord rather than rotating the eye to the future tangent.
-		var station := route_s+clampf(speed_value*1.18,7.0,86.0)
-		var lane := clampf(lateral+0.65*lateral_v,-5.1,5.1)
+		var station := route_s+facing*clampf(speed_value*1.18,7.0,86.0)
+		var lane := clampf(lateral+0.65*facing*lateral_v,-5.1,5.1)
 		var sight := (track.point(station,lane)-at).rotated(Vector3.UP,-angle)
 		# Lead the bend relative to the direction of travel. When the rear
 		# steps out the bonnet moves across the sightline to the exit.
@@ -1540,13 +1622,14 @@ func _place(dt:float,brake:bool=false,look := 0.0)->void:
 		var contact := maxf(axle_slip.scrub,brakes.scrub)
 		var vibration := Vector2(sin(route_s*TAU/6.4)*contact*0.0025,bed*(0.0009+0.0014*contact)+brakes.pulse*0.00085)
 		vibration *= smoothstep(5.0,43.0,speed_value)
-		car.highway_pose(at,angle,speed_value,lean,steer_echo,brake,dt,lateral_acceleration+rail.seat_load+traffic.impact_load.x,ahead,vibration,bed_frame.y,Vector2(live_rack,NAN),traffic.impact_load.y,crest_load,follow_line)
+		car.highway_pose(at,angle,signed_speed,lean,steer_echo,brake,dt,lateral_acceleration+facing*(rail.seat_load+traffic.impact_load.x),ahead,vibration,bed_frame.y,Vector2(live_rack,NAN),facing*traffic.impact_load.y,crest_load,follow_line)
 	else:
-		car.highway_pose(at,angle,speed_value,lean,steer_echo,brake,dt,lateral_acceleration+rail.seat_load+traffic.impact_load.x,0.0,Vector2.ZERO,bed_frame.y,Vector2(live_rack,NAN),traffic.impact_load.y,crest_load)
+		car.highway_pose(at,angle,signed_speed,lean,steer_echo,brake,dt,lateral_acceleration+facing*(rail.seat_load+traffic.impact_load.x),0.0,Vector2.ZERO,bed_frame.y,Vector2(live_rack,NAN),facing*traffic.impact_load.y,crest_load)
 	# Translation follows the tyre path while the chassis can face across it.
-	car.velocity = (bed_frame*Vector3.FORWARD.rotated(Vector3.UP,-heading_offset))*speed_value
+	car.velocity = bed_frame*Vector3(road_motion.x,0.0,-road_motion.y)
 
 func _cycle_camera() -> void:
+	if rear_camera: return
 	cockpit = hood and not cockpit and track==harbor_track
 	hood = not hood or cockpit
 	_update_camera(1.0,true)
@@ -1556,6 +1639,18 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 	var desired: Vector3
 	var focus: Vector3
 	var dock_run := driving and track==harbor_track
+	var show_rear := dock_run and transmission.backing and corner_film.cursor<0
+	if show_rear!=rear_camera:
+		rear_camera = show_rear
+		if show_rear:
+			flash_left = 0.0
+			previous_view = Vector2i(int(hood),int(cockpit))
+			hood = false
+			cockpit = false
+		elif driving:
+			hood = bool(previous_view.x)
+			cockpit = bool(previous_view.y)
+		snap = true
 	var velocity_ratio := clampf(car.velocity.length()/82.0,0.0,1.0)
 	var base := car.transform.basis
 	if driving and not dock_run and not hood:
@@ -1576,7 +1671,7 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		desired = car.position - base.z*1.23 + Vector3.UP*1.20
 		focus = car.position - base.z*14.0 + Vector3.UP*1.06
 	elif dock_run:
-		chase_camera.follow(dt,track,route_s,lateral,lateral_v,car,lateral_acceleration,traffic.active,rivals,snap)
+		chase_camera.follow(dt,track,route_s,lateral,facing*lateral_v,car,lateral_acceleration,traffic.active,rivals,snap,direction,rear_camera,turning)
 		desired = chase_camera.eye
 		focus = chase_camera.focus
 	elif driving:
@@ -1591,7 +1686,9 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 	if corner_film.cursor>=0:
 		fov = clampf(rad_to_deg(2.0*atan(4.0/maxf(1.0,desired.distance_to(focus)))),11.0,56.0)
 	elif cockpit:
-		fov = 58.0
+		fov = 58.0+4.0*chase_camera.high_speed(speed_value)
+	elif dock_run and hood:
+		fov += 6.0*chase_camera.high_speed(speed_value)
 	elif dock_run and not hood:
 		fov = chase_camera.fov
 	var chase_view := dock_run and not hood and corner_film.cursor<0
@@ -1673,6 +1770,8 @@ func _place_race_readouts() -> void:
 	music_label.offset_left = -514.0 if cockpit else -290.0
 	music_label.offset_right = -259.0 if cockpit else -35.0
 	music_label.position.y = 34.0 if cockpit else map.offset_bottom+10.0
+	corner_guide.offset_top = 82.0 if cockpit else 26.0
+	corner_guide.offset_bottom = corner_guide.offset_top+62.0
 
 func _update_hud() -> void:
 	countdown.visible = chase and driving and not launch and not finished and starting_lights!=null and starting_lights.stage>=0 and elapsed<1.0 and corner_film.cursor<0
@@ -1698,7 +1797,7 @@ func _update_hud() -> void:
 		var speed_scale: float = 300.0 if car.sprung_z else car.CLUB_SPEED_SCALES[picked-1]
 		var tach_scale := 8000.0 if picked<2 else 9000.0
 		var lateral_g := (absf(lateral_acceleration) if car.sprung_z else lateral_acceleration)/14.71
-		car.gauges.set_shader_parameter("main_dials",Vector3(kmh/speed_scale,revs/tach_scale,gear))
+		car.gauges.set_shader_parameter("main_dials",Vector3(kmh/speed_scale,revs/tach_scale,maxi(0,gear)))
 		car.gauges.set_shader_parameter("center_dials",Vector3(fmod(elapsed,60.0)/60.0,plate,lateral_g))
 		if car.r32_instruments:
 			car.gauges.set_shader_parameter("auxiliary",car.r32_instruments.needles())
@@ -1725,13 +1824,17 @@ func _update_hud() -> void:
 	sound.tunnel = driving and route_s >= track.tunnel_start and route_s < track.tunnel_end
 	dial.amount=sound.rpm*0.81+0.12
 	dial.queue_redraw()
-	meta.text="G%d   /   KM/H" % gear
+	meta.text="R   /   KM/H" if transmission.backing else "G%d   /   KM/H" % gear
 	_update_radio()
 	dash.visible=driving
 	foot.visible=driving and not finished and elapsed<6.0
 	speed.visible=driving and not cockpit
 	map.visible=driving
 	standings.visible = driving and chase and not finished and not launch and corner_film.cursor<0
+	if driving and not launch and not finished and track==harbor_track and corner_film.cursor<0 and speed_value>12.0 and not lan_panel.visible and not transmission.backing and not turning:
+		corner_guide.follow(harbor_track,car.spec,route_s,speed_value,lateral,brakes.decel,facing)
+	else:
+		corner_guide.hide()
 	if driving:
 		foot.text = tr("RT Throttle   LT Brake   A Handbrake   Left stick Steer   Y Camera") if using_pad else tr("WASD / arrows Drive   Shift Handbrake   C Camera   R Restart   Esc Garage")
 		if cockpit:
@@ -1748,6 +1851,7 @@ func _update_hud() -> void:
 			if not chase and flash_left>0.0:
 				dash.text += "\n"+flash
 		speed.text="%03d" % roundi(kmh)
+		map.travel_angle = road_angle+(PI if transmission.backing else 0.0)
 		map.progress=route_s/track.length if track.is_circuit else clampf((route_s-START)/(track.finish_line-START),0.0,1.0)
 		map.rival_progress.resize(rivals.size())
 		for i in rivals.size(): map.rival_progress[i] = rivals[i].s/track.length
@@ -1757,9 +1861,15 @@ func _update_hud() -> void:
 			standings.mark_rivals(rivals,camera,standings.is_visible_in_tree())
 			if flash_left>0.0: notes.append(flash)
 			var cue := track.race_cue(route_s)
-			if not cue.is_empty(): notes.append(cue)
+			if not transmission.backing and not corner_guide.visible and not cue.is_empty(): notes.append(cue)
 		if ghost_owner>=0:
-			notes.append(tr("Course best · %s   %.2f s") % [profiles.driver_name(ghost_owner),replay.opponent[-1].x])
+			var owner_name := profiles.driver_name(ghost_owner)
+			var gap := replay.delta_seconds
+			if (elapsed if chase else elapsed-sector_clock)<1.0:
+				notes.append(tr("Course best · %s   %.2f s") % [owner_name,replay.opponent[-1].x])
+			else:
+				var comparison := tr("Ahead of %s’s ghost by %.2f s") if gap<0 else tr("Behind %s’s ghost by %.2f s")
+				notes.append(comparison % [owner_name,absf(gap)])
 		race_info.position.y = standings.offset_bottom+6.0 if chase else dash.position.y+dash.get_minimum_size().y+8.0
 		race_info.text = "\n".join(notes)
 		if finished:
@@ -1791,6 +1901,23 @@ func _update_hud() -> void:
 	else:
 		music_label.show()
 	if lan_drive.on_course and lan.peer and driving: _lan_hud()
+	if driving and not finished and corner_film.cursor<0 and not launch and not lan_panel.visible:
+		var free := not chase and not (lan_drive.on_course and lan.racing)
+		if turning:
+			dash.text = tr("Turning around")
+		elif transmission.backing:
+			dash.text = tr("R   Reverse   ·   Hold RT to drive forward") if using_pad else tr("R   Reverse   ·   Hold W to drive forward")
+		elif facing<0:
+			dash.text = tr("Return drive   ·   %s")%track.section_name(route_s)
+		if free and not turning and (transmission.backing or facing<0) and flash_left>0.0:
+			dash.text += "\n"+flash
+		if free and speed_value<=TURN_LIMIT and not turning:
+			foot.visible = true
+			foot.text = tr("Hold LT to reverse   ·   X to turn around") if using_pad else tr("Hold S to reverse   ·   U to turn around")
+		elif transmission.backing or turning:
+			foot.visible = false
+		elif free and foot.visible:
+			foot.text += tr("   X U-turn") if using_pad else tr("   U U-turn")
 
 func _lan_input(event: InputEvent) -> bool:
 	var cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_B)

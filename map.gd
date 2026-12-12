@@ -1,5 +1,6 @@
 extends Control
 var progress:=0.0
+var travel_angle := 0.0
 var rival_progress := PackedFloat32Array()
 var rival_colors := PackedColorArray()
 var driver_color := Color("#a3f6e5")
@@ -55,7 +56,7 @@ func _draw()->void:
 			var color := rival_colors[i] if i<rival_colors.size() else Color("#ffab6e")
 			draw_circle(_point_at(rival_progress[i]*(circuit.size()-1)),3.0,color,true,-1.0,true)
 		var at := _point_at(sample)
-		var ahead := _direction_at(sample)
+		var ahead := _direction_at(sample).rotated(travel_angle)
 		var side := ahead.orthogonal()
 		var arrow := PackedVector2Array([at+ahead*5.2,at-ahead*3.2+side*3.7,at-ahead*1.6,at-ahead*3.2-side*3.7])
 		draw_colored_polygon(arrow,driver_color)
