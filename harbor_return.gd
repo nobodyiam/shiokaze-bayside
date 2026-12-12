@@ -1,31 +1,50 @@
 extends RefCounted
 ## The outer breakwater returns from the freight straight to the bridge.
-## Two eased right arcs and the seawall between them close at station zero.
+## Station and heading are continuous at the headland and at the lap line.
 const JOIN := 4240.0
 const LENGTH := 9136.0
-const FIRST := 4336.0
-const LAST := 9008.0
-const EAST_ARC := 551.709085
-const WEST_ARC := 840.991068
+const EASE := 0.16
+# These two values close the horizontal displacement of the new esses at
+# the headland, integrated on the road's 4 m midpoint grid.
+const EAST_ENTRY := 4288.0
+const EAST_ARC := 439.176653254
+const EAST_HEADING := -3.425088832332
+const CREST := Vector2(4880,5152)
+const SWEEPER := Vector2(5280,5648)
+const KINK := Vector2(5760,5976)
+const GALLERY := Vector2(6080,6464)
 const COAST_HEADING := -3.45
+const CAPE := Vector2(6527.3590085,8167.008932)
+# The 64 m gap lets the driver change line between the two right turns.
+# Both easements solve for the same finish position and tangent as the grid.
+const WEST_ENTRY := 8237.498160094
+const LIGHT_ENTRY := 8501.033323178
+const WEST_ARC := LIGHT_ENTRY-64.0-WEST_ENTRY
+const LAST := 8944.0
+const LIGHT_ARC := LAST-LIGHT_ENTRY
 const TideBridge = preload("res://tide_bridge.gd")
 
 static func _turn(t: float) -> float:
 	# Integrate the cosine transition into/out of constant curvature.
-	const E := 0.16
+	const E := EASE
 	t = clampf(t,0.0,1.0)
 	if t<E: return 0.5*(t-E/PI*sin(PI*t/E))/(1.0-E)
 	if t>1.0-E: return 1.0-0.5*(1.0-t-E/PI*sin(PI*(1.0-t)/E))/(1.0-E)
 	return (t-0.5*E)/(1.0-E)
 
 static func heading(s: float) -> float:
-	if s<FIRST+EAST_ARC:
-		return lerpf(-1.72,COAST_HEADING,_turn((s-FIRST)/EAST_ARC))
-	if s>LAST-WEST_ARC:
-		return lerpf(COAST_HEADING,-TAU,_turn((s-(LAST-WEST_ARC))/WEST_ARC))
-	var t := (s-FIRST-EAST_ARC)/(LAST-WEST_ARC-FIRST-EAST_ARC)
-	var sweep := sin(TAU*t)
-	return COAST_HEADING+0.18*sweep*sweep*sweep
+	if s<CREST.x:
+		return lerpf(-1.72,EAST_HEADING,_turn((s-EAST_ENTRY)/EAST_ARC))
+	if s<KINK.y:
+		var crest := lerpf(EAST_HEADING,COAST_HEADING+0.7956,smoothstep(CREST.x,CREST.y,s))
+		return crest-1.04*smoothstep(SWEEPER.x,SWEEPER.y,s)+0.2444*smoothstep(KINK.x,KINK.y,s)
+	if s<CAPE.x: return COAST_HEADING
+	if s<CAPE.y:
+		var sweep := sin(PI*inverse_lerp(CAPE.x,CAPE.y,s))
+		return COAST_HEADING-0.18*sweep*sweep*sweep
+	var first := _turn((s-WEST_ENTRY)/WEST_ARC)
+	var second := _turn((s-LIGHT_ENTRY)/LIGHT_ARC)
+	return lerpf(COAST_HEADING,-TAU,0.36*first+0.64*second)
 
 static func build(road) -> void:
 	var stone := StandardMaterial3D.new()

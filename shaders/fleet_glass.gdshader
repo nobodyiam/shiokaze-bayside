@@ -3,7 +3,7 @@ render_mode depth_draw_never;
 #include "res://shaders/fleet_coat.gdshaderinc"
 uniform sampler2D drops : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform bool coastal = false;
-instance uniform int kind;
+uniform int kind;
 varying vec3 local;
 void vertex() {
 	local = VERTEX;

@@ -3,6 +3,8 @@ extends RefCounted
 ## is positive. Forces below are divided by mass, torques by yaw inertia.
 var angle := 0.0 # body yaw relative to its direction of travel
 var rate := 0.0
+var drift := 0.0 # signed breakaway initiated by the driver's handbrake and steering
+var cable_slip := 0.0 # remaining rear slip if the lever was pulled before turning
 var rear_lock := 0.0
 var scrub := 0.0
 var breakaway := Vector2.ZERO # front/rear contact slip felt at the column and seat
@@ -31,6 +33,7 @@ const RACK_RATE := deg_to_rad(820.0)/STEERING_RATIO
 func reset() -> void:
 	angle = 0.0
 	rate = 0.0
+	clear_drift()
 	rear_lock = 0.0
 	scrub = 0.0
 	breakaway = Vector2.ZERO
@@ -96,6 +99,10 @@ func transmit(dt: float, request: float, speed: float, side: float, grip: float,
 	var rear_slip := angle+wheelbase*balance.y*rate*inv_speed
 	var line := clampf(-side,-grip,grip)
 	var corner := Vector2(balance.y*absf(line+62.0*front_slip),(1.0-balance.y)*absf(line+92.0*rear_slip))
+	# A tyre sliding at an angle spends part of its friction across the
+	# tread. A front-drive car can still turn with the throttle held down.
+	if drift!=0.0:
+		corner = corner.max(torque*1.55*smoothstep(0.0,0.42,absf(drift)))
 	var saturated := Vector2.ZERO
 	forward = 0.0
 	for axle in 2:
@@ -117,8 +124,38 @@ func transmit(dt: float, request: float, speed: float, side: float, grip: float,
 	if wheelspin.length_squared()<0.000001: wheelspin = Vector2.ZERO
 	return forward
 
+func clear_drift() -> void:
+	drift = 0.0
+	cable_slip = 0.0
+
+func _handbrake_turn(dt: float, speed: float, steering: float, lever: float, locked: float) -> void:
+	# A quick pull breaks traction. Holding the steering carries the slide,
+	# releasing it lets the rear settle and opposite lock loads it sooner.
+	if drift==0.0 and lever==0.0 and cable_slip==0.0: return
+	var rolling := smoothstep(7.0,19.0,speed)
+	var turn := smoothstep(0.12,0.65,absf(steering))
+	# The rear wheels need time to spin up after a straight pull. A turn
+	# can use that slip once, only while the rear is still skidding.
+	if drift==0.0 and turn==0.0:
+		cable_slip = minf(locked,maxf(lever*rolling,cable_slip-dt*4.5))
+		return
+	if cable_slip>0.0:
+		drift = signf(steering)*turn*rolling*minf(locked,cable_slip)*0.82
+		cable_slip = 0.0
+	var pull := lever*rolling*turn
+	if pull>0.0 and steering*drift>=0.0:
+		drift = lerpf(drift,signf(steering)*pull,1.0-exp(-dt*24.0))
+	else:
+		var unwind := steering*signf(drift)
+		var recovery := 1.02-0.47*maxf(0.0,unwind)+1.55*maxf(0.0,-unwind)
+		# As the tread hooks up again, clear the last small angle quickly.
+		recovery += 0.65*(1.0-absf(steering))*(1.0-smoothstep(0.25,0.62,absf(drift)))
+		drift = move_toward(drift,0.0,dt*recovery)
+
 func advance(dt: float, speed: float, steering: float, demand: float, braking: float,
-		locked_rear: float, grip: float, wheelbase: float, balance: Vector2, brake_side: Vector2, film := 0.0, rack_input := 0.0) -> float:
+		locked_rear: float, grip: float, wheelbase: float, balance: Vector2, brake_side: Vector2, film := 0.0, rack_input := 0.0, handbrake := 0.0) -> float:
+	_handbrake_turn(dt,speed,steering,handbrake,locked_rear)
+	var sliding_rear := smoothstep(0.0,0.32,absf(drift))
 	rear_lock = locked_rear
 	var rolling := smoothstep(2.0,12.0,speed)
 	# At turn-in, braking transfers normal force forward. Drive torque can
@@ -167,6 +204,7 @@ func advance(dt: float, speed: float, steering: float, demand: float, braking: f
 	slide_steer = lerpf(counter_lock,roadwheel-running_lock,sliding)
 	sideslip.x = stiffness.x*(front_slip+slide_steer)
 	var contact := Vector2(front_command,rear_command)
+	sideslip *= 1.0-0.46*sliding_rear
 	var requested := share*contact+sideslip
 	var neutral := share*contact.clamp(-Vector2.ONE*grip,Vector2.ONE*grip)
 	# The same slip angle builds less side force on the shortened patch,
@@ -213,7 +251,7 @@ func advance(dt: float, speed: float, steering: float, demand: float, braking: f
 		breakaway[axle] = lerpf(breakaway[axle],target_slip[axle],1.0-exp(-dt*response))
 	var driven_corner := absf(demand)>0.10 and minf(free_side.x,free_side.y)<0.92
 	var axle_transient := absf(front_command-rear_command)>0.06
-	if not axle_transient and not driven_corner and release<0.0001 and absf(water_moment+air_moment+brake_moment)<0.0001 and absf(angle)+absf(rate)+absf(slide_steer)<0.0005:
+	if drift==0.0 and not axle_transient and not driven_corner and release<0.0001 and absf(water_moment+air_moment+brake_moment)<0.0001 and absf(angle)+absf(rate)+absf(slide_steer)<0.0005:
 		angle = 0.0
 		rate = 0.0
 		scrub = 0.0
@@ -225,7 +263,17 @@ func advance(dt: float, speed: float, steering: float, demand: float, braking: f
 	var speed_assist := smoothstep(40.0,76.0,speed)*(1.0-rear_lock)
 	var yaw_damping := 1.4+3.1*stability+3.8*speed_assist
 	var aligning := 10.0*stability+12.0*speed_assist
-	rate += dt*((a*front_force-b*rear_force+water_moment+air_moment+brake_moment)/inertia-yaw_damping*rate-aligning*angle)
+	var centred := smoothstep(25.0,39.0,speed)*(1.0-smoothstep(0.0,0.28,absf(rack_input)))*smoothstep(0.02,0.14,maxf(spin.x,spin.y))
+	yaw_damping += 6.0*centred
+	aligning += 45.0*centred
+	# Stronger initial rotation with progressive resistance to a spin. The
+	# tyre forces still turn the path; nothing sets a heading or a lane.
+	var yaw := (a*front_force-b*rear_force)/inertia
+	if sliding_rear>0.0:
+		yaw = lerpf(yaw,0.30*yaw+16.8*drift,sliding_rear)
+		yaw_damping = lerpf(yaw_damping,9.4,sliding_rear)
+		aligning = lerpf(aligning,42.0,sliding_rear)
+	rate += dt*(yaw+(water_moment+air_moment+brake_moment)/inertia-yaw_damping*rate-aligning*angle)
 	rate = clampf(rate,-1.2,1.2)
 	# The yaw reference advances with the turn the rack has actually
 	# reached. Only the extra force from slip rotates the path relative to it.
@@ -237,6 +285,9 @@ func advance(dt: float, speed: float, steering: float, demand: float, braking: f
 	var spin_scrub := smoothstep(0.11,0.38,maxf(wheelspin.x,wheelspin.y)/maxf(5.0,speed))
 	scrub = rolling*clampf(maxf(rear_lock*0.82+absf(rear_slip)*1.8,spin_scrub),0.0,1.0)
 	drag = absf(sin(angle)*rear_force)*0.65+scrub_drag
+	# Both axles scrub across the road in a handbrake slide. A deeper
+	# angle at higher speed costs more momentum, even with the gas held.
+	drag += 0.48*sliding_rear*speed*absf(sin(angle))
 	return (path_force+shortage)*rolling
 
 

@@ -10,7 +10,8 @@ signal driver_loaded(id: int)
 const GAME_PORT := 39270
 const DISCOVERY_PORT := 39271
 const CAPACITY := 4
-const PROTOCOL := 3 # Bump when the wire format, course or handling rules change.
+const PROTOCOL := 5 # Bump when the wire format, course or handling rules change.
+const SNAPSHOT_CODEC := FileAccess.COMPRESSION_ZSTD
 const JOIN_TIMEOUT_MS := 30000
 const MAGIC := "shiokaze-bayside-lan"
 const COLORS := [Color("#80f3da"),Color("#ffc279"),Color("#9fc4ff"),Color("#eaa9ee")]
@@ -325,7 +326,7 @@ func controls(epoch: int, sequence: int, samples: PackedVector4Array, digital_ma
 @rpc("authority","call_remote","unreliable_ordered",2)
 func snapshot(epoch: int, byte_count: int, payload: PackedByteArray) -> void:
 	if epoch!=round_id or phase!=DRIVING or byte_count<=0 or byte_count>16384: return
-	var packet = bytes_to_var(payload.decompress(byte_count,FileAccess.COMPRESSION_FASTLZ))
+	var packet = bytes_to_var(payload.decompress(byte_count,SNAPSHOT_CODEC))
 	if packet is Array and packet.size()==2: world_received.emit(packet[0],packet[1])
 
 # Measure the time origin on the other computer. Snapshots carry a host timestamp

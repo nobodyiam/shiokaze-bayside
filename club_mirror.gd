@@ -39,7 +39,14 @@ func use(enabled: bool) -> void:
 		render_target_update_mode = UPDATE_DISABLED
 
 func _process(_dt: float) -> void:
-	follow(glass.get_global_transform_interpolated(),driver_eye.get_global_transform_interpolated().origin)
+	var frame := glass.get_global_transform_interpolated()
+	var seat := driver_eye.get_global_transform_interpolated().origin
+	# After a restart the camera can still interpolate from the garage for
+	# one frame. A mirror and its eye must belong to the same car pose.
+	if frame.origin.distance_squared_to(seat)>4.0*4.0:
+		follow(glass.global_transform,driver_eye.global_position)
+	else:
+		follow(frame,seat)
 
 func follow(frame: Transform3D, seat: Vector3) -> void:
 	var local := frame.affine_inverse()*seat

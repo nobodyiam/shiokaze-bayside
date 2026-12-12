@@ -54,7 +54,8 @@ Sergej Majboroda photographed Small Hangar 01. The game projects a log-encoded d
 
 ## Music
 
-- **Redline Tide** is an original score for Shiokaze Bayside. The arrangement is in `tools/render_score.py`.
+- **Afterglow Run** (146 BPM) and **Night Current** (172 BPM) are original scores for Shiokaze Bayside. The main and racing parts are synthesized from the arrangements, instruments and effects in `tools/audio/render_bayside.py`. Both parts share a sample clock in the game.
+- **Redline Tide** is the original opening score from earlier versions. The arrangement is in `tools/render_score.py`.
 - **Darkness Road** by MintoDog uses the 165 BPM remake and its 180 BPM Climax arrangement. Both are distributed as the author's Ogg recordings. [Source](https://opengameart.org/content/darkness-roadremake) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 - **Pure Raceway** by MintoDog uses the 160 BPM and 175 BPM Climax Ogg recordings. [Source](https://opengameart.org/content/pure-raceway) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
-- **Race of the Wasp** by OwlishMedia was converted from the author's WAV to Ogg Vorbis for the in-game radio. [Source](https://opengameart.org/content/race-of-the-wasp) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
+- **Race of the Wasp** by OwlishMedia was converted from the author's WAV to Ogg Vorbis for the radio in earlier versions. [Source](https://opengameart.org/content/race-of-the-wasp) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)

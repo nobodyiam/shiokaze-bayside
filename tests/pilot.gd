@@ -65,12 +65,12 @@ func hold_lane(game, target: float) -> float:
 	var response := 8.0+0.45*float(game.car.spec.grip)
 	var lane_rate := lerpf(2.4,8.35,clampf(speed/73.0,0.0,1.0))*(0.92+0.36*(float(game.car.spec.turn)-1.0))
 	var road := bend*speed*speed
-	var assist := (1.0 if game.chase else 0.32)*0.68*lerpf(0.5,1.0,game.sound.throttle)
-	var turn := budget*tanh(((command*lane_rate-game.lateral_v)*response+road*assist)/budget)
+	var load_share: float = game.ROAD_YAW_SCALE*0.68*lerpf(0.5,1.0,game.sound.throttle)
+	var turn := budget*tanh(((command*lane_rate-game.lateral_v)*response+road*load_share)/budget)
 	var needed := (turn-road)*cos(bank)+9.81*sin(bank)
 	if command*needed>0.0 and absf(needed)>0.98*grip:
 		var limit := road+(signf(needed)*0.98*grip-9.81*sin(bank))/cos(bank)
-		var lock: float = (game.lateral_v+(budget*atanh(clampf(limit/budget,-0.995,0.995))-road*assist)/response)/lane_rate
+		var lock: float = (game.lateral_v+(budget*atanh(clampf(limit/budget,-0.995,0.995))-road*load_share)/response)/lane_rate
 		command = signf(command)*clampf(lock*signf(command),0.0,absf(command))
 	return command
 
@@ -104,7 +104,7 @@ func _forecast(game,target:float)->float:
 	var crossfall := 0.0
 	var bank_cos := 1.0
 	var film := 0.0
-	var assist := 1.0 if game.chase else 0.32
+	var load_share: float = game.ROAD_YAW_SCALE
 	var port: bool = game.track==game.harbor_track
 	var drive_cap := 9.9*(1.0-float(spec.balance.y)+0.11)
 	if spec.rear_drive<0.9:
@@ -126,7 +126,7 @@ func _forecast(game,target:float)->float:
 		var rate:=lerpf(2.4,8.35,clampf(v/73.0,0,1))*response
 		echo=lerpf(echo,_command(target,x,xv),1.0-exp(-STEP*8.0))
 		var budget := minf(8.8+0.33*float(spec.grip),road_grip)
-		var line := bend*v*v*assist*0.68*(0.5 if v>pace else 1.0)
+		var line := bend*v*v*load_share*0.68*(0.5 if v>pace else 1.0)
 		var turn := budget*tanh(((echo*rate-xv)*(8.0+0.45*float(spec.grip))+line)/budget)
 		var tyre_request := (turn-bend*v*v)*bank_cos+crossfall
 		var push := smoothstep(1.0,1.7,absf(tyre_request)/road_grip)*maxf(0.0,echo*signf(tyre_request))

@@ -33,17 +33,68 @@ msgstr "P   管理本机车手账号"
 msgid "G   Toggle the fastest local ghost for this course"
 msgstr "G   开关本机当前赛道的最快影子"
 
-msgid "Steering · %s"
-msgstr "转向 · %s"
+msgid "Drift practice   T"
+msgstr "漂移练习   T"
 
-msgid "Assist"
-msgstr "辅助"
+msgid "Drift practice"
+msgstr "漂移练习"
 
-msgid "Direct"
-msgstr "直接"
+msgid "Start at the tunnel exit with no traffic or timing."
+msgstr "从出洞前开始练习，没有车流，不计时。"
 
-msgid "T   Limit excess steering in bends. You still steer and brake."
-msgstr "T   限制弯中过大的转角。方向和刹车仍由你控制。"
+msgid "Drift"
+msgstr "漂移"
+
+msgid "Steer and tap %s"
+msgstr "按住方向，轻点 %s"
+
+msgid "Coast to exit, turn left + tap %s"
+msgstr "先滑行，出洞时向左转并轻点 %s"
+
+msgid "Lift, turn right + tap %s"
+msgstr "松油门，入弯时向右转并轻点 %s"
+
+msgid "Lift for the next right"
+msgstr "松开油门，准备右转"
+
+msgid "Hold your line through the bend"
+msgstr "稳住路线，等弯道打开"
+
+msgid "Build up speed before drifting"
+msgstr "先加速，再试漂移"
+
+msgid "Feed in power as the road opens"
+msgstr "看到出弯的路，慢慢补油"
+
+msgid "Release %s and keep turning"
+msgstr "松开 %s，保持方向"
+
+msgid "Centre the stick"
+msgstr "松开摇杆，车身回正"
+
+msgid "Release to straighten"
+msgstr "松开方向，车身回正"
+
+msgid "Tap the other way to straighten"
+msgstr "轻点反方向，能更快回正"
+
+msgid "Peak %d°   ·   Back in line"
+msgstr "峰值 %d°   ·   车身已回正"
+
+msgid "RT Throttle   Start Retry   B Garage"
+msgstr "RT 油门   Start 重试   B 车库"
+
+msgid "W / ↑ Throttle   R Retry   Esc Garage"
+msgstr "W / ↑ 油门   R 重试   Esc 车库"
+
+msgid "Slipstream"
+msgstr "尾流跟车"
+
+msgid "Retook the place from %s"
+msgstr "反超 %s"
+
+msgid "Retakes %d"
+msgstr "反超 %d 次"
 
 msgid "Change the harbor weather and time of day"
 msgstr "港区大桥的天气与时段"
@@ -66,8 +117,8 @@ msgstr "港区自由驾驶   ↵"
 msgid "Drag or use the right stick to orbit   ·   V to flip the view"
 msgstr "拖动车身或右摇杆环视   ·   V 切换前后"
 
-msgid "WASD / arrows Drive   Shift Handbrake   C Camera   R Restart   Esc Garage"
-msgstr "WASD / 方向键 驾驶   Shift 手刹   C 镜头   R 重跑   Esc 车库"
+msgid "WASD / arrows Drive   Steer + tap Shift to drift   C Camera   R Restart   Esc Garage"
+msgstr "WASD / 方向键 驾驶   转向时轻点 Shift 漂移   C 镜头   R 重跑   Esc 车库"
 
 msgid "Race Again    ↵ / R"
 msgstr "再来一局    ↵ / R"
@@ -162,14 +213,14 @@ msgstr "与车流擦碰"
 msgid "Close pass   +1"
 msgstr "贴身超车   +1"
 
-msgid "RT Throttle   LT Brake   A Handbrake   Left stick Steer   Y Camera"
-msgstr "RT 油门   LT 刹车   A 手刹   左摇杆 转向   Y 镜头"
+msgid "RT Throttle   LT Brake   Left stick + tap A to drift   Y Camera"
+msgstr "RT 油门   LT 刹车   左摇杆转向时轻点 A 漂移   Y 镜头"
 
 msgid "RT Throttle   LT Brake   Left stick Steer   Right stick Look   Y Camera"
 msgstr "RT 油门   LT 刹车   左摇杆 转向   右摇杆 侧看   Y 镜头"
 
-msgid "WASD Drive   Q / E Look   Shift Handbrake   C Camera"
-msgstr "WASD 驾驶   Q / E 侧看   Shift 手刹   C 镜头"
+msgid "WASD Drive   Q / E Look   Steer + tap Shift to drift   C Camera"
+msgstr "WASD 驾驶   Q / E 侧看   转向时轻点 Shift 漂移   C 镜头"
 
 msgid "%s    Lap %d   ·   %.2f km driven"
 msgstr "%s    第 %d 圈   ·   已行驶 %.2f km"
@@ -374,6 +425,30 @@ msgstr "高级"
 
 msgid "West Seawall Bend"
 msgstr "西堤回港弯"
+
+msgid "Lighthouse Turn"
+msgstr "灯塔弯"
+
+msgid "Home Straight"
+msgstr "冲线直道"
+
+msgid "Wind Gallery"
+msgstr "海风长廊"
+
+msgid "South Chicane"
+msgstr "南礁连续弯"
+
+msgid "Seawall Crest"
+msgstr "东堤坡顶"
+
+msgid "Downhill right · Unwind over the crest"
+msgstr "越顶回正 · 下坡接右弯"
+
+msgid "Wind gallery · Pick a gap ahead"
+msgstr "海风长廊 · 看准前方空当"
+
+msgid "Two rights · Save room for the second"
+msgstr "连续右弯 · 给第二弯留点余地"
 
 msgid "West Tide Bridge"
 msgstr "西堤潮门桥"

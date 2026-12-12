@@ -23,6 +23,9 @@ func _init() -> void:
 	shapes.visible_instance_count = 0
 	buffer.resize(16*shapes.instance_count)
 	sprites.multimesh = shapes
+	# The shader follows each drop from its own previous position. Slots
+	# are reused after a wipe and must never interpolate between beads.
+	sprites.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	paint.shader = preload("res://shaders/windscreen_bead.gdshader")
 	sprites.material = paint
 	add_child(sprites)

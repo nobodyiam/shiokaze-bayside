@@ -56,6 +56,9 @@ func _test() -> void:
 		await _optics(time_at_bridge)
 	g.free()
 	DirAccess.remove_absolute(path)
+	# The audio server releases the exhaust playbacks after the scene.
+	if DisplayServer.get_name()!="headless":
+		await create_timer(0.42,true,false,true).timeout
 	quit(1 if failed else 0)
 
 func _optics(time_at_bridge: float) -> void:

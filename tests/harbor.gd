@@ -24,7 +24,7 @@ func _run() -> void:
 	game.profiles.name_account("Jason",true)
 	game._set_race_option("laps",1)
 	game.harbor_button.pressed.emit()
-	check(game.chase and game.track.course_id=="harbor" and game.run_key=="harbor_grid_1lap/0/0","garage opens the port race with a separate course record")
+	check(game.chase and game.track.course_id=="harbor" and game.run_key=="harbor_gallery_1lap/0/0","garage opens the port race with a separate course record")
 	check(game.track.curvature_at(1816)>0.004 and game.track.curvature_at(2130)<-0.004 and absf(game.track.curvature_at(3550))>2*absf(game.track.curvature_at(3260)),"the tunnel leads to left-right bends and a tightening right ramp")
 	check_quay_transfer()
 	check_reflection_range()

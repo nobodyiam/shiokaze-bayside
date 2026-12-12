@@ -167,6 +167,9 @@ func _run() -> void:
 		check(not game.cockpit and not game.hood and not game.sound.cabin and not car.driver.visible and car.club_mirrors.all(func(m): return m.render_target_update_mode==SubViewport.UPDATE_DISABLED),"returning to chase restores the exterior and releases the three mirror passes")
 		key(KEY_ESCAPE)
 		target.show()
+	game.queue_free()
+	await process_frame
+	await create_timer(0.42,true,false,true).timeout
 	DirAccess.remove_absolute(path)
 	quit(1 if failed else 0)
 

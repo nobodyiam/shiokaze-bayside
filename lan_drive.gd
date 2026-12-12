@@ -20,6 +20,7 @@ var display_tick := 0.0
 var known_tick := -100000
 var correction_offset := Vector2.ZERO
 var fleet_stations := PackedFloat64Array()
+var largest_snapshot := 0
 var on_course := false
 var first_countdown := true
 
@@ -184,24 +185,51 @@ func _host_step(dt: float, input: Vector4, digital: bool, action: int) -> void:
 	for row in fleet.active:
 		fleet_stations[row.slot] += game.track.station_gap(fleet_stations[row.slot],row.s)
 
+# Keep the enlarged fleet in a single datagram together with the driver's
+# correction. Preserve full road stations. The smaller display quantities
+# can use half floats without changing the host's contact simulation.
+const FLEET_STRIDE := 18
+
+func _pack_fleet() -> PackedByteArray:
+	var data := PackedByteArray()
+	data.resize(fleet_stations.size()*FLEET_STRIDE)
+	for row in game.traffic.active:
+		var offset: int = row.slot*FLEET_STRIDE
+		data.encode_float(offset,fleet_stations[row.slot])
+		data.encode_half(offset+4,row.x)
+		data.encode_half(offset+6,row.speed)
+		data.encode_half(offset+8,row.yaw)
+		data.encode_half(offset+10,row.braking)
+		data.encode_half(offset+12,row.tilt.x)
+		data.encode_half(offset+14,row.tilt.y)
+		data.encode_half(offset+16,row.wheel_travel)
+	return data
+
+static func _unpack_fleet(data: PackedByteArray) -> PackedVector4Array:
+	var fleet := PackedVector4Array()
+	for i in range(0,data.size(),FLEET_STRIDE):
+		fleet.append(Vector4(data.decode_float(i),data.decode_half(i+4),data.decode_half(i+6),data.decode_half(i+8)))
+		fleet.append(Vector4(data.decode_half(i+10),data.decode_half(i+12),data.decode_half(i+14),data.decode_half(i+16)))
+	return fleet
+
 func _send_frame() -> void:
 	var poses := {}
-	for id in drivers: poses[id] = drivers[id].road_pose()
-	var fleet := PackedVector4Array()
-	for row in game.traffic.active:
-		fleet.append(Vector4(fleet_stations[row.slot],row.x,row.speed,row.yaw))
-		fleet.append(Vector4(row.braking,row.tilt.x,row.tilt.y,row.wheel_travel))
-	var frame := {"sent":Time.get_ticks_msec(),"tick":tick,"poses":poses,"fleet":fleet,"wet":game.track.weather.wetness}
+	for id in drivers: poses[id] = PackedFloat32Array(Array(drivers[id].road_pose()))
+	var frame := {"sent":Time.get_ticks_msec(),"tick":tick,"poses":poses,"fleet":_pack_fleet(),"wet":game.track.weather.wetness}
 	for id in drivers:
 		if id!=1:
 			var actor: Driver = drivers[id]
 			var data := var_to_bytes([frame,[actor.ack,actor.start_station,actor.pack_state()]])
-			session.snapshot.rpc_id(id,epoch,data.size(),data.compress(FileAccess.COMPRESSION_FASTLZ))
+			var packet := data.compress(Session.SNAPSHOT_CODEC)
+			largest_snapshot = maxi(largest_snapshot,packet.size())
+			session.snapshot.rpc_id(id,epoch,data.size(),packet)
 
 func _receive_frame(frame: Dictionary, correction: Array) -> void:
 	if not on_course or epoch!=session.round_id or frame.tick<=known_tick: return
 	var id := session.local_id()
-	if not frame.poses.has(id): return
+	if not frame.poses.has(id) or frame.fleet.size()!=game.traffic.active.size()*FLEET_STRIDE: return
+	frame.fleet = _unpack_fleet(frame.fleet)
+	for other in frame.poses: frame.poses[other] = PackedFloat64Array(Array(frame.poses[other]))
 	var first := local_driver==null
 	if first:
 		_driver(id,correction[1],frame.poses[id][1])
@@ -332,6 +360,7 @@ func _present(dt: float, look: float) -> void:
 	game.steer_echo = actor.steer_echo
 	game.axle_slip = actor.axle_slip
 	game.brakes = actor.brakes
+	game.brake_pressure = actor.brake_pressure
 	game.rail = actor.rail
 	game.transmission = actor.transmission
 	game.throttle = actor.throttle
@@ -340,6 +369,8 @@ func _present(dt: float, look: float) -> void:
 	game.lean = clampf(-actor.lateral_acceleration*0.004,-0.056,0.056)
 	game.free_distance = actor.distance_driven
 	game.free_lap = maxi(game.free_lap,1+floori((actor.race_station-actor.start_station)/game.track.length))
+	if session.racing and session.laps>1 and not game.final_lap_mix and station>=game.START+(session.laps-1)*game.track.length:
+		game._set_final_lap_mix(true)
 	game._drive_audio()
 	var new_contact: bool = actor.hit_count>game.hits
 	if new_contact: game._event(tr("Contact"),0.9)

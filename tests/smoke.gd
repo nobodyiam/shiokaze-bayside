@@ -95,7 +95,15 @@ func _run()->void:
 	require(absf(game.FINISH-game.START-2260.0)<0.001 and game.track.points.size()==580,"route: 2260 m time trial on a non-looping road")
 	for index in game.SONGS.size():
 		var title: String = game.SONGS[index].replace("-"," ").to_upper()
-		require(game.music.stream!=null and game.music.stream.get_length()>20.0 and not game.music.stream.loop
+		var main: AudioStream = game.music.stream
+		if game.SONGS[index] in game.LAYERED_SONGS:
+			var mix := main as AudioStreamSynchronized
+			main = mix.get_sync_stream(0)
+			var stem := mix.get_sync_stream(1) as AudioStreamOggVorbis
+			require(mix.stream_count==2 and main.get_length()>150.0 and stem!=null and not stem.loop
+				and absf(main.get_length()-stem.get_length())<0.0001,
+				"audio: the racing layer ends on the same sample as "+title)
+		require(main!=null and main.get_length()>20.0 and not main.loop
 			and title in game.music_label.text,"audio: playable track and title for "+title)
 		game.music.finished.emit()
 	require(game.song_index==0,"audio: playlist wraps at the end")

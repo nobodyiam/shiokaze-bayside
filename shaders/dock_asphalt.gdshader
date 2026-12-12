@@ -7,6 +7,9 @@ render_mode cull_disabled;
 #include "res://shaders/road_paint.gdshaderinc"
 #include "res://shaders/deck_joint.gdshaderinc"
 uniform vec2 portals;
+uniform vec2 gallery_span;
+uniform vec3 turn_marks[9];
+varying float outside_edge;
 uniform vec4 joint_stations = vec4(-2000.0);
 uniform vec2 tide_joints = vec2(-2000.0);
 varying flat float joint_station;
@@ -26,6 +29,11 @@ varying vec3 world;
 #include "res://shaders/s30_dipped.gdshaderinc"
 #include "res://shaders/sun_surface.gdshaderinc"
 void vertex() {
+	outside_edge = 0.0;
+	for (int i=0;i<9;i++) {
+		vec3 turn = turn_marks[i];
+		outside_edge += turn.z*smoothstep(turn.x-28.0,turn.x,UV.y)*(1.0-smoothstep(turn.y-12.0,turn.y,UV.y));
+	}
 	sun_path_uv = cloud_coordinates((MODEL_MATRIX*vec4(VERTEX,1.0)).xyz,port_key_fraction.y>0.5);
 	joint_station = joint_stations.x;
 	for (int i=1;i<4;i++) {
@@ -196,11 +204,21 @@ void fragment() {
 		+0.036*showers*(1.0-resolved);
 	SPECULAR = mix(0.31,0.54,pool);
 	vec2 stripe = lane_paint(UV);
+	// Reflective kerb strips beyond the continuous white edge. Integrate
+	// the short bars over shutter travel, just like the centre dashes.
+	float gallery = smoothstep(gallery_span.x-6.0,gallery_span.x,UV.y)*(1.0-smoothstep(gallery_span.y,gallery_span.y+6.0,UV.y));
+	float shoulder_aa = max(0.001,fwidth(x));
+	float kerb = clamp((0.23-abs(abs(x)-6.02))/shoulder_aa+0.5,0.0,1.0)*abs(outside_edge);
+	float exposure = max(0.001,length(vec2(fwidth(UV.y),travel_m)));
+	float bar = painted_span(UV.y+abs(x)*0.84,exposure,7.0,0.63);
+	vec3 enamel = x*outside_edge>0.0 ? vec3(1.0,0.29,0.025) : vec3(0.035,0.79,0.64);
+	stripe.x = max(stripe.x,kerb);
 	float beads = 0.0;
 	float painted = 0.0;
 	if (stripe.x>0.0) {
 		float scuff = smoothstep(0.50,0.75,rough+stripe.y*0.18);
 		vec3 binder = vec3(0.84,0.86,0.80)*(1.0-scuff*0.30)*(1.0-0.79*fresh_rubber);
+		binder = mix(binder,enamel,kerb*bar);
 		painted = stripe.x*(1.0-0.11*pool);
 		ALBEDO = mix(ALBEDO,binder,painted);
 		ROUGHNESS = mix(ROUGHNESS,0.47+scuff*0.16-pool*0.24,painted);
@@ -214,6 +232,20 @@ void fragment() {
 	float wash = exp(-d*d/42.0);
 	ROUGHNESS = mix(ROUGHNESS,0.40,0.57*fresh_rubber*(1.0-pool));
 	EMISSION = tar*(0.12*(1.0-painted)) + ALBEDO*inside*wash*dock_lamp_color(s)*0.91;
+	if (kerb>0.0) {
+		EMISSION = portal_diffuse(EMISSION,ALBEDO,vec3(kerb*(0.20+0.22*bar)));
+	}
+	if (gallery>0.0) {
+		// The two open rows of illuminated ribs cast alternating pools of
+		// light. As the road dries, their long reflections close up.
+		float z = UV.y-gallery_span.x;
+		float pool_z = abs(mod(z+8.0,16.0)-8.0);
+		float rib = exp(-0.15*pool_z*pool_z);
+		float rail = exp(0.44*(abs(x)-6.0));
+		vec3 spill = mix(vec3(0.035,0.89,1.0),vec3(1.0,0.36,0.076),smoothstep(-2.8,2.8,x));
+		vec3 flux = spill*rail*(0.60+1.15*rib)+vec3(0.36,0.45,0.55)*(0.12+0.28*rib);
+		EMISSION = portal_diffuse(EMISSION,ALBEDO,flux*gallery);
+	}
 	if (inside>0.0) {
 		EMISSION += inside*ALBEDO*(shoulder_color(s)*(0.21+0.11*shoulder)+refuge_wash(x,s));
 		float depth = min(s,portals.y-UV.y);

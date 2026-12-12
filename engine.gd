@@ -10,6 +10,7 @@ var vehicle: Node3D
 var engine_mount: Node3D
 var driven_slip := 0.0
 var playback: AudioStreamGeneratorPlayback
+var radio_trim_db := 0.0
 var output_lead_seconds := 0.0
 var on := false
 var rpm := 0.0
@@ -70,7 +71,7 @@ func _process(dt: float) -> void:
 		return
 	var plate := maxf(throttle,rev_match)
 	volume_db = -5.2 if voice==0 else -6.1-(2.2*(1.0-plate) if on else 0.0)
-	volume_db += trackside_gain_db
+	volume_db += trackside_gain_db+radio_trim_db
 	var pickup := Vector3.ZERO
 	var seated := cabin and ear!=null and engine_mount!=null
 	var head_local := Transform3D.IDENTITY

@@ -24,7 +24,7 @@ func _init() -> void:
 
 func _account(display_name: String, default_name := false) -> Dictionary:
 	return {"name":display_name, "default_name":default_name, "car":0, "garage":{}, "records":{}, "medal":false,
-		"ghosts":true, "steering_assist":true, "laps":2, "level":0, "port_weather":Weather.DUSK}
+		"ghosts":true, "laps":2, "level":0, "port_weather":Weather.DUSK}
 
 func current() -> Dictionary:
 	return accounts[driver]
@@ -65,7 +65,7 @@ func read_save() -> void:
 			entry.ghosts = targets.get("free",{}).get("owner",0)!=-1 or targets.get("duel",{}).get("owner",0)!=-1
 			entry.erase("targets")
 		entry.ghosts = bool(entry.get("ghosts",true))
-		entry.steering_assist = bool(entry.get("steering_assist",true))
+		entry.erase("steering_assist")
 		entry.erase("rival")
 		entry.laps = clampi(int(entry.get("laps",2)),1,3)
 		entry.level = clampi(int(entry.get("level",0)),0,2)

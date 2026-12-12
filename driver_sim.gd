@@ -5,6 +5,9 @@ const Track = preload("res://track.gd")
 const Car = preload("res://car.gd")
 const Drivetrain = preload("res://drivetrain.gd")
 const START := Harbor.LAP_LINE
+# Same bend response in practice, Free Drive and a race. Rivals and
+# traffic change which line is open, not how the player's car corners.
+const ROAD_YAW_SCALE := 0.32
 var track: Track
 var car: Car
 var elapsed:=0.0
@@ -157,8 +160,8 @@ func accelerate(dt: float, gas: float, brake: float, steer: float, handbrake: fl
 		if request>allowed:
 			throttle *= allowed/request
 			request = allowed
-		# The line-following assist must spend tyre grip to follow the road.
-		# A deliberate steering input lets the driver trade that reserve for drive.
+		# In track coordinates, staying at a constant lateral offset still
+		# costs cornering grip. A steering input can trade that grip for drive.
 		var manual := maxf(smoothstep(0.06,0.65,absf(steer_echo)),smoothstep(0.04,0.22,absf(axle_slip.angle)))
 		var line_load := clampf(absf(tyre_demand)/grip_limit,0.0,1.0)
 		request *= lerpf(sqrt(maxf(0.0,1.0-line_load*line_load)),1.0,manual)
@@ -210,7 +213,7 @@ func _lane_rate() -> float:
 	return lerpf(2.4,8.35,clampf(speed_value/73.0,0,1))*(0.92+(float(car.spec.turn)-1.0)*0.36)
 
 func _road_yaw(curvature: float, gas: float, slip: float) -> float:
-	return curvature*speed_value*(1.0 if chase else 0.32)*(0.68+slip)*lerpf(0.50,1.0,gas)
+	return curvature*speed_value*ROAD_YAW_SCALE*(0.68+slip)*lerpf(0.50,1.0,gas)
 
 func _steer_response(slip: float) -> float:
 	return (8.0+float(car.spec.grip)*0.45)/(1.0+slip)
@@ -218,35 +221,8 @@ func _steer_response(slip: float) -> float:
 func _side_grip(grip_limit: float) -> float:
 	return minf(8.8+0.33*float(car.spec.grip),grip_limit)
 
-func guided_steer(steer: float, gas: float, parking: float) -> float:
-	# Shape the local control before recording/sending it. Leave an unwind,
-	# a drift catch and the driver's choice of line entirely in their hands.
-	if steer==0.0 or parking>0.0 or speed_value<15.0 or rail.release_guide!=0.0 or turning:
-		return steer
-	var curve := facing*track.curvature_at(route_s)
-	if curve*steer>=0.0: return steer
-	var bank := facing*track.bank_at(route_s)
-	var pressure := 0.5*(vehicle_wake.pressure.x+vehicle_wake.pressure.y)
-	var grip: float = harbor_track.tyre_grip(car.spec,speed_value,curve,bank,harbor_track.weather.local_film,
-		track.vertical_profile(route_s),pressure)
-	var road := curve*speed_value*speed_value
-	var load := absf(road*cos(bank)-9.81*sin(bank))/grip
-	var weight := smoothstep(0.18,0.55,load)*(1.0-smoothstep(0.035,0.10,absf(axle_slip.angle)))
-	if weight<=0.0: return steer
-	# Invert the lane controller at peak tyre force. The road itself may
-	# already require more grip than is available. Preserve that shortage.
-	var slip := maxf(0.0,tire_load-0.86)
-	var response := _steer_response(slip)
-	var budget := _side_grip(grip)
-	var force := road+(signf(steer)*grip-9.81*sin(bank))/cos(bank)
-	var target := lateral_v+budget*atanh(clampf(force/budget,-0.995,0.995))/response
-	var angle := asin(clampf(target/speed_value,-0.7,0.7))-_road_yaw(curve,gas,slip)/response
-	var limit := clampf(signf(steer)*tan(angle)*speed_value/_lane_rate(),0.05,1.0)
-	return lerpf(steer,clampf(steer,-limit,limit),weight)
-
 func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: float, locked_rear := 0.0, grip_limit := 10.5, bank := 0.0, digital_steer := false, handbrake := 0.0, film := NAN) -> void:
 	var grip: float = car.spec.grip
-	var assist := 1.0 if chase else 0.32
 	var slip := maxf(0.0,tire_load-0.86)
 	if digital_steer and handbrake==0.0 and absf(axle_slip.angle)<0.10:
 		# A brief key press asks for a small correction. Holding it still
@@ -264,7 +240,7 @@ func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: fl
 		return
 	var steer_angle := atan2(steer_echo*_lane_rate(),maxf(speed_value,12.0))*smoothstep(0.0,8.0,speed_value)
 	var response := _steer_response(slip)
-	# Road-following assistance leaves part of the bend for the driver to steer.
+	# Curvature carries the car toward the outside of the bend.
 	var road_yaw := _road_yaw(curvature,gas,slip)
 	var desired_v := sin(steer_angle+road_yaw/response)*speed_value
 	if rail.release_guide!=0.0:
@@ -282,7 +258,8 @@ func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: fl
 	var gravity_left := 9.81*sin(bank)
 	force += axle_slip.advance(dt,speed_value,steer,(force-curvature*speed_value*speed_value)*cos(bank)+gravity_left,
 		brakes.decel,locked_rear,grip_limit,car.front_station-car.rear_station,car.spec.balance,brakes.lateral,
-		film if is_finite(film) else (harbor_track.weather.local_film if track==harbor_track and harbor_track!=null else 0.0),steer_echo)/cos(bank)
+		film if is_finite(film) else (harbor_track.weather.local_film if track==harbor_track and harbor_track!=null else 0.0),
+		steer_echo,handbrake if rail.side==0.0 else 0.0)/cos(bank)
 	speed_value = maxf(0.0,speed_value-axle_slip.drag*dt)
 	lateral_v = clampf(lateral_v+dt*force,-speed_value,speed_value)
 	heading_offset = asin(clampf(lateral_v/maxf(speed_value,1.0),-0.7,0.7))
@@ -293,7 +270,7 @@ func _cornering(dt: float, gas: float, brake: float, steer: float, curvature: fl
 	var outside := signf(curvature)*(facing*lateral+lateral_v*0.24)
 	var edge_load := smoothstep(0.5,5.3,outside)*smoothstep(0.0014,0.0024,absf(curvature))
 	var capacity := (13.0+grip)*lerpf(1.32,1.0,gas)*(1.0+0.15*brake)
-	var load_target := assist*demand*(1.0+1.65*edge_load)/capacity
+	var load_target := demand*(1.0+1.65*edge_load)/capacity
 	var recovery := lerpf(5.0,1.9,gas) if tire_load>1.0 and load_target<tire_load else 4.0
 	tire_load = lerpf(tire_load,load_target,1.0-exp(-dt*recovery))
 	slip = maxf(0.0,tire_load-0.86)
@@ -320,6 +297,7 @@ func _back_out(dt: float, curvature: float, bank: float) -> void:
 	driven_slip = 0.0
 
 func _after_impact(velocity_after: Vector2, body_angle: float) -> void:
+	axle_slip.clear_drift()
 	# The gearbox cannot flip direction on impact. Keep the yaw impulse,
 	# but do not convert an oncoming car's push into renewed reverse thrust.
 	var along := maxf(0.0,direction*velocity_after.y)

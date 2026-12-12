@@ -4,7 +4,7 @@ extends RefCounted
 ## Force is in m/s² per unit car mass. Inertia is equivalent rolling mass.
 const INERTIA := Vector4(0.013,0.013,0.0115,0.0115)
 const PEAK_SLIP := 0.12
-const PARKING_TORQUE := 8.2 # rear cable torque / (rolling radius * vehicle mass), per wheel
+const PARKING_TORQUE := 21.0 # rear cable torque / (rolling radius * vehicle mass), per wheel
 var deficit := Vector4.ZERO # road speed minus circumferential wheel speed
 var wheel_slip := Vector4.ZERO
 var slip := Vector2.ZERO # mean slip on each axle

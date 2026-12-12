@@ -44,14 +44,24 @@ const CHASE_SCHEDULE = [
 	[1720,0,34,1],
 	[2250,-1,46,0], [2430,-1,38,1], [3010,1,32,0]
 ]
+# Release in small groups. Similar cruise speeds preserve a passing lane
+# through a group, with room to switch sides between groups. All stations
+# are at the green light, not where the player will meet the cars.
 const HARBOR_SCHEDULE = [
 	[170,0,32,1], [320,-1,30,0], [595,1,31,2], [840,0,40,0],
 	[1050,1,36,0], [1260,-1,37,1], [1490,0,32,2], [1850,1,40,0],
-	[2220,-1,34,1], [2480,0,37,0], [2790,1,35,1], [3020,-1,39,0]
+	[4100,-1,34,1], [5450,0,37,0], [6850,1,35,1], [8290,-1,39,0],
+	[548,-1,31,0], [962,0,31,1], [1570,1,32,0], [1780,-1,32,0],
+	[1930,0,34,1], [2180,1,30,2], [2240,-1,30,0], [2480,0,32,0],
+	[2660,-1,32,1], [2830,1,31,0], [3000,0,32,0], [3170,1,32,1],
+	[3450,-1,32,0], [3490,1,32,0], [3680,0,34,1], [3920,1,34,0],
+	[4230,0,33,0], [4540,1,32,2], [4700,-1,33,0], [5020,1,32,0],
+	[5190,0,32,1], [5560,-1,36,0], [5820,1,35,0], [6080,0,33,2],
+	[6250,-1,34,0], [6570,0,36,1], [7030,-1,35,0], [7250,1,33,2],
+	[7560,0,34,0], [7910,1,36,1], [8550,0,33,0], [8820,1,33,0]
 ]
-# The same twelve service vehicles can circulate indefinitely. Spread the
-# last four vehicles along the breakwater and retain their actor identities.
-const RETURN_TRAFFIC := [4100.0,5450.0,6850.0,8290.0]
+# 17 lamp slots in the road, air and car shaders. Reserve five for racers.
+const LIT_TRAFFIC := 12
 var schedule: Array = SCHEDULE
 var track:Node3D
 var cursor:=0
@@ -74,7 +84,7 @@ var contact_rub := 0.0
 var contact_slide := 0.0
 var impact_load := Vector2.ZERO # leftward and forward accelerations at the shell
 var panes: Array[ArrayMesh] = []
-var glass: ShaderMaterial
+var glazing: Array[ShaderMaterial] = []
 var cargo: ArrayMesh
 var finish: ShaderMaterial
 var contacts: Array[ShaderMaterial] = []
@@ -95,7 +105,7 @@ func _ready()->void:
 	set_process(false)
 	truck.shader = preload("res://shaders/van_aluminium.gdshader")
 	truck.set_shader_parameter("vinyl",preload("res://assets/harbor/delivery-vinyl.png"))
-	frames.resize(HARBOR_SCHEDULE.size()+Car.GARAGE.size())
+	frames.resize(LIT_TRAFFIC+Car.GARAGE.size())
 	lens_sizes.resize(frames.size())
 	optics.resize(frames.size())
 	tails.resize(frames.size())
@@ -122,7 +132,7 @@ func _ready()->void:
 			contact.set_shader_parameter("middle",Vector2(HALF_TRACK[kind],AXLES[kind][1]))
 		contacts.append(contact)
 
-func reset(start:float, chase:bool=false)->void:
+func reset(start:float, chase:bool=false, empty_road := false)->void:
 	last_ear = Vector3.INF
 	contact_patch = Vector2.ZERO
 	contact_hit = 0.0
@@ -133,16 +143,18 @@ func reset(start:float, chase:bool=false)->void:
 	schedule = CHASE_SCHEDULE if chase else SCHEDULE
 	set_process(track.course_id=="harbor")
 	if track.course_id == "harbor":
-		schedule = HARBOR_SCHEDULE
-		if track.is_circuit:
-			schedule = schedule.duplicate(true)
-			for i in RETURN_TRAFFIC.size():
-				schedule[schedule.size()-RETURN_TRAFFIC.size()+i][0] = RETURN_TRAFFIC[i]
+		schedule = [] if empty_road else HARBOR_SCHEDULE
 	finish = _coat(COAT)
 	finish.set_shader_parameter("vinyl",truck.get_shader_parameter("vinyl"))
 	finish.set_shader_parameter("casing_stamp",preload("res://assets/garage/freight-sidewall.png"))
-	glass = _coat(GLASS)
-	glass.set_shader_parameter("drops",preload("res://assets/garage/water-beads.png"))
+	# All windows of one model use the same material. Leave the limited
+	# GLES instance buffer for moving wheels, brake lights and suspension.
+	glazing.clear()
+	for kind in MODELS.size():
+		var glass := _coat(GLASS)
+		glass.set_shader_parameter("drops",preload("res://assets/garage/water-beads.png"))
+		glass.set_shader_parameter("kind",kind)
+		glazing.append(glass)
 	finish.set_shader_parameter("plates",preload("res://assets/garage/registrations.png"))
 	for row in active:
 		retired.append(row.node)
@@ -415,10 +427,17 @@ func _process(_dt:float)->void:
 	var count := 0
 	# The shader only visits 80 m of road plus 52 m of projection. Use
 	# interpolated poses in both the driver's eye and the rear view.
-	for row in active:
+	var nearby: Array[Dictionary] = []
+	if camera:
+		var eye := camera.global_position
+		for row in active:
+			if row.node.is_visible_in_tree() and eye.distance_squared_to(row.node.global_position)<=144.0*144.0:
+				nearby.append(row)
+		if nearby.size()>LIT_TRAFFIC:
+			nearby.sort_custom(func(a,b): return eye.distance_squared_to(a.node.global_position)<eye.distance_squared_to(b.node.global_position))
+			nearby.resize(LIT_TRAFFIC)
+	for row in nearby:
 		var car: Node3D = row.node
-		if not camera or not car.is_visible_in_tree() or camera.global_position.distance_squared_to(car.global_position)>144.0*144.0:
-			continue
 		var sprung: Node3D = row.sprung
 		var pose := sprung.get_global_transform_interpolated() if car.is_physics_interpolated_and_enabled() else sprung.global_transform
 		var kind := int(schedule[row.slot][3])
@@ -597,10 +616,9 @@ func _build(n:Node3D,kind:int,index:int) -> MeshInstance3D:
 	var sprung := Node3D.new()
 	sprung.name = "Sprung"
 	n.add_child(sprung)
-	var windows := Form.put(sprung,panes[kind],Vector3.ZERO,glass)
+	var windows := Form.put(sprung,panes[kind],Vector3.ZERO,glazing[kind])
 	windows.layers = body.layers
 	windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	windows.set_instance_shader_parameter("kind",kind)
 	if kind==2:
 		_piece(body,cargo,truck,index)
 	if track.course_id=="harbor":

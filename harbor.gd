@@ -33,6 +33,7 @@ var yard := preload("res://container_yard.gd").new()
 const Transfer = preload("res://quay_transfer.gd")
 var quay_transfer: Transfer
 var ferry := preload("res://channel_ferry.gd").new()
+var gallery := preload("res://wind_gallery.gd").new()
 var railway := preload("res://port_railway.gd").new()
 var quay_cranes := preload("res://quay_crane.gd").new()
 var pylons := preload("res://bridge_pylon.gd").new()
@@ -84,9 +85,19 @@ const CREST_HEIGHT := 6.8
 
 const BRIDGE_END := 1200.0
 const BRIDGE_RISE := 18.0
+# Start, end and outside shoulder. The arrows and the two colours of
+# reflective edge paint must swap sides at the same place.
+const TURN_MARKS := [
+	Vector3(LEFT_ENTRY,1940,1), Vector3(RIGHT_ENTRY,S_EXIT,-1), Vector3(3300,3744,-1),
+	Vector3(4288,4728,-1), Vector3(4880,5152,1), Vector3(5280,5648,-1),
+	Vector3(5760,5976,1), Vector3(8240,8436,-1), Vector3(8500,8944,-1)
+]
 
 func vertical_profile(s: float) -> Vector3:
 	if s<0 or s>=length: s = fposmod(s,length)
+	if s>4688.0 and s<5344.0:
+		# Enter the first left uphill, then see the long right open below.
+		return _rise(s-4688.0,656.0,6.2)
 	if s>ReturnRoad.TideBridge.RAMP_START and s<ReturnRoad.TideBridge.RAMP_END:
 		return _rise(s-ReturnRoad.TideBridge.RAMP_START,ReturnRoad.TideBridge.RAMP_END-ReturnRoad.TideBridge.RAMP_START,ReturnRoad.TideBridge.DECK_RISE)
 	if s>0.0 and s<BRIDGE_END:
@@ -127,7 +138,7 @@ func corner_speed_squared(station: float, spec: Dictionary, reserve: float, acro
 	var support: float = friction*(gravity*cos(roll)+0.16*(spec.grip-4.3))+signf(bend)*gravity*sin(roll)
 	return support/coefficient
 
-func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, across := 0.0) -> float:
+func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, across := 0.0, horizon := 480.0) -> float:
 	# Work back from each upcoming radius at the available braking rate.
 	# Solve the same bank, water-film and downforce balance as the player
 	# for speed squared, retaining some tyre force for lane changes.
@@ -135,7 +146,7 @@ func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, acr
 	var height := vertical_profile(s).x
 	# Fixed road stations give a continuous brake target as the car moves.
 	var first := floori(s/24.0)
-	for sample_index in range(first,first+21):
+	for sample_index in range(first,first+ceili(horizon/24.0)+1):
 		var station := maxf(s,sample_index*24.0)
 		var distance := station-s
 		var profile := vertical_profile(station)
@@ -145,10 +156,14 @@ func approach_pace(s: float, spec: Dictionary, reserve: float, decel: float, acr
 	return sqrt(squared)
 
 func section_name(s: float) -> String:
-	if s>=ReturnRoad.LAST-ReturnRoad.WEST_ARC: return tr("West Seawall Bend")
+	if s>=ReturnRoad.LIGHT_ENTRY: return tr("Lighthouse Turn") if s<ReturnRoad.LAST else tr("Home Straight")
+	if s>=ReturnRoad.WEST_ENTRY: return tr("West Seawall Bend")
 	if s>=ReturnRoad.TideBridge.FIRST and s<=ReturnRoad.TideBridge.LAST: return tr("West Tide Bridge")
 	if s>=6970.0 and s<=7380.0: return tr("Outer Headland")
-	if s>=ReturnRoad.FIRST+ReturnRoad.EAST_ARC: return tr("Outer Breakwater")
+	if s>=ReturnRoad.GALLERY.x and s<ReturnRoad.GALLERY.y: return tr("Wind Gallery")
+	if s>=ReturnRoad.KINK.y: return tr("Outer Breakwater")
+	if s>=ReturnRoad.SWEEPER.x: return tr("South Chicane")
+	if s>=ReturnRoad.CREST.x-96.0: return tr("Seawall Crest")
 	if s>=finish_line: return tr("East Seawall Entrance")
 	if s < tunnel_start:
 		return tr("Harbor Bridge")
@@ -181,6 +196,9 @@ func race_cue(s: float) -> String:
 		return tr("Right under the rail bridge · Lift before it tightens")
 	if s < corner_end-55:
 		return tr("Tightening right · Leave room to turn")
+	if s>=5152 and s<5280: return tr("Downhill right · Unwind over the crest")
+	if s>=5976 and s<6192: return tr("Wind gallery · Pick a gap ahead")
+	if s>=8352 and s<8500: return tr("Two rights · Save room for the second")
 	return ""
 
 func _road_signs() -> void:
@@ -189,13 +207,11 @@ func _road_signs() -> void:
 	_tunnel_boards()
 	_gantry(corner_start-192,"PORT EXIT  09","港区匝道   向右  ↗",false)
 	_gantry(finish_line,"QUAY LINE","分段计时   ·   直行往外港",true)
-	_gantry(4448,"OUTER BREAKWATER","外港防波堤   ↗",false)
-	_gantry(8224,"BAY BRIDGE","西堤回港   ↗",false)
-	for s in [4544,4640,4736,8400,8528,8656,8784]:
-		_chevrons(s-24,s+26,-1.0)
-	_chevrons(LEFT_ENTRY,1940,1.0)
-	_chevrons(RIGHT_ENTRY,S_EXIT,-1.0)
-	_chevrons(3300,corner_end,-1.0)
+	_gantry(4768,"SOUTH REEF","南礁连弯    ↖   ↗",false)
+	_gantry(6000,"WIND GALLERY","海风长廊   ↓   ↓   ↓",false)
+	_gantry(8144,"WEST LIGHT","西灯台    ↗   ↗",false)
+	for turn: Vector3 in TURN_MARKS:
+		_chevrons(turn.x,turn.y,turn.z)
 	_bend_rail(LEFT_ENTRY,1948.0)
 
 func _tunnel_boards() -> void:
@@ -231,8 +247,7 @@ func _chevrons(start: float, end: float, outside: float) -> void:
 		Form.box(mount,Vector3(0,-0.52,-0.105),Vector3(0.082,1.50,0.092),chrome)
 		for y: float in [-0.20,0.20]:
 			Form.box(mount,Vector3(0,y,-0.044),Vector3(0.85,0.057,0.056),steel)
-		var board := _mesh(preload("res://bend_chevron.gd").mesh())
-		board.set_instance_shader_parameter(&"direction",outside)
+		var board := _mesh(preload("res://bend_chevron.gd").mesh(outside))
 		mount.add_child(board)
 
 func _bend_rail(start: float, end: float) -> void:
@@ -276,6 +291,7 @@ func _bend_rail(start: float, end: float) -> void:
 
 func _bridge() -> void:
 	ReturnRoad.build(self)
+	gallery.build(self,ReturnRoad.GALLERY)
 	add_child(ferry)
 	ferry.build(harbor_water)
 	harbor_water.set_shader_parameter("span_geometry",preload("res://assets/harbor/span-water.res"))
@@ -436,6 +452,8 @@ func _asphalt_material() -> ShaderMaterial:
 	scan_band = -1
 	_expose_scan(0.0)
 	material.set_shader_parameter("portals",Vector2(tunnel_start,tunnel_end))
+	material.set_shader_parameter("turn_marks",PackedVector3Array(TURN_MARKS))
+	material.set_shader_parameter("gallery_span",ReturnRoad.GALLERY)
 	return material
 
 var fixture_lights: Array[OmniLight3D] = []

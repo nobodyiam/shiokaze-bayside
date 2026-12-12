@@ -190,8 +190,8 @@ func _test() -> void:
 	print("CIRCUIT laps=",seams," splits=",splits," metres=",game.free_distance," join_error_m=",jumps," hits=",game.hits)
 	check(seams==2 and splits==2 and not game.finished and game.free_distance>2*road.length and jumps<0.07,
 		"two full laps continue through the timing line and back into the bridge")
-	check(game.traffic.active.map(func(row): return row.node.get_instance_id())==fleet and fleet.size()==12,
-		"the same twelve moving vehicles circulate across laps")
+	check(game.traffic.active.map(func(row): return row.node.get_instance_id())==fleet and fleet.size()==game.traffic.HARBOR_SCHEDULE.size() and fleet.size()>=36,
+		"the entire harbour fleet circulates across laps without respawning")
 	check(wheel_error<0.0001,"the lorry wheels keep their rolling phase through lane curvature and both station wraps")
 	check(game.profiles.best(game.profiles.driver,game.run_key).get("time",0.0)>0.0,
 		"the original timed sector retains the driver's solo record")

@@ -1,18 +1,20 @@
-# Shiokaze Bayside Run / 潮风湾岸 · v0.14.0
+# Shiokaze Bayside Run / 潮风湾岸 · v0.15.1
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.14.0](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.15.1](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
-Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four for a gap in the dock tunnel, or take the long way around the breakwater as a shower rolls across the bridge.
+Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four through the Wind Gallery, or take the long way around the breakwater as a shower rolls across the bridge.
+
+Press **T** in the garage for Drift Practice. Hold left and tap **Shift** at the tunnel exit. To race together over LAN, install **v0.15.1** on every computer.
 
 ## Download and take your first drive
 
-| Your computer | Download v0.14.0 | Open after extracting |
+| Your computer | Download v0.15.1 | Open after extracting |
 | --- | --- | --- |
 | Apple silicon Mac | [macOS Metal build](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.14.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.15.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://race.nobodyiam.com/?lang=en#downloads)
 
@@ -20,17 +22,17 @@ The game uses Simplified Chinese on Chinese-language systems and English elsewhe
 
 Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://race.nobodyiam.com/mac-install?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
-For a first drive, press **1** in the garage to pick the Devil Z, then **Enter** for Free Drive. Use **W / S** for throttle and brake and **A / D** to steer. Press **C** twice for the driver's seat. Listen to the exhaust as you enter the tunnel, brake before the exit, and ease off the pedal as the front tires bite into the first left.
+For a first slide, press **1** in the garage to pick the Z, then **T** for Drift Practice. You start inside the tunnel at 130 km/h. Coast to the exit, hold **← / A** and tap **Shift**. Release the handbrake right away. As the rear steps out, let go of the steering key to straighten up. On a controller, steer with the left stick and tap **A**. A short dab of opposite lock catches the rear faster.
 
-Press **T** in the garage or click **Steering** to switch modes. Each profile remembers its choice. **Assist** limits excess steering into a loaded bend to help the front tires hold their line. You choose the line, brake and unwind the wheel. The handbrake and a sliding rear end give you full steering for a drift. Select **Direct** to manage front grip yourself. Tap a key for a small correction, hold for a quicker turn, or press the opposite key to unwind faster.
+The panel at the lower left shows your inputs, slip angle and when to feed in power. Repeat the move to the right for the second bend. Press **R / Start** to retry from the same approach or **Esc / B** to return to the garage. Practice clears traffic and ghosts and leaves your records alone.
 
-The arrow above the road shows the turn direction, distance to turn-in and suggested corner speed for your car and the road conditions. Press **S / LT** on a red **Brake** cue and release the brake at **Ease off**. Amber **Lift** means ease off the throttle. When **On pace** turns green, focus on your line and feed in power as the exit opens up.
+Press **Enter** for Free Drive or **H** for a chase. Use **W / ↑ / RT** for throttle and **S / ↓ / Space / LT** to brake. Press **C** twice for the driver’s seat. The arrow shows the direction, distance to turn-in and suggested corner speed. Amber suggests a lift, red a brake application and green a brake release or a suitable pace. You control the throttle, brakes and steering throughout.
 
 To back up, keep holding **S / ↓ / Space / LT** for about 0.3 seconds after stopping. The camera looks behind you in **R** and reverse speed tops out at 45 km/h. Hold **W / ↑ / RT** to brake, restore your previous view and drive forward. Hold the handbrake to stay parked.
 
 In Free Drive, slow to 30 km/h or less and press **U / controller X** with room around you for a U-turn. Accelerate to drive the course in the opposite direction. The map and corner arrows turn with you. Traffic keeps its original direction. Turn around again to rejoin the flow. Reversing or turning around cancels the current solo split. Cross the start line in the original direction to begin a new one. You can also back up in a chase. The finish requires the full race distance in the original direction.
 
-A lap is 9.136 km. Stay on the seawall past the sprint timing line and the West Dike bend takes you back to the Harbor Bridge for another lap. Back in the garage, press **H** or **F** to enter the Harbor Chase.
+Each lap is 9.136 km. Beyond the dock sector, crest the seawall and follow the bends into the Wind Gallery. Two right turns bring you back to the Harbor Bridge. To try one lap against the field, select 1 lap with **O** and Beginner with **L** in the garage, then press **H** or **F** for Harbor Chase.
 
 The visual, sound and driving reference for development is *Forza Horizon 6*. The first test for this harbor is the left bend out of the tunnel. From the seat of the Devil Z, can you feel the tires start to slide and tell when you've caught the car?
 
@@ -48,8 +50,9 @@ The room list refreshes automatically. If it stays empty, check that the compute
 
 Use **1–5** in the garage to choose the Devil Z, Blackbird, R32, Akashio MR or Umitsubame R. Under **Tune**, the **Top Speed** kit adds power and taller gearing. In garage order, the tuned cars top out at 380, 420, 365, 405 and 340 km/h. The other four cars join the chase automatically. Click **Laps** or press **O** to cycle through one, two or three laps. Two is the default. Click **Level** or press **L** to change the difficulty. Click **Weather** to cycle through dusk, moonlight and a clear, dry day in either mode. Each local driver profile keeps its own settings.
 
-- A beginner rival accelerates more slowly and waits longer behind traffic. An advanced rival accelerates harder, takes gaps sooner and carries more speed out of corners.
-- Look for an open lane around the truck before the tunnel. Lift for the final bend and turn in. Orange dots on the minimap mark all four rivals. The standings list all five cars, with your row in mint and the adjacent rival in amber. The gap measures the distance to the driver one place ahead, or your lead over second. Nearby cars carry their position numbers above the roof. Where markers overlap, the amber target takes priority. A slow exit gives them a chance to come back past in the next lane.
+- Rivals run your tuning tier and keep their own acceleration, top speed and grip. Before changing lanes, they judge the space ahead and check for cars closing from behind. Beginner drivers wait longer behind traffic. Advanced drivers act sooner.
+- The standings show the gap to the car ahead, or your lead over second. Orange dots on the minimap mark all four rivals. Numbers above nearby cars show their positions. Arrows at either edge of the screen warn you of a car by your side. A double arrow means a rival is closing quickly from behind.
+- In a solo chase, when **Slipstream** appears, look past your rival for slower traffic and pick a way out. After you pass a rival, let them regain a full car length and overtake them cleanly to score a retake. Swapping the lead by a bumper is too close to count.
 - Press **Enter / R** on the results screen or click **Race Again** to keep the same cars and difficulty. Each profile's first win unlocks Midnight Purple paint.
 - On a controller, steer with the left stick, accelerate with **RT** and brake with **LT**. **Y** changes camera, **Start** restarts and **B** returns to the garage. Use the D-pad and **A** in menus. The six-speed automatic shifts according to road speed and gear ratios. During a close pass, you can hear which side the other car is on.
 
@@ -57,7 +60,9 @@ Use **1–5** in the garage to choose the Devil Z, Blackbird, R32, Akashio MR or
 
 On your first visit, the game prepares the lights, wet-road reflections and cockpits for your cars and time of day. The sunny loading screen shows the bridge from the starting grid. Five cars line up behind the checkered stripe on the bridge. One red lamp lights up on each of three short tones. Green releases the field and starts the clock. You can hold the throttle through the countdown. A retry with the same cars and weather goes straight to the grid. Run `godot --path . --script res://tests/port_launch.gd` with a graphical display to check the transition.
 
-Press **H** or select **Harbor Chase** for a circuit race. Cross the Harbor Bridge, enter the dock tunnel, take the left-right combination and the tightening right-hand ramp, then follow the terminal straight onto the outer breakwater. Each lap is 9.136 km. The West Dike bend brings you back to the start line on the bridge. Look for overhead gantries and red-and-white reflective chevrons on the outside of each bend.
+Press **H** or select **Harbor Chase**. Cross the Harbor Bridge, enter the dock tunnel and take the left-right combination, tightening exit ramp and container straight. There are 44 road vehicles moving around the circuit. You’ll meet them in groups with shifting gaps.
+
+At 4.29 km, turn right onto the east seawall. A left-right-left sequence crosses a crest 6.2 m above the deck. Look for a clear lane out of the last bend. At 6.08 km, 25 lit steel arches mark the Wind Gallery alongside eight turbines. There are 64 m to change lines between West Seawall Bend and Lighthouse Turn before the sprint to the line.
 
 A railway arch crosses the exit ramp at 3.19 km. The right-hander tightens once the nose of the car crosses the bridge shadow. A shunting locomotive and ten flatcars travel back and forth along the harbor line. Their position follows elapsed time in the run. You can hear the wheels clatter over the rail joints, muffled in the cockpit. Free Drive follows the same road. Run `python3 tools/record_harbor.py freight-bridge.mp4 --freight --cockpit` for a continuous 20-second recording of the approach, the crossing and the turn.
 
@@ -65,7 +70,9 @@ The left bend out of the tunnel climbs 6.8 m up the quay viaduct. Set the car up
 
 In the rain, look for a deep rut where the reflections join up on the right of the tunnel exit. Hit it at speed and standing water takes some of the load off the right front. Turn under braking and the car briefly pushes wide. An inside line or a slower entry leaves more grip up front. The rear tire follows water the front has just swept aside.
 
-To drift, stay right before the exit and slow the car with the foot brake. Steer left, tap **Shift / controller A**, release the handbrake and countersteer right. As the rear comes back, unwind the steering and feed the throttle back in. If you scrape a barrier, release the steering key or steer away to clear it. A thicker film of water increases braking distance. All five cars calculate brake force from the load on each tire. Brake late in the Devil Z and the inside front can lock while the outside tire still holds the turn. As you release the brake, the tire rolls again and the turning radius changes. Cars with ABS modulate pressure at each wheel. The driver's seat pitches forward under braking. If the wheels cross a bridge joint at an angle, each side transmits the impact separately and the car's own damping settles it again.
+If you arrive too fast, lift or use the foot brake before you steer and tap the handbrake. A brief tap gives a small slide. A longer pull adds angle and costs more speed. How long you steer determines how far you cut across the lane. You can also take a gentle bend with steering alone. If you scrape a barrier, release the steering key or steer away to clear it.
+
+A thicker film of water increases braking distance. All five cars calculate brake force from the load on each tire. Brake late in the Devil Z and the inside front can lock while the outside tire still holds the turn. As you release the brake, the tire rolls again and the turning radius changes. Cars with ABS modulate pressure at each wheel. The driver's seat pitches forward under braking. If the wheels cross a bridge joint at an angle, each side transmits the impact separately and the car's own damping settles it again.
 
 At the finish, click **Replay My Corner** or press **X** on the keyboard or controller. Two roadside cameras replay your line out of the tunnel, the way the body moved and the traffic that was there. Press **X** to return to the results. Replays live in memory for the session.
 
@@ -91,7 +98,9 @@ Look at the side windows in a shower. Drops collect on the windward side first. 
 
 Select **Driver** in the garage or press **P**, enter a name and choose **Create and Sign In** to create a profile and sign in. Existing drivers can sign in from the list or rename their current profile. Each driver's car, paint, wheels, tuning, first-win reward and finish records are saved on this computer. The game returns to the last driver at startup.
 
-Click **Chase Ghost** or press **G** to toggle the ghost. When enabled, it follows the fastest completed run on this computer for the current course, across all drivers, cars, tunes and difficulties. Standing starts have their own times and ghosts for each lap count. Free Drive records the dock sector separately. Earlier rolling-start records stay in their original profiles. The cyan ghost displays the record holder's name above the car, for example Ghost · Jason. If there is no record yet, complete a run. Finishes are recorded even when the ghost is off. Each profile remembers its toggle setting.
+Click **Chase Ghost** or press **G** to toggle the ghost. You chase the fastest finish on this computer for the current route across drivers, cars, tunes and difficulties. The cyan ghost displays the record holder’s name. Finish once to set a time. Turning the ghost off still records your run. Each profile remembers this preference.
+
+Chase results and ghosts are separate for each route and lap count. This update changes the second half of the circuit. Previous results stay in their profiles, and the new course starts with your first finish. Free Drive keeps the original dock sector and its times.
 
 For a two-player challenge, take turns running a one-lap chase in the same car on separate profiles. The live gap compares your time with the fastest ghost at the same point on the course. Check it before the tunnel and after the S-bends to see whether braking earlier saved time.
 
@@ -148,8 +157,8 @@ In Godot's macOS export preset, select the resulting ZIP as the custom release t
 | Reverse / drive forward again | Keep holding S, ↓, Space or LT after stopping / hold W, ↑ or RT |
 | Free Drive U-turn | U or controller X at 30 km/h or less |
 | Steer | A / D or ← / → |
-| Switch between Assist and Direct steering in the garage | T |
-| Handbrake | Shift / controller A |
+| Start Drift Practice in the garage | T |
+| Handbrake / drift | Shift / controller A. Tap while steering to start a slide. |
 | Cycle chase, hood and cockpit views | C / controller Y |
 | Switch garage front / rear view | V |
 | Toggle music / next track | M / N |
@@ -160,25 +169,27 @@ In Godot's macOS export preset, select the resulting ZIP as the custom release t
 ## Harbor Free Drive
 
 - Start with the **Devil Z**. Hold **W** on the bridge straight and move over a lane early when you catch traffic. Watch for the left-turn braking cue inside the tunnel. Try Blackbird on your second run. In stock trim it reaches 306 km/h.
-- Each lap is 9.136 km. Beyond the sprint timing line, take the East Dike onto the outer breakwater. The West Dike return bend brings you back to the Harbor Bridge. Your speed, gear and traffic carry over across the line. The upper-right minimap shows the full circuit, and the instruments show laps and total distance. Free Drive has road traffic and no rival, so you can practice corners and try for top speed. Traffic moves and follows other vehicles. Contact with a car or guardrail costs speed. A pass counts once you're clear, and passing close enough without contact also earns a near miss.
+- In Free Drive, speed, transmission and traffic carry over across the line. The minimap shows the whole circuit. The instruments show lap count and total distance. Practice corners or top speed with regular traffic only. Complete a pass to have it counted. Pass close without touching to earn a close pass.
 - Around kilometer seven, pass the long headland on your left, then the rocky ridge on your right to enter the inner bay. Look right from the driver's seat just beyond the rocks. The boathouses stand over the water, and an ice chute extends from the ice plant toward the fishing boats. Past the boathouses, climb onto the red arch bridge on the West Dike.
 - Look right from the outer breakwater to see the towers, stay cables and underside of the deck reflected in the swell. The water traces the bridge mesh along your line of sight, with separate bridge lighting at dusk and under moonlight.
 - Restart with **R** in the same car to reset the same traffic pattern. The results show your time, this profile's best with the same car and tune, clean passes, near misses and collisions. Personal bests stay with the local profile.
 
 ## Music and development
 
-Four tracks play in rotation. **Redline Tide** is the original 154 BPM synth track. The radio also plays three CC0 tracks, **Darkness Road** and **Pure Raceway** by MintoDog, and the guitar track **Race of the Wasp** by OwlishMedia. On the final lap of a multi-lap chase, both MintoDog tracks use the artist’s faster arrangements. The game files contain no *Wangan Midnight* soundtrack, maps, logos or dialogue. Engine audio is generated at runtime. Pressing **M** mutes the music alone.
+The radio opens with two original tracks, **Afterglow Run**, a 146 BPM melodic trance piece, and **Night Current**, a 172 BPM drum and bass track. A second part builds as you accelerate, battle a rival or enter the final lap of a multi-lap race. Both parts share a playback clock, and the extra part fades gradually when you lift.
+
+MintoDog’s **Darkness Road** and **Pure Raceway** follow, both released under CC0. Each has a faster arrangement for the final lap of a multi-lap race. **N** skips tracks. **M** mutes the radio while leaving engine, tire and passing sounds on.
 
 - `track.gd` and `harbor.gd` define the route, guardrails, harbor facilities, tunnel and night scenery.
 - `traffic.gd` handles traffic spawning, following, passes and collisions.
-- `driver_sim.gd` handles steering and grip. `corner_guide.gd` displays corner cues. `game.gd` handles input, cameras, timing and results.
-- The Ogg tracks are in `music/`. With Python and NumPy, run `python3 tools/render_score.py mix.wav redline-tide` to render **Redline Tide**. The [asset credits](assets/ATTRIBUTION.md#music) link to the original downloads for the other songs.
+- `driver_sim.gd` and `axle_slip.gd` handle steering, grip and sideslip. `corner_guide.gd` displays corner cues. `drift_guide.gd` displays inputs and drift angles. `game.gd` handles input, cameras, timing and results.
+- The Ogg tracks are in `music/`. Install `numpy scipy 'soundfile>=0.13' pyloudnorm` in a Python environment, then run `python3 tools/audio/render_bayside.py --out music` to render the main and `-drive` parts of both original tracks. See the [asset credits](assets/ATTRIBUTION.md#music) for other songs.
 - Vehicle asset sources and licenses are listed in the [asset credits](assets/ATTRIBUTION.md).
 - The game uses a route-based arcade driving model. Real highway physics and road rules are outside its scope.
 
 Before running headless tests for the first time, import the models with `godot --headless --path . --import`, then run `godot --headless --path . --script res://tests/smoke.gd`. Run `godot --headless --path . --script res://tests/duel.gd` to check closing on a rival in tunnel traffic, final-corner lines and race outcomes, restarts, controller inputs, cross-profile ghosts and save reloads. Harbor routing, throttle lifts, rival passes and ghost nameplates are covered in `res://tests/harbor.gd`. Profile migration, sign-in and cross-car challenges are covered in `res://tests/profiles.gd`.
 
-Run `godot --headless --path . --script res://tests/driving_feel.gd` to compare steering modes and braking versus lifting before the tunnel exit. It also checks the high-speed chase camera, passing air and ghost splits.
+Run `godot --headless --path . --script res://tests/drift.gd` to check keyboard and controller slides, recovery, both turns in all five cars, handling across modes and LAN reconciliation. `res://tests/driving_feel.gd` checks that corner cues leave the controls alone and covers wet braking, the chase camera, passing air and ghost splits. `res://tests/race_flow.gd` covers the new route, lane changes, retakes, blind spots and music transitions. See the [playtest notes and future systems (Chinese)](docs/design/driving-and-rivals.md).
 
 Run `godot --headless --path . --script res://tests/reverse_drive.gd` to check reverse, U-turns, backing across the lap seam, traffic contact, ghost timing and network prediction.
 
@@ -196,7 +207,7 @@ Standing water and white lane markings share a water surface. The reflection cam
 
 Overtake traffic from the cockpit and you can hear the other vehicle's front-mounted engine and exhaust outlet pass the window in sequence. The van's exhaust is at the right rear. The truck's outlet is on the left behind the cab. Gear changes and throttle lifts before a bend change the rpm and exhaust note. Each wheel produces sound according to the water film and puddle depth underneath it. When a vehicle enters the tunnel, its front axle loses the water sound first.
 
-In the harbor, `tools/coupe_import.gd` imports the bodies, helmets and gloves of Blackbird, the R32, the Akashio MR and the Umitsubame R. Windows render separately. The driver sits in each car's own driving position, with arms and head responding to steering and body roll. Paint responds to lighting along the route, and brake lamps fade on and off. The road can reflect lights from up to 12 traffic vehicles and two race cars at once. Each race car uses its own front and rear light positions. The R32's pair of round lights on one side merge into a wider reflection on the road. Ghost cars are excluded from lighting and occlusion.
+In the harbor, `tools/coupe_import.gd` imports the bodies, helmets and gloves of Blackbird, the R32, the Akashio MR and the Umitsubame R. Windows render separately. The driver sits in each car's own driving position, with arms and head responding to steering and body roll. Paint responds to lighting along the route, and brake lamps fade on and off. The road can reflect lights from the 12 nearest traffic vehicles and up to five race cars at once. Each race car uses its own front and rear light positions. The R32's pair of round lights on one side merge into a wider reflection on the road. Ghost cars are excluded from lighting and occlusion.
 
 To rebuild `span-water.res`, create an output directory and run `godot --path . --rendering-method mobile --rendering-driver metal --script res://tools/bake_port_reflections.gd -- OUTPUT_DIRECTORY --bridge-water` with the game renderer.
 

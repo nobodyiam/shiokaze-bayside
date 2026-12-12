@@ -96,11 +96,12 @@ func _test() -> void:
 	Input.action_release("pad_gas")
 	await _check_seam_and_fleet()
 	await _check_driver_contact()
+	await _check_handbrake()
 	await _check_return_drive()
 	if role=="host":
 		await wait_for(func(): return marked("kid-free") and marked("guest-free"),"both clients driving")
 		session.end_round()
-		session.options(true,1,2)
+		session.options(true,2,2)
 	await wait_for(func(): return session.phase==Room.LOBBY and session.racing,"same lobby for chase")
 	await _customize_in_room()
 	if role=="guest": session.changed.connect(_edit_at_grid_lock)
@@ -139,8 +140,11 @@ func _test() -> void:
 		mark("chase")
 		await wait_for(func(): return marked("capacity-checked"),"full room rejected an extra driver")
 		await wait_for(func(): return marked("kid-green") and marked("guest-green"),"clients released")
-		var finish: float = game.START+game.track.length
+		var finish: float = game.START+session.laps*game.track.length
 		var driver = game.lan_drive.local_driver
+		driver.set_station(finish-game.track.length-0.1)
+		driver.speed_value = 30
+		await wait_for(func(): return game.final_lap_mix and session.scores[1].time<0,"the last lap lifts the score before the finish")
 		driver.set_station(finish-0.1)
 		driver.speed_value = 30
 		await wait_for(func(): return session.scores[1].time>=0 and session.phase==Room.DRIVING,"host finishes independently")
@@ -165,6 +169,10 @@ func _test() -> void:
 		session.options(false,1,0)
 		session.start_round()
 	await wait_for(func(): return session.phase==Room.DRIVING and not session.racing and session.round_id==3 and game.lan_drive.local_driver!=null,"another round")
+	if game.final_lap_mix:
+		push_error("Free Drive inherited the last-lap arrangement")
+		quit(1)
+		return
 	await wait_for(func(): return marked("four-driving"),"four-driver free drive")
 	if role=="guest":
 		session.close()
@@ -179,6 +187,11 @@ func _test() -> void:
 		quit(1)
 		return
 	if role=="host":
+		print("Largest vehicle snapshot ",game.lan_drive.largest_snapshot," bytes")
+		if game.lan_drive.largest_snapshot<1 or game.lan_drive.largest_snapshot>1320:
+			push_error("Leave enough space for the RPC header in a 1392-byte datagram")
+			quit(1)
+			return
 		game.lan_panel.back()
 		game._start_harbor()
 		if not game.chase or game.rivals.size()!=4 or game.lan_drive.on_course:
@@ -286,6 +299,43 @@ func _check_driver_contact() -> void:
 			return gap>3 and gap<15 if role=="kid" else gap< -3 and gap> -15,
 			"front and rear stay visibly ordered")
 		mark(role+"-bumper")
+
+func _check_handbrake() -> void:
+	var drive = game.lan_drive
+	var kid := 0
+	for id in session.members:
+		if session.members[id].name=="kid": kid = id
+	if role=="host":
+		var driver = drive.drivers[kid]
+		# Start in a clear stretch of the long straight. The client, not the
+		# host, owns both inputs that start the slide.
+		for s in range(6100,6800,40):
+			if game.traffic.active.any(func(row): return absf(game.track.station_gap(s,row.s))<55.0): continue
+			driver.set_station(s)
+			break
+		driver.lateral = 2.4
+		driver.lateral_v = 0.0
+		driver.heading_offset = 0.0
+		driver.axle_slip.reset()
+		driver.speed_value = 140.0/3.6
+		driver.transmission.reset(driver.speed_value,driver.car.spec.top)
+		await wait_for(func(): return driver.axle_slip.angle< -0.18 and driver.brake_pressure==0.0,"client handbrake rotates the car without a brake pedal")
+		await wait_for(func(): return marked("guest-slide") and marked("kid-settled"),"slide and recovery replicated")
+	elif role=="kid":
+		await wait_for(func(): return game.route_s>6000 and game.route_s<7000,"clear drift entry")
+		Input.action_press("pad_left")
+		Input.action_press("handbrake")
+		for tick in 8: await physics_frame
+		Input.action_release("handbrake")
+		await wait_for(func(): return game.drift_guide.visible and game.axle_slip.angle< -0.18,"local drift across host corrections")
+		Input.action_release("pad_left")
+		await wait_for(func(): return game.axle_slip.drift==0.0 and absf(game.axle_slip.angle)<0.035,"release recovers the slide")
+		mark("kid-settled")
+	else:
+		var remote = drive.remotes[kid]
+		await wait_for(func(): return remote.s>6000 and remote.s<7000 and angle_difference(game.track.heading_at(remote.s),remote.rotation.y)>0.18,
+			"another driver sees the car rotate left")
+		mark("guest-slide")
 
 func _check_return_drive() -> void:
 	var drive = game.lan_drive

@@ -2,18 +2,21 @@ extends RefCounted
 ## Folded aluminium edge, continuous printed face and bare reverse.
 const HALF := Vector2(0.55,0.355)
 const RADIUS := 0.035
-static var plate: ArrayMesh
-static var finish := ShaderMaterial.new()
+# All left signs share one sheet. All right signs share the other.
+static var plates: Array[ArrayMesh] = [null,null]
 
 static func _vertex(surface: SurfaceTool, p: Vector2, z: float, normal: Vector3) -> void:
 	surface.set_normal(normal)
 	surface.set_uv(p)
 	surface.add_vertex(Vector3(p.x,p.y,z))
 
-static func mesh() -> ArrayMesh:
-	if plate:
-		return plate
+static func mesh(direction := 1.0) -> ArrayMesh:
+	var index := int(direction<0.0)
+	if plates[index]:
+		return plates[index]
+	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://shaders/bend_chevron.gdshader")
+	finish.set_shader_parameter("direction",direction)
 	var rim := PackedVector2Array()
 	for corner in 4:
 		var centre := Vector2.from_angle((corner+0.5)*PI/2.0).sign()*(HALF-Vector2.ONE*RADIUS)
@@ -33,5 +36,5 @@ static func mesh() -> ArrayMesh:
 		var normal := Vector3(edge.y,-edge.x,0)
 		for corner: int in [0,1,2,0,2,3]:
 			_vertex(sheet,a if corner==0 or corner==3 else b,-0.016 if corner>=2 else 0.0,normal)
-	plate = sheet.commit()
-	return plate
+	plates[index] = sheet.commit()
+	return plates[index]

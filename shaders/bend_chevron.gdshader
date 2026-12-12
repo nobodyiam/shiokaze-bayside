@@ -1,7 +1,7 @@
 shader_type spatial;
 #include "res://shaders/s30_dipped.gdshaderinc"
 #include "res://shaders/diffuse_light.gdshaderinc"
-instance uniform float direction = 1.0;
+uniform float direction = 1.0;
 uniform vec4 white_sheet : source_color = vec4(0.91,0.90,0.82,1);
 uniform vec4 red_ink : source_color = vec4(0.70,0.12,0.085,1);
 uniform vec4 aluminium : source_color = vec4(0.58,0.61,0.62,1);

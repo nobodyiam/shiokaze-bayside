@@ -62,11 +62,11 @@ func _run() -> void:
 	var close := luminance(bright,camera,white)
 	var ink := luminance(bright,camera,arrow)
 	check(close>0.04 and ink<close*0.52,"the ink and retroreflective sheeting remain distinct under the dipped beams")
-	board.set_instance_shader_parameter(&"direction",-1.0)
+	board.mesh = Board.mesh(-1.0)
 	# Keep the illuminated point fixed as the print changes from ink to foil.
 	# The two sides of the board receive different parts of the dipped beam.
 	check(luminance(await photo(),camera,arrow)>maxf(0.04,ink*3.0),"the right-turn installation reverses the printed arrow")
-	board.set_instance_shader_parameter(&"direction",1.0)
+	board.mesh = Board.mesh()
 	camera.position.x = 5.0
 	camera.look_at(board.position)
 	var away := luminance(await photo(),camera,white)
@@ -122,6 +122,8 @@ func _run() -> void:
 	check(luminance(await photo(),camera,white)<0.002,"a passive board stays dark without illumination")
 	bay.free()
 	await check_paint()
+	# Let the audio thread retire the whole grid before freeing the server.
+	await create_timer(0.42,true,false,true).timeout
 	quit(1 if failed else 0)
 
 func check_paint() -> void:
@@ -168,6 +170,7 @@ func check_paint() -> void:
 	print("Road marking return, dry / wet: ",returns," minimum lit-minus-unlit ",lowest)
 	check(returns[0]>0.20 and lowest>=-0.005,"extinguishing the beams never brightens the sampled lane markings")
 	check(returns[1]>0.01 and returns[1]<returns[0]*0.75,"flooding the same marked pavement attenuates its headlamp return")
+	DirAccess.remove_absolute(game.profiles.path)
 	game.queue_free()
 	await process_frame
 
@@ -175,7 +178,9 @@ func check_beam_assist(game) -> void:
 	game._restart(1740.0)
 	game.speed_value = 40.0
 	for other in game.rivals: other.s = game.route_s-24.0
-	for row: Dictionary in game.traffic.active: row.s += 3000.0
+	# Stations on the far side of the loop can be negative relative to
+	# this driver. Place the whole fleet beyond the test stretch.
+	for row: Dictionary in game.traffic.active: row.s = game.route_s+3000.0+row.slot*10.0
 	for i in 80: game._drive_headlamps(1.0/60.0)
 	check(game.dipped.main_level==1.0 and game.car.gauges.get_shader_parameter("main_beam")==1.0,
 		"the night driver selects the main beam on open road and lights the instrument telltale")

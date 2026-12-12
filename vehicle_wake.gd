@@ -90,11 +90,13 @@ class Trail:
 var trails: Dictionary = {}
 var pressure := Vector2.ONE # dynamic pressure relative to the same car in clear air
 var shear := Vector2.ZERO
+var tow := 0.0
 
 func clear() -> void:
 	trails.clear()
 	pressure = Vector2.ONE
 	shear = Vector2.ZERO
+	tow = 0.0
 
 func advance(dt: float, clock: float, car, traffic, rivals: Array, station: float, speed: float) -> void:
 	var road = traffic.track
@@ -102,6 +104,7 @@ func advance(dt: float, clock: float, car, traffic, rivals: Array, station: floa
 	var probe := pose*Vector3(0,0.70*float(car.spec.size.y),-0.18*float(car.spec.size.z))
 	var span := pose.basis.x*(0.39*float(car.spec.size.x))
 	var flow := Vector4.ZERO
+	var draft := 0.0
 	for row in traffic.active:
 		if absf(float(row.s)-station)>165.0: continue
 		var sample := _sample(row.slot,clock,row.node.global_transform,row.s,row.speed,row.l,Vector2(row.w,0.5*float(row.height)),road,probe,span)
@@ -111,10 +114,13 @@ func advance(dt: float, clock: float, car, traffic, rivals: Array, station: floa
 		var size: Vector3 = rival.spec.size
 		var sample := _sample(-1-rival.car_index,clock,rival.global_transform,rival.s,rival.pace,0.5*size.z,Vector2(size.x,size.y)*0.5,road,probe,span)
 		flow = flow.max(sample)
+		draft = maxf(draft,0.5*(sample.x+sample.y))
 	var fraction := Vector2(flow.x,flow.y)/maxf(1.0,speed)
 	var air := Vector2.ONE-fraction.clamp(Vector2.ZERO,Vector2(0.82,0.82))
 	var relax := 1.0-exp(-dt/0.085)
 	pressure = pressure.lerp(air*air,relax)
+	var pull := smoothstep(0.035,0.21,draft/maxf(speed,1.0))*smoothstep(27.0,48.0,speed)
+	tow = lerpf(tow,pull,1.0-exp(-dt*5.0))
 	shear = shear.lerp((Vector2(flow.z,flow.w)/maxf(speed,1.0)).clamp(Vector2.ZERO,Vector2.ONE),relax)
 
 func _sample(slot: int, clock: float, pose: Transform3D, s: float, speed: float, length: float,

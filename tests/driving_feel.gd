@@ -1,6 +1,6 @@
 extends SceneTree
-## Exercise real controller events, including the input shaping before the
-## shared offline / LAN solver. The direct setting is the comparison run.
+## Real controller events go straight to the shared offline / LAN solver.
+## A pace note can suggest a brake point, but only the driver acts on it.
 const DT := 1.0/60
 const Guide = preload("res://corner_guide.gd")
 var game
@@ -36,32 +36,15 @@ func place(s: float, v: float, x: float) -> void:
 	game.transmission.reset(v,game.car.spec.top)
 	game._place(0.0)
 
-func turn(assist: bool, stick: bool, right: bool) -> float:
-	var sign_in := 1.0 if right else -1.0
-	game.profiles.current().steering_assist = assist
-	place(2075.0 if right else 1740.0,(169.0 if right else 165.0)/3.6,-sign_in*2.4)
-	input_turn(sign_in,stick)
-	for tick in 150:
-		if tick==55: input_turn(0.0,stick)
-		game.track.weather.local_film = 0.8
-		game.track.weather.wheel_water_mm = Vector4.ZERO
-		game._physics_process(DT)
-	check(game.hits==0,"comparison stays clear of traffic and the rail")
-	return sign_in*(game.lateral+sign_in*2.4)
-
 func check_controls() -> void:
 	for stick in [false,true]:
-		for right in [false,true]:
-			var direct := turn(false,stick,right)
-			var assisted := turn(true,stick,right)
-			print("Wet entry, stick=",stick," right=",right," direct/assisted inward travel ",direct," / ",assisted)
-			check(assisted>direct+0.32,"holding full steering on a loaded bend wastes less front grip")
-	game.profiles.current().steering_assist = true
-	place(1780.0,47.0,1.0)
-	check(game.guided_steer(0,0,0)==0 and game.guided_steer(1,0,0)==1 and game.guided_steer(-1,0,1)==-1,
-		"neutral, outward steering and the handbrake bypass input limiting")
-	game.axle_slip.angle = -0.22
-	check(game.guided_steer(-1,0,0)==-1,"a sliding car retains full lock")
+		for side in [-1.0,1.0]:
+			place(1740.0 if side<0 else 2075.0,46.0,-side*2.4)
+			input_turn(side,stick)
+			for tick in 36: game._physics_process(DT)
+			check(game.steer_echo*side>0.97 and game.brake_pressure==0.0 and game.hits==0,
+				"keys and stick retain full lock on a loaded bend")
+			input_turn(0.0,stick)
 	place(80.0,60.0,0.0)
 	input_turn(1.0,false)
 	for tick in 24:
@@ -88,6 +71,7 @@ func check_guide() -> void:
 	game.speed_value = 61.0
 	game.route_s = 1530.0
 	game.brakes.decel = 9.0
+	game.brake_pressure = 1.0
 	game._update_hud()
 	check(guide.cue==Guide.Cue.BRAKE,"the braking cue remains steady while speed drops")
 	game.speed_value = wet/3.6+4.0
@@ -95,6 +79,7 @@ func check_guide() -> void:
 	game._update_hud()
 	check(guide.cue==Guide.Cue.RELEASE,"the driver sees when to start releasing the brakes")
 	game.brakes.decel = 0.0
+	game.brake_pressure = 0.0
 	game.speed_value = wet/3.6
 	game.route_s = 1681.0
 	game._update_hud()
@@ -128,7 +113,7 @@ func follow_cues(brake: bool) -> void:
 		var gas := float(cue<1 and game.route_s<game.track.tunnel_end)
 		var pedal := float(brake and cue==Guide.Cue.BRAKE)
 		var steer := -1.0 if game.route_s>1710 and game.lateral>2.65 and game.lateral_v>-0.9 else 0.0
-		game._run_step(DT,gas,pedal,game.guided_steer(steer,gas,0.0),0.0,0.0,true)
+		game._run_step(DT,gas,pedal,steer,0.0,0.0,true)
 		if entry==0.0 and game.route_s>=game.track.tunnel_end: entry=game.speed_value*3.6
 		rail_hit = rail_hit or game.rail.entered
 		if game.route_s>=1816: break
@@ -137,7 +122,32 @@ func follow_cues(brake: bool) -> void:
 		check(calls==1 and not rail_hit and game.hits==0 and entry>120 and entry<170 and game.route_s>=1816,
 			"a single prompted brake application clears the first left through traffic")
 	else:
-		check(entry>230 and rail_hit,"assistance alone cannot rescue a full-speed approach on lift")
+		check(entry>230 and rail_hit,"steering alone cannot rescue a full-speed approach on lift")
+
+func hold_throttle() -> void:
+	place(1250.0,75.0,3.55)
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_W
+	event.pressed = true
+	Input.parse_input_event(event.duplicate())
+	Input.flush_buffered_events()
+	var prompt := false
+	var max_pedal := 0.0
+	var min_throttle := 1.0
+	for tick in 460:
+		game._physics_process(DT)
+		if game.corner_guide.visible and game.corner_guide.cue==Guide.Cue.BRAKE: prompt = true
+		max_pedal = maxf(max_pedal,game.brake_pressure)
+		min_throttle = minf(min_throttle,game.throttle)
+		if game.route_s>=game.track.tunnel_end: break
+	event.pressed = false
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	print("Held W at the portal, km/h ",game.speed_value*3.6," brake ",max_pedal," throttle ",min_throttle)
+	check(prompt and game.route_s>=game.track.tunnel_end and game.speed_value*3.6>265.0 and game.hits==0,
+		"a brake suggestion alone cannot slow the car before the wet left")
+	check(max_pedal==0.0 and min_throttle>0.94 and game.steer_echo==0.0,
+		"holding W does not apply the service brakes, lift the throttle or steer")
 
 func check_speed() -> void:
 	place(900.0,32.0,0.0)
@@ -193,18 +203,20 @@ func _test() -> void:
 	game.profiles.legacy_path = path+".old"
 	root.add_child(game)
 	game.set_physics_process(false)
-	check(game.profiles.current().steering_assist,"assistance is on for a new driver")
-	game.steering_button.pressed.emit()
-	var copy := preload("res://profiles.gd").new()
-	copy.path = path
-	copy.read_save()
-	check(not copy.current().steering_assist,"the driver's direct setting survives a reload")
-	game.steering_button.pressed.emit()
+	check(not game.profiles.current().has("steering_assist"),"new profiles use the driver's input directly")
+	game.profiles.current().steering_assist = true
+	game.profiles.current().port_weather = 1
+	game.profiles.save()
+	game.profiles.read_save()
+	check(not game.profiles.current().has("steering_assist") and game.profiles.current().port_weather==1,
+		"a legacy setting cannot bring back automatic braking or discard the driver's setup")
+	game.profiles.current().port_weather = 0
 	game._start_harbor(false)
 	check_controls()
 	check_guide()
 	follow_cues(true)
 	follow_cues(false)
+	hold_throttle()
 	check_speed()
 	check_ghost()
 	game.free()

@@ -197,7 +197,7 @@ func check_grid() -> void:
 				for other in game.rivals:
 					if other.car_index not in models and other.level==difficulty:
 						models.append(other.car_index)
-				if models.size()==5 and game.race_laps==laps and game.run_key==game.profiles.record_key("harbor_grid_%dlap"%laps,player):
+				if models.size()==5 and game.race_laps==laps and game.run_key==game.profiles.record_key("harbor_gallery_%dlap"%laps,player):
 					completed += 1
 				game._back_to_garage()
 				await process_frame

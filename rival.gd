@@ -1,13 +1,13 @@
 extends "res://car.gd"
 ## The rival drives through the same traffic as the player. Position is never set
-## from the player's progress; a modest bridge pace adjustment keeps it in sight.
+## from the player's progress; opportunities depend on speed and free space.
 const DIFFICULTIES := ["Beginner","Intermediate","Advanced"]
 const GRID_ROW_SPACING := 7.0
 const POWER := [0.84,1.0,1.12]
 const STRAIGHT_ADJUST := [-4.0,0.0,0.50]
 const CORNER_ADJUST := [-6.0,0.0,1.15]
-const PASS_DELAY := [2.6,1.95,1.55]
-const ATTACK_DELAY := [1.20,0.70,0.32]
+const PASS_DELAY := [1.08,0.76,0.48]
+const ATTACK_DELAY := [0.85,0.54,0.27]
 var tag := Label3D.new()
 var car_index := -1
 var in_port := false
@@ -28,6 +28,9 @@ var blocked_for := 0.0
 var finish_time := -1.0
 var previous_s := 0.0
 var touching := false
+var contact_cooldown := 0.0
+enum Order { AHEAD, BEHIND, RECLAIMED }
+var order := Order.AHEAD
 const Exhaust = preload("res://exhaust_recordings.gd")
 var exhaust := AudioStreamPlayer3D.new()
 var exhaust_blend := Vector2.ZERO
@@ -61,6 +64,7 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	var change_voice := model_index!=car_index or exhaust.stream==null
 	if model_index != car_index or in_port!=harbor or moonlit!=moon:
 		pick(model_index)
+		# The port materials capture the chosen enamel and wheel finish.
 		if not setup.is_empty(): apply_setup(setup)
 		car_index = model_index
 		in_port = harbor
@@ -70,10 +74,13 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 			for part: GeometryInstance3D in visual.find_children("*","GeometryInstance3D",true,false):
 				if part.layers & 3 and part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 					part.layers |= Rearview.TRAFFIC_LAYER
+	elif not setup.is_empty():
+		# Cached offline rivals can start another race on a different tune.
+		apply_setup(setup)
 	level = difficulty
 	tag.hide()
 	body_gap = 0.5*(spec.size.z+player_spec.size.z)+0.125
-	# Pace the duel to the player's class. The rival retains its stock top
+	# Pace the duel to the player's class. The rival retains its own top
 	# speed, acceleration and cornering traits at all three difficulty levels.
 	straight_speed = minf(spec.top,player_spec.top+(spec.top-75.0)*0.15+STRAIGHT_ADJUST[level])
 	corner_speed = minf(straight_speed,player_spec.top*0.86+(spec.grip-2.7)*0.75+CORNER_ADJUST[level])
@@ -97,83 +104,142 @@ func start(track, start_s: float, model_index: int, difficulty: int, player_spec
 	blocked_for = 0
 	finish_time = -1
 	touching = false
+	contact_cooldown = 0.0
+	order = Order.AHEAD
 	show()
 	highway_pose(track.point(s,x),track.heading_at(s),pace,0,0,false,0,NAN,0.0,Vector2.ZERO,track.road_basis(s,x).y)
 	if audible and DisplayServer.get_name()!="headless":
 		exhaust.play()
 
+# Require a car length of daylight in each direction. A bumper swapping
+# the lead repeatedly, reversing or being lapped cannot score a retake.
+func update_duel(player_station: float, backing: bool) -> bool:
+	var lead := player_station-race_station
+	if absf(lead)>500.0 or backing or finish_time>=0.0:
+		order = Order.BEHIND if lead>0.0 else Order.AHEAD
+	elif lead< -body_gap and order==Order.BEHIND:
+		order = Order.RECLAIMED
+	elif order==Order.RECLAIMED and (touching or contact_cooldown>0.0):
+		# Disqualify the whole manoeuvre even if the bump has cooled down
+		# by the time the rear bumper clears the other car.
+		order = Order.AHEAD
+	elif lead>body_gap and order!=Order.BEHIND:
+		var clean := order==Order.RECLAIMED
+		order = Order.BEHIND
+		return clean
+	return false
+
+# Score the space available at the end of the lane change. Reserve both
+# the current and destination lane of a racer already pulling out.
+func _passing_lane(track, traffic, peers: Array, player: Vector3) -> int:
+	var chosen := target_lane
+	var best := -INF
+	var bend: float = track.curvature_at(s+1.6*pace)
+	for lane in range(target_lane-1,target_lane+2,2):
+		if absi(lane)>1: continue
+		var across: float = lane*track.LANE_WIDTH
+		var room := 155.0
+		if absf(player.y-across)<2.05:
+			room = minf(room,_passing_room(player.x,player.z,body_gap))
+		if room<=0.0: continue
+		for row in traffic.active:
+			if absf(row.x-across)>2.05: continue
+			room = minf(room,_passing_room(track.station_gap(s,row.s),row.speed,row.l+2.35))
+			if room<=0.0: break
+		if room<=0.0: continue
+		for peer in peers:
+			if peer==self or (absf(peer.x-across)>2.05 and peer.target_lane!=lane): continue
+			room = minf(room,_passing_room(track.station_gap(s,peer.s),peer.pace,0.5*(spec.size.z+peer.spec.size.z)))
+		if room<=0.0: continue
+		# Prefer a short inside line in bends, and leave the centre free
+		# for a faster car if both sides have the same headway.
+		var score := room-clampf(bend*2500.0,-9,9)*lane
+		if score>best:
+			best = score
+			chosen = lane
+	return chosen
+
+func _passing_room(gap: float, speed: float, length_sum: float) -> float:
+	var closing := pace-speed
+	if gap<0.0:
+		# A fast car arriving from behind has right of way.
+		return -INF if -gap<length_sum+6.0+1.35*maxf(0.0,-closing) else INF
+	return gap-length_sum-7.5-1.30*maxf(0.0,closing)
+
 func step(dt: float, track, traffic, player_s: float, player_x: float, player_speed: float, peers: Array = []) -> void:
 	previous_s = s
 	var old_x := x
 	var old_pace := pace
-	var cruise := straight_speed
-	var traffic_delay: float = PASS_DELAY[level]
-	if s < track.tunnel_start:
-		cruise -= clampf((track.station_gap(player_s,s)-60.0)*0.09, 0.0, 13.0)
-	if s >= track.corner_start and s <= track.corner_end:
-		cruise = corner_speed
-	if track.course_id == "harbor":
-		cruise = minf(cruise,track.approach_pace(s,spec,0.78+0.085*level,5.4+0.8*level))
-		traffic_delay *= 0.72
+	# Use race distance for pace, local distance for physical clearance.
+	# A lapped driver can obstruct a pass but isn't in a fight for position.
+	var advantage := race_station-player_s
+	if track.is_circuit: player_s = fposmod(player_s,track.length)
+	var player_lead: float = track.station_gap(s,player_s)
+	var chase := smoothstep(6.0,63.0,-advantage)
+	var ease := smoothstep(38.0,135.0,advantage)
+	var cruise := minf(spec.top,straight_speed+chase*8.0-ease*(7.0-2.0*level))
+	if s>=track.corner_start and s<=track.corner_end:
+		cruise = minf(cruise,corner_speed+3.0*chase)
+	if in_port:
+		var reserve: float = 0.77+0.052*level+0.072*chase-0.045*ease
+		var decel := 4.55+0.58*level+0.78*chase
+		var horizon := maxf(290.0,pace*pace/(2.0*decel)+72.0)
+		cruise = minf(cruise,track.approach_pace(s,spec,reserve,decel,x,horizon))
 	var lead_speed := cruise
 	var clearance := INF
+	var destination: float = target_lane*track.LANE_WIDTH
 	for row in traffic.active:
+		if absf(row.x-x)>2.05 and absf(row.x-destination)>2.05: continue
 		var ahead: float = track.station_gap(s,row.s)
-		if ahead > 0 and absf(row.x-x)<2.05 and ahead-row.l < clearance:
+		var gap: float = ahead-row.l-0.5*spec.size.z
+		if ahead>0 and gap<clearance:
 			lead_speed = row.speed
-			clearance = ahead-row.l
-	var player_lead: float = track.station_gap(s,player_s)
+			clearance = gap
 	for peer in peers:
 		if peer==self: continue
 		var distance: float = track.station_gap(s,peer.s)
 		var gap: float = distance-0.5*(spec.size.z+peer.spec.size.z)
-		if distance>0 and absf(x-peer.x)<2.05 and gap<clearance:
+		if distance>0 and minf(absf(x-peer.x),absf(destination-peer.x))<2.05 and gap<clearance:
 			clearance = gap
 			lead_speed = peer.pace
 	var player_gap := player_lead-body_gap
-	var attack := player_lead>=0 and absf(player_x-x)<1.95 and player_gap<minf(clearance,42.0) and cruise>player_speed+0.8
+	var attack := player_lead>=0.0 and minf(absf(player_x-x),absf(player_x-destination))<1.95 and player_gap<clearance
 	if attack:
-		clearance = maxf(0.0,player_gap)
+		clearance = player_gap
 		lead_speed = player_speed
-	if clearance < 51.0:
+	var delay: float = ATTACK_DELAY[level] if attack else PASS_DELAY[level]
+	if not attack: delay *= 1.0-0.43*chase
+	var closing := maxf(0.0,pace-lead_speed)
+	# At 250 km/h waiting for a fixed 50 m gap leaves too little time
+	# to pass a lorry. Look ahead by the driver's reaction and crossing time.
+	if clearance<clampf(24.0+closing*(delay+1.7+0.75*chase),40.0,190.0) and lead_speed<cruise+0.3:
 		blocked_for += dt
-		var delay: float = ATTACK_DELAY[level] if attack else traffic_delay
-		if blocked_for > delay and absf(x - target_lane*track.LANE_WIDTH)<0.45:
-			# Wait for a gap on the neighbouring lane before moving out.
-			for lane in [0, 1, -1]:
-				if absi(lane-target_lane)!=1:
-					continue
-				var lane_x: float = lane*track.LANE_WIDTH
-				var clear := absf(player_x-lane_x)>1.85 or absf(player_lead)>9.0
-				for row in traffic.active:
-					var gap: float = track.station_gap(s,row.s)
-					var closing: float = row.speed-pace
-					if absf(row.x-lane_x)<1.9 and gap > -12.0-maxf(0.0,closing) and gap < 32.0+maxf(0.0,-closing):
-						clear = false
-				for peer in peers:
-					if peer==self: continue
-					var gap: float = track.station_gap(s,peer.s)
-					if absf(peer.x-lane_x)<1.9 or peer.target_lane==lane:
-						if gap > -12.0-maxf(0.0,peer.pace-pace) and gap < 22.0+maxf(0.0,pace-peer.pace):
-							clear = false
-				if clear:
-					target_lane = lane
-					blocked_for = 0.0
-					break
-		cruise = minf(cruise, lead_speed + maxf(0,clearance-6)*0.55)
+		if blocked_for>=delay and absf(x-destination)<0.40:
+			target_lane = _passing_lane(track,traffic,peers,Vector3(player_lead,player_x,player_speed))
+			blocked_for = 0.0 if target_lane*track.LANE_WIDTH!=destination else delay-0.12
 	else:
 		blocked_for = 0.0
-	x = move_toward(x, target_lane*track.LANE_WIDTH, dt*4.5)
-	var braking := cruise < pace - 1.0
+	if clearance<180.0:
+		# The standing grid has less than three metres between bumpers.
+		# Build up following distance as the field gets up to speed.
+		var margin := clearance-lerpf(1.6,3.5 if attack else 5.0,smoothstep(0.0,12.0,pace))
+		var follow := sqrt(maxf(0.0,lead_speed*lead_speed+2.0*14.5*maxf(0.0,margin)))
+		cruise = minf(cruise,maxf(0.0,minf(follow,lead_speed+margin*0.85)))
+	x = move_toward(x,target_lane*track.LANE_WIDTH,dt*4.5)
+	var braking := cruise<pace-1.0
 	var drive := acceleration
-	if in_port and pace<25.0:
-		# From a standstill the driven tyres limit thrust on the wet bridge.
+	if in_port:
+		# A standing start is limited by the driven axle. At speed the
+		# torque curve flattens, leaving room to win back a place on exit.
 		var film: float = track.weather.road_film(s,track,x)
 		var grip: float = track.tyre_grip(spec,pace,0.0,track.bank_at(s),film)
 		var driven_load := minf(spec.balance.y/maxf(0.001,1.0-spec.rear_drive),
 			(1.0-spec.balance.y)/maxf(0.001,spec.rear_drive))
-		drive = lerpf(minf(drive,grip*driven_load*POWER[level]),drive,smoothstep(18.0,25.0,pace))
-	pace = move_toward(pace, cruise, dt*(32.0 if braking else drive))
+		var launch := minf(drive,grip*driven_load*POWER[level])
+		var pull: float = minf(1.22,POWER[level]+0.14*chase-0.15*ease)
+		var thrust: float = spec.accel*minf(0.55,30.0/maxf(1.0,pace))*pull-0.15-0.00020*pace*pace
+		drive = lerpf(launch,thrust,smoothstep(18.0,37.0,pace))
+	pace = move_toward(pace,cruise,dt*(17.0 if cruise<pace else drive))
 	var metric: float = track.metres_per_station(s,x)
 	var next := s + pace*dt/metric
 	for row in traffic.active:

@@ -75,7 +75,24 @@ func _run() -> void:
 		await physics_frame
 	Input.action_release("pad_gas")
 	check(game.route_s>grid_s and game.sound.on,"the second launch accepts driving input")
+	game._back_to_garage()
+	game._start_harbor(false,true)
+	check(game.launch==null and game.drift_practice and game.drift_guide.visible and game.traffic.active.is_empty(),
+		"an already prepared race also covers drift practice in the same car and weather")
+	game._cycle_camera()
+	game._cycle_camera()
+	await physics_frame
+	check(game.cockpit and game.corner_guide.compact and game.corner_guide.offset_bottom<50,
+		"the cockpit keeps the turn information in one row above the mirror")
+	game._cycle_camera()
+	await physics_frame
+	check(not game.cockpit and not game.corner_guide.compact and game.drift_guide.visible,
+		"leaving the cockpit restores the chase layout and keeps practice running")
+	game._back_to_garage()
+	var path: String = game.profiles.path
 	game.queue_free()
 	await process_frame
-	await process_frame
+	# Let the audio thread retire the engine and radio playbacks before exit.
+	await create_timer(0.35,true,false,true).timeout
+	DirAccess.remove_absolute(path)
 	quit(1 if failed else 0)

@@ -36,6 +36,7 @@ func _east_bend(water: float) -> float:
 	var van:Dictionary=fleet.active[8]
 	var onset := INF
 	var minimum:float = van.speed
+	var recovered := 0.0
 	var lift := INF
 	var max_roll := 0.0
 	var pitch := 0.0
@@ -46,14 +47,16 @@ func _east_bend(water: float) -> float:
 		if van.braking>0.42: onset = minf(onset,van.s)
 		if onset<INF and van.braking<0.05: lift = minf(lift,van.s)
 		minimum = minf(minimum,van.speed)
+		if van.s>4650 and van.s<4880: recovered = maxf(recovered,van.speed)
 		least_accel = minf(least_accel,(van.speed-before)/DT)
 		pitch = minf(pitch,van.tilt.x)
 		max_roll = maxf(max_roll,van.tilt.y)
 		if van.s>5010: break
-	print("East van, film ",water," lamp on/off m ",onset," ",lift," minimum m/s ",minimum," exit ",van.speed,
+	print("East van, film ",water," lamp on/off m ",onset," ",lift," minimum m/s ",minimum," exit ",recovered," crest ",van.speed,
 			" pitch / roll degrees ",rad_to_deg(pitch)," ",rad_to_deg(max_roll)," strongest decel ",least_accel)
 	check(onset>4150 and onset<4424 and minimum<van.cruise-0.5,"the van signals its own deceleration before reaching the constant-radius turn")
-	check(lift>onset+10 and lift<4850 and van.speed>van.cruise-0.2,"the driver releases the brake in the bend and recovers cruising speed on exit")
+	check(lift>onset+10 and lift<4850 and recovered>van.cruise-0.2,"the driver releases the brake in the bend and recovers cruising speed on exit")
+	check(van.speed<recovered-1.0,"the driver slows again before the reverse bend at the crest")
 	check(pitch< -0.003 and max_roll>0.012 and least_accel> -3.8,"the body dives under service braking and rolls outwards while speed changes continuously")
 	return minimum
 
