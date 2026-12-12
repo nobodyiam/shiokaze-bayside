@@ -18,7 +18,7 @@
 
 官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://race.nobodyiam.com/?lang=zh#downloads)
 
-完整解压 ZIP 后再启动。Windows 版需要同目录的 PCK 和 DLL 文件。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://race.nobodyiam.com/mac-install?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
+完整解压 ZIP 后再启动。Windows 版请将 `Shiokaze-Bayside.exe` 和 `Shiokaze-Bayside.pck` 放在同一目录。macOS 版使用临时签名，尚未经过 Apple 公证。首次打开时可对照[Mac 安装与授权图解](https://race.nobodyiam.com/mac-install?lang=zh)操作。历次下载见 [GitHub Releases](https://github.com/nobodyiam/shiokaze-bayside/releases)。
 
 游戏启动时跟随系统语言，中文系统显示简体中文，其他系统显示英文。在车库点「全屏」或按 **F11** 可切换全屏和窗口。比赛中也能用 F11，下次启动会记住选择。
 

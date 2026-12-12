@@ -20,7 +20,7 @@ The website uses AtomGit by default and also offers GitHub downloads and SHA-256
 
 The game uses Simplified Chinese on Chinese-language systems and English elsewhere. Choose **Full Screen** in the garage or press **F11** at any time, including during a race. Your display choice is saved for the next launch.
 
-Extract the entire ZIP before starting. On Windows, keep the PCK and DLL files alongside the executable. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://race.nobodyiam.com/mac-install?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
+Extract the entire ZIP before starting. On Windows, keep `Shiokaze-Bayside.exe` and `Shiokaze-Bayside.pck` in the same folder. The macOS apps are ad hoc signed and have not been notarized by Apple. Follow the [illustrated Mac installation guide](https://race.nobodyiam.com/mac-install?lang=en) on first launch. [All releases](https://github.com/nobodyiam/shiokaze-bayside/releases)
 
 For a first slide, press **1** in the garage to pick the Z, then **T** for Drift Practice. You start inside the tunnel at 130 km/h. Coast to the exit, hold **← / A** and tap **Shift**. Release the handbrake right away. As the rear steps out, let go of the steering key to straighten up. On a controller, steer with the left stick and tap **A**. A short dab of opposite lock catches the rear faster.
 
