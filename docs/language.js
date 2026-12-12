@@ -40,6 +40,7 @@ function applyLanguage(language) {
   for (const link of languageLinks) {
     link.setAttribute("aria-current", String(link.dataset.lang === language));
   }
+  document.dispatchEvent(new Event("site-language-change"));
 }
 
 function updateLanguageLinks() {

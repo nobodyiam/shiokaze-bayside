@@ -1,6 +1,6 @@
 # 《潮风湾岸》宣传片投稿文案
 
-[对外分享用的官网免登录播放页](https://race.nobodyiam.com/trailer?lang=zh)
+[官网中文播放页](https://race.nobodyiam.com/trailer?lang=zh) · [English trailer page](https://race.nobodyiam.com/trailer?lang=en)
 
 ## [哔哩哔哩](https://www.bilibili.com/video/BV1KeCLz7EDp/)
 
@@ -16,7 +16,19 @@
 
 分区：游戏。标签：独立游戏、赛车游戏、实机演示、Godot、局域网联机。
 
-## [YouTube](https://youtu.be/6X6GTqk0-Yk)
+## [YouTube · Racing in the Rain](https://youtu.be/2f4KQ16JK6k)
+
+**Shiokaze Bayside Run | Racing in the Rain — Gameplay Trailer**
+
+Follow the car ahead through the rain and its tire tracks can shorten your braking distance. Move over and the spray hits a different part of your windshield. At the tunnel exit, the road bends left, but standing water can pull you right.
+
+All 24 seconds were captured in-game. Drive the harbor circuit solo or race with up to three friends on the same local network.
+
+Play on [Windows or macOS](https://race.nobodyiam.com/?lang=en#downloads)
+
+Music by MintoDog • Pure Raceway (CC0)
+
+## [YouTube · 原版](https://youtu.be/6X6GTqk0-Yk)
 
 **Shiokaze Bayside Run | Official Gameplay Trailer**
 

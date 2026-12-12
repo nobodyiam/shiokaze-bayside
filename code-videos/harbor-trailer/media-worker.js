@@ -1,9 +1,6 @@
 // Cloudflare Pages advanced-mode worker. TRAILERS is the production R2 binding.
-const paths = new Set([
-  "/harbor-chase-compact.mp4",
-  "/harbor-chase-1080p.mp4",
-  "/harbor-chase-lite.mp4",
-]);
+// Keep previously shared links to the original cut working.
+const trailerPath = /^\/harbor-chase(?:-zh|-en)?-(?:compact|1080p|lite)\.mp4$/;
 
 function byteRange(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header || "");
@@ -16,7 +13,7 @@ function byteRange(header, size) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!paths.has(url.pathname)) return new Response(null, {status: 404});
+    if (!trailerPath.test(url.pathname)) return new Response(null, {status: 404});
     if (!["GET", "HEAD"].includes(request.method)) {
       return new Response(null, {status: 405, headers: {Allow: "GET, HEAD"}});
     }
