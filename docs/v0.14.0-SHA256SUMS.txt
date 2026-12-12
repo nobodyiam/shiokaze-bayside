@@ -1,0 +1,3 @@
+8d269cdc783344249ec6067ec3201957a077b7f0ac03ce105c7b97d8deb60f2b  Shiokaze-Bayside-macOS-Metal.zip
+6439ff08b4c99f559a97b6c5bbd17c8e3e36c1062281ef3833d76a31e26b2f9c  Shiokaze-Bayside-macOS-universal.zip
+37966f4f438adb2891328687b67721aada326377d229d93c45885d441c63899d  Shiokaze-Bayside-Windows-x64.zip
