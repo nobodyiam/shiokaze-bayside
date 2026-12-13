@@ -1,20 +1,22 @@
-# Shiokaze Bayside Run / 潮风湾岸 · v0.15.1
+# Shiokaze Bayside Run / 潮风湾岸 · v0.16.0
 
 [简体中文](README.md) · **English**
 
-[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.15.1](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[Game website and gameplay footage](https://race.nobodyiam.com/?lang=en) · [Download v0.16.0](https://race.nobodyiam.com/?lang=en#downloads) · [Playtest feedback](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 Shiokaze Bayside Run is an arcade racer set in a working harbor. Pick one of five cars and race the other four through the Wind Gallery, or take the long way around the breakwater as a shower rolls across the bridge.
 
-Press **T** in the garage for Drift Practice. Hold left and tap **Shift** at the tunnel exit. To race together over LAN, install **v0.15.1** on every computer.
+The harbor now adjusts color and paint reflections to the time of day, with soft shadows along dashboard seams. Press **3** in the garage to pick the R32, select dusk and press **Enter** for Free Drive. Watch the light move across the car as you cross the bridge. Press **C** twice for the view from the driver’s seat as you enter the tunnel. These changes are on by default and work offline.
+
+Press **T** in the garage for Drift Practice. Hold left and tap **Shift** at the tunnel exit. To race together over LAN, install **v0.16.0** on every computer.
 
 ## Download and take your first drive
 
-| Your computer | Download v0.15.1 | Open after extracting |
+| Your computer | Download v0.16.0 | Open after extracting |
 | --- | --- | --- |
 | Apple silicon Mac | [macOS Metal build](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=en) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac or Apple silicon Mac needing the compatibility renderer | [Universal macOS build](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=en) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.15.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows build](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.16.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 The website uses AtomGit by default and also offers GitHub downloads and SHA-256 checksums for all three builds. [Website downloads](https://race.nobodyiam.com/?lang=en#downloads)
 

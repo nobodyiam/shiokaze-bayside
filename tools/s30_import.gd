@@ -4,6 +4,7 @@ extends "res://tools/car_shadow_import.gd"
 func _post_import(scene: Node) -> Object:
 	super._post_import(scene)
 	var shell := scene.find_child("Coachwork",true,false) as MeshInstance3D
+	shell.mesh = _with_occlusion(shell.mesh)
 	shell.set_meta(&"seat_mesh",_seated_shell(shell.mesh))
 	return scene
 

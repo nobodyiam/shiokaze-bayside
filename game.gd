@@ -31,6 +31,7 @@ var skylight: DirectionalLight3D
 var environment: Environment
 var open_sky: Sky
 var port_sky: Sky
+var port_finish := preload("res://port_finish.gd").new()
 var primed_port_modes := {}
 const PortLaunch = preload("res://port_launch.gd")
 var launch: PortLaunch
@@ -967,6 +968,7 @@ func _back_to_garage() -> void:
 	cockpit = false
 	finished = false
 	if from_harbor:
+		port_finish.clear(environment)
 		camera.far = 680.0
 		for other in rivals: other.hide()
 		rivals.clear()
@@ -1762,6 +1764,10 @@ func _update_camera(dt: float, snap: bool = false) -> void:
 		garage_light.look_at(car.position+Vector3.UP*0.28)
 		var enclosure := 0.0
 		if dock_run:
+			port_finish.grade(environment,harbor_track.weather.mode,get_viewport().use_hdr_2d)
+			port_finish.illuminate(harbor_track,car,route_s)
+			for other in rivals:
+				port_finish.illuminate(harbor_track,other,other.s)
 			harbor_track.light_tunnel(route_s)
 			var shutter := 0.0 if finished else speed_value*Car.WheelExposure.EXPOSURE
 			harbor_track.expose_road(shutter)

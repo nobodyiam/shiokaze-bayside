@@ -15,7 +15,7 @@ func _post_import(scene: Node) -> Object:
 	var seat_offset := Vector3(0,rim.y-0.858,rim.z-0.025)
 	shell.set_meta(&"rim_pivot",rim)
 	shell.set_meta(&"neck_pivot",Vector3(rim.x,1.001,0.426)+seat_offset)
-	shell.set_meta(&"racing_shell",_merge(shell.mesh,rim,seat_offset))
+	shell.set_meta(&"racing_shell",_with_occlusion(_merge(shell.mesh,rim,seat_offset)))
 	var pane := ArrayMesh.new()
 	for i in shell.mesh.get_surface_count():
 		if shell.mesh.surface_get_material(i).resource_name=="Smoked laminated glass":

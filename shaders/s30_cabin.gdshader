@@ -2,6 +2,7 @@ shader_type spatial;
 #include "res://shaders/s30_hide.gdshaderinc"
 #include "res://shaders/s30_apertures.gdshaderinc"
 uniform bool moulded;
+global uniform float port_detail;
 uniform vec4 trim_color : source_color;
 varying vec3 body_p;
 varying vec3 shell_normal;
@@ -17,7 +18,7 @@ void fragment() {
 	ALBEDO = trim_color.rgb;
 	ROUGHNESS = 0.90;
 	SPECULAR = 0.12;
-	AO = mix(0.60,0.86,smoothstep(0.72,1.16,body_p.y));
+	AO = mix(0.60,0.86,smoothstep(0.72,1.16,body_p.y))*(1.0-0.46*UV2.x*port_detail);
 	if (moulded) {
 		vec3 n = normalize(shell_normal);
 		vec4 grain = leather_detail(body_p,n,6.0);

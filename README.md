@@ -1,20 +1,22 @@
-# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.15.1
+# 潮风湾岸 / SHIOKAZE BAYSIDE RUN · v0.16.0
 
 **简体中文** · [English](README.en.md)
 
-[游戏官网 · 实机画面与视频](https://race.nobodyiam.com/?lang=zh) · [下载 v0.15.1](https://race.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
+[游戏官网 · 实机画面与视频](https://race.nobodyiam.com/?lang=zh) · [下载 v0.16.0](https://race.nobodyiam.com/?lang=zh#downloads) · [试玩反馈](https://github.com/nobodyiam/shiokaze-bayside/issues)
 
 《潮风湾岸》是一款港区街机竞速游戏。你可以从五辆车中选一辆，和四名对手抢先穿过海风长廊，也可以独自沿防波堤兜风，等下一阵雨越过桥面。
 
-车库按 **T** 进入漂移练习，出隧道时按住左方向键，轻点 **Shift**。想和朋友一起跑，局域网内各台电脑请统一升级到 **v0.15.1**。
+港区默认开启分时段调色、车漆环境补光和车内接缝阴影。车库按 **3** 选 R32，选黄昏后按 **Enter** 自由驾驶。过桥时看看车身上的天光，按两次 **C** 切到驾驶席，留意驶入隧道前后的变化。画质增强可以离线使用。
+
+车库按 **T** 进入漂移练习，出隧道时按住左方向键，轻点 **Shift**。想和朋友一起跑，局域网内各台电脑请统一升级到 **v0.16.0**。
 
 ## 下载与首次驾驶
 
-| 你的电脑 | 下载 v0.15.1 | 解压后打开 |
+| 你的电脑 | 下载 v0.16.0 | 解压后打开 |
 | --- | --- | --- |
 | Apple 芯片 Mac | [macOS Metal 版](https://race.nobodyiam.com/mac-install?build=metal&source=mirror&lang=zh) | `Shiokaze-Bayside-Metal.app` |
 | Intel Mac 或需要兼容渲染的 Apple 芯片 Mac | [macOS 通用版](https://race.nobodyiam.com/mac-install?build=universal&source=mirror&lang=zh) | `Shiokaze-Bayside.app` |
-| Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.15.1/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
+| Windows x64 | [Windows 版](https://atomgit.com/nobodyiam/shiokaze-bayside/releases/download/v0.16.0/Shiokaze-Bayside-Windows-x64.zip) | `Shiokaze-Bayside.exe` |
 
 官网默认从 AtomGit 国内镜像下载，也提供 GitHub 原站和每个安装包的 SHA-256 校验值。[官网下载区](https://race.nobodyiam.com/?lang=zh#downloads)
 

@@ -4,6 +4,7 @@ render_mode cull_disabled;
 #include "res://shaders/following_beam.gdshaderinc"
 uniform int finish : hint_enum("Brightwork", "Lamp", "Plate");
 uniform float filament;
+global uniform float port_detail;
 varying vec3 local;
 void vertex() {
 	local = VERTEX;
@@ -95,6 +96,10 @@ void fragment() {
 				EMISSION += light*vec3(0.93,0.017,0.040)+vec3(0.48,0.26,0.10)*bulb*filament;
 			}
 		}
+	}
+	if (finish==0) {
+		AO = 1.0-0.50*UV2.x*port_detail;
+		EMISSION *= 1.0-0.24*UV2.x*port_detail;
 	}
 	if (fleet_size>0 && local.z>1.83) {
 		float polished = finish==0 ? 0.92 : (finish==1 ? 0.24 : 0.037);

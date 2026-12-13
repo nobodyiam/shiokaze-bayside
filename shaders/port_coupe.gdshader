@@ -5,6 +5,8 @@ uniform float main_beam;
 #include "res://shaders/traffic_light.gdshaderinc"
 #include "res://shaders/following_beam.gdshaderinc"
 #include "res://shaders/s30_hide.gdshaderinc"
+#include "res://shaders/paint_light.gdshaderinc"
+global uniform float port_detail;
 uniform vec4 enamel : source_color;
 uniform bool skyline;
 uniform vec3 rim_pivot;
@@ -61,6 +63,7 @@ void fragment() {
 	bool lens = kind==2 || (kind==3 && skyline);
 	if (kind==1) {
 		base = enamel.rgb;
+		glow = paint_fill(normalize(n),base);
 		// Fade the sky contribution at the sills. The body there
 		// reflects the apron and the underside of the adjacent car.
 		gloss = 0.55+0.45*smoothstep(0.24,0.56,p.y);
@@ -164,8 +167,12 @@ void fragment() {
 		glow += following_beam(world_position,n,eye,pigment*0.64,gloss*0.27);
 	}
 	ALBEDO = base;
+	// Contact shadows follow only static trim and the cabin. Never print
+	// panel-overlap shadows on the exterior enamel, lights or moving driver.
+	float shade = (kind==0 || kind==7 || kind==11 || kind==12) ? UV2.x*port_detail : 0.0;
+	AO = 1.0-0.50*shade;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = 0.34;
-	EMISSION = glow;
+	EMISSION = glow*(1.0-0.24*shade);
 }

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Shiokaze Bayside / 潮风湾岸"
-config/version="0.15.1"
+config/version="0.16.0"
 run/main_scene="res://game.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.024, 0.055, 0.133, 1)
@@ -142,6 +142,10 @@ port_front={
 port_sunny={
 "type": "bool",
 "value": false
+}
+port_detail={
+"type": "float",
+"value": 0.0
 }
 port_night={
 "type": "bool",

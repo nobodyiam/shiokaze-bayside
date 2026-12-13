@@ -49,6 +49,8 @@ func _run() -> void:
 	await check_glare()
 	for index in 3:
 		await check_lens(index)
+	for index in [3,4]:
+		await check_rectangular(index)
 	stage.queue_free()
 	await process_frame
 	quit(1 if failed else 0)
@@ -144,4 +146,42 @@ func check_lens(index: int) -> void:
 			car.show_main_beam(0.0)
 	print("Glass return, below / above cutoff, model ",index,": ",flux)
 	check(flux[0]>25.0 and flux[1]<0.82*flux[0],"vehicle %d resolves the below-cutoff return on the actual front glass"%index)
+	car.free()
+
+# A rectangular quartz emitter can have a halo without a separate cover layer.
+func check_rectangular(index: int) -> void:
+	var car := Car.new()
+	stage.add_child(car)
+	car.pick(index)
+	car.fit_headlights(index)
+	if not car.head_glow:
+		check(false,"missing rectangular lamp glow on vehicle %d"%index)
+		car.free()
+		return
+	var at: Vector3 = car.spec.head
+	var ray := Vector3(0,-0.020,-1)
+	var shield := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.35,0.25,0.12)
+	shield.mesh = box
+	shield.position = at+10.0*ray
+	stage.add_child(shield)
+	var centre := root.size/2
+	var extent := Vector2i(16,16)
+	for distance: float in [20.0,55.0]:
+		camera.position = at+distance*ray
+		camera.look_at(at)
+		shield.hide()
+		car.head_glow.hide()
+		var base := level(await photo(),centre,extent)
+		car.head_glow.show()
+		var gain := level(await photo(),centre,extent)-base
+		shield.show()
+		var masked := level(await photo(),centre,extent)
+		car.head_glow.hide()
+		masked -= level(await photo(),centre,extent)
+		print("Rectangular lamp, model ",index," at ",distance," m, clear / obscured: ",[gain,masked])
+		check(gain>0.0 and absf(masked)<0.01*gain,
+			"vehicle %d has a depth-tested glow on its rectangular lamps at %d m"%[index,distance])
+	shield.free()
 	car.free()

@@ -41,4 +41,11 @@ void fragment() {
 	ROUGHNESS = mix(0.42,0.37,foil)+0.10*bolt;
 	METALLIC = 0.71*(1.0-foil);
 	EMISSION = portal_diffuse(vec3(0),pigment,s30_irradiance(mat3(INV_VIEW_MATRIX),NORMAL,VIEW,54.0*return_area));
+	// GL compresses the bottom of the sRGB emission range. Invert that
+	// toe for the sign's lamp return only (256-step neutral patch test).
+	// Keep zero radiance black and leave the main beam peak unchanged.
+	if (OUTPUT_IS_SRGB) {
+		vec3 toe = max(vec3(0.0),1.0-3.6*EMISSION);
+		EMISSION += min(4.0*EMISSION,0.026*toe*toe);
+	}
 }

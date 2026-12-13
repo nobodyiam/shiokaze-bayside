@@ -19,6 +19,7 @@ func mount(surface: MeshInstance3D, source: Camera3D, centre: bool) -> void:
 	positional_shadow_atlas_size = 0
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	eye.environment = glass.get_world_3d().environment.duplicate()
+	eye.environment.adjustment_enabled = false
 	eye.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	eye.environment.tonemap_exposure = 1.0
 	eye.environment.glow_enabled = false

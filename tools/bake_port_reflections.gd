@@ -25,6 +25,8 @@ func _bake() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(FACE,FACE)
 	var game = preload("res://game.tscn").instantiate()
+	# A paint probe is an input to the final display transform.
+	game.port_finish.enabled = false
 	game.profiles.path = args[0].path_join("bake-%d.save"%OS.get_process_id())
 	game.profiles.legacy_path = game.profiles.path+".old"
 	game.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

@@ -13,7 +13,7 @@ func add(position: Vector3, hue: Color, radius: float) -> void:
 	points.append(position)
 	apertures.append(Color(hue,radius))
 
-func mount(frame: Node3D, layers: int = 5, headlights := false) -> void:
+func mount(frame: Node3D, layers: int = 5, headlights := false) -> MultiMeshInstance3D:
 	if glass==null:
 		glass = ShaderMaterial.new()
 		glass.shader = preload("res://shaders/port_glow.gdshader")
@@ -35,3 +35,4 @@ func mount(frame: Node3D, layers: int = 5, headlights := false) -> void:
 	lens.multimesh = lamps
 	lens.material_override = dipped if headlights else glass
 	frame.add_child(lens)
+	return lens

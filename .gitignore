@@ -2,6 +2,9 @@
 .DS_Store
 *.tmp
 
+# Local gameplay comparisons and rendering checks
+code-videos/*/output/
+
 # Godot and Blender generated files
 .godot/
 *.blend[1-9]

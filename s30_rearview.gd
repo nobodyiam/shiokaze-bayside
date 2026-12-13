@@ -58,6 +58,7 @@ func mount(shell: MeshInstance3D, surface: int, finish: ShaderMaterial) -> void:
 	# The main camera applies its display transform to the silver. Preserve
 	# both scene color and the packed range codes through this pass.
 	eye.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	eye.environment.adjustment_enabled = false
 	eye.environment.tonemap_exposure = 1.0
 	eye.environment.glow_enabled = false
 	near_environment = eye.environment.duplicate()

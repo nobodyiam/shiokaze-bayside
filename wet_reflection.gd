@@ -30,6 +30,7 @@ func attach_to(source: Camera3D, bend: Vector3) -> void:
 	var scene := source.environment if source.environment else world_3d.environment
 	if scene:
 		eye.environment = scene.duplicate()
+		eye.environment.adjustment_enabled = false
 		eye.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 		eye.environment.tonemap_exposure = 1.0
 		eye.environment.glow_enabled = false

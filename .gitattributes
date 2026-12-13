@@ -1,0 +1,2 @@
+# The importer reads a SHA-256 signature followed by one byte per vertex.
+tools/garage/occlusion/*.ao binary

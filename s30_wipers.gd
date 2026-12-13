@@ -69,7 +69,10 @@ func install(outer: ShaderMaterial, shell: Mesh, surface: int, ear := Vector3(0.
 	glass = outer
 	# The rain volume is sorted at the eye, even when its drops are metres
 	# beyond the windscreen. Composite the water on the glass in front of it.
-	inner.render_priority = 4
+	# On 16-unit GL hardware the exterior clear coat (priority 0) binds
+	# its two runoff maps over the scene colour and depth units. Read both
+	# while they are still valid, after mist and wheel spray (-124 to -111).
+	inner.render_priority = -2 if RenderingServer.get_current_rendering_method()=="gl_compatibility" else 4
 	var reflection := ShaderMaterial.new()
 	reflection.shader = preload("res://shaders/cabin_glass_return.gdshader")
 	reflection.render_priority = inner.render_priority+1

@@ -5,8 +5,8 @@ global uniform bool port_night;
 #include "res://shaders/harbor_showers.gdshaderinc"
 global uniform vec4 port_front;
 uniform sampler2D occluders : hint_depth_texture,filter_nearest,repeat_disable;
-instance uniform float main_beam;
-instance uniform float main_inset;
+uniform float main_beam = 0.0;
+uniform float main_inset = 0.0;
 varying flat vec3 source;
 varying flat vec3 lamp;
 varying flat vec3 spread;

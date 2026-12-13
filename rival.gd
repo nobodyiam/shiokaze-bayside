@@ -314,6 +314,9 @@ func _mount_lamp_returns(track) -> void:
 		var coat := base.duplicate() as StandardMaterial3D
 		var illuminated := ShaderMaterial.new()
 		illuminated.shader = preload("res://shaders/headlamp_return.gdshader")
+		if not nameplate and not reflector:
+			port_paint = illuminated
+			paint_sample = Vector4.ONE*-1.0
 		illuminated.set_shader_parameter("finish_color",base.albedo_color)
 		illuminated.set_shader_parameter("beads",0.76 if nameplate or reflector else 0.0)
 		coat.next_pass = illuminated

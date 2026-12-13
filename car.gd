@@ -87,11 +87,14 @@ var rear_station := 0.0
 var tail_material: StandardMaterial3D
 var port_glazing: ShaderMaterial
 var port_enamel: ShaderMaterial
+var port_paint: ShaderMaterial
+var paint_sample := Vector4.ONE*-1.0
 var reflective_trim: Array[ShaderMaterial] = []
 var lamp_receivers: Array[ShaderMaterial] = []
 var cluster: ShaderMaterial
 var lamp_bowl: ShaderMaterial
 var head_glow: Node3D
+var head_flare: ShaderMaterial
 var head_cover: ShaderMaterial
 const R32Instruments = preload("res://r32_instruments.gd")
 var r32_instruments: R32Instruments
@@ -126,11 +129,14 @@ func pick(index: int) -> void:
 		rearview.use(false)
 	mirror_finish = null
 	port_enamel = null
+	port_paint = null
+	paint_sample = Vector4.ONE*-1.0
 	reflective_trim.clear()
 	lamp_receivers.clear()
 	cluster = null
 	lamp_bowl = null
 	head_glow = null
+	head_flare = null
 	head_cover = null
 	main_filament = 0.0
 	stop_glow = null
@@ -394,6 +400,8 @@ func apply_port_coat(coat: ShaderMaterial, metal: ShaderMaterial, visor: ShaderM
 			var pigment: Color = current.albedo_color if current is StandardMaterial3D else current.get_shader_parameter("pigment")
 			var finish := ShaderMaterial.new()
 			finish.shader = preload("res://shaders/s30_enamel.gdshader")
+			port_paint = finish
+			paint_sample = Vector4.ONE*-1.0
 			finish.resource_name = mat.resource_name
 			finish.set_shader_parameter("pigment",pigment)
 			finish.set_shader_parameter("finish",Vector3(mat.metallic,mat.roughness,mat.metallic_specular))
@@ -418,37 +426,43 @@ func fit_headlights(model_index: int, bowl: ShaderMaterial = null) -> void:
 		if material and material.resource_name=="Clear prismatic headlamp cover":
 			cover_index = slot
 			break
-	if cover_index<0:
-		return
-	var cover := coachwork.get_active_material(cover_index).duplicate() as StandardMaterial3D
-	var optics := ShaderMaterial.new()
-	head_cover = optics
-	optics.shader = preload("res://shaders/halogen_glass.gdshader")
-	optics.set_shader_parameter("lamp_model",model_index)
-	if model_index==0:
-		cover.albedo_color.a = 0.13
-		cover.roughness = 0.085
-	cover.next_pass = optics
-	coachwork.set_surface_override_material(cover_index,cover)
+	var aperture := 0.050 if model_index==2 else 0.124
+	if cover_index>=0:
+		var cover := coachwork.get_active_material(cover_index).duplicate() as StandardMaterial3D
+		head_cover = ShaderMaterial.new()
+		head_cover.shader = preload("res://shaders/halogen_glass.gdshader")
+		head_cover.set_shader_parameter("lamp_model",model_index)
+		if model_index==0:
+			cover.albedo_color.a = 0.13
+			cover.roughness = 0.085
+		cover.next_pass = head_cover
+		coachwork.set_surface_override_material(cover_index,cover)
+	else:
+		# The MR and hatch have rectangular quartz lenses in the opaque
+		# shell. Use an equal-area aperture for their distant halo.
+		aperture = sqrt(spec.lens.x*spec.lens.y/PI)
 	head_glow = Node3D.new()
 	head_glow.name = "DippedLamps"
 	coachwork.add_child(head_glow)
 	var source := preload("res://port_glow.gd").new()
-	var aperture := 0.050 if model_index==2 else 0.124
 	var centre: Vector3 = spec.head
 	centre.z -= 0.041 if model_index==1 else 0.012
 	for side: float in [-1,1]:
 		source.add(centre*Vector3(side,1,1),Color("#ffe6bd"),aperture)
-	source.mount(head_glow,2,true)
+	# Only the racers switch beams. Keep one fixed material for ordinary
+	# traffic, without taking a GL instance uniform block for every lamp rig.
+	var lens := source.mount(head_glow,2,true)
+	head_flare = lens.material_override.duplicate()
+	lens.material_override = head_flare
 	if model_index==2:
-		head_glow.get_child(0).set_instance_shader_parameter(&"main_inset",0.156)
+		head_flare.set_shader_parameter(&"main_inset",0.156)
 
 func show_main_beam(level: float) -> void:
 	if main_filament==level: return
 	main_filament = level
 	if gauges: gauges.set_shader_parameter("main_beam",level)
 	if head_cover: head_cover.set_shader_parameter("main_beam",level)
-	if head_glow: head_glow.get_child(0).set_instance_shader_parameter(&"main_beam",level)
+	if head_flare: head_flare.set_shader_parameter(&"main_beam",level)
 	if port_enamel and not sprung_z: port_enamel.set_shader_parameter("main_beam",level)
 
 func _set_glazing(surface: int, finish: Material) -> void:
@@ -472,6 +486,8 @@ func fit_port_coupe(track, skyline: bool) -> void:
 		coachwork.set_surface_override_material(i,null)
 	var drops := preload("res://assets/garage/water-beads.png")
 	port_enamel = track.coat_material(preload("res://shaders/port_coupe.gdshader"))
+	port_paint = port_enamel
+	paint_sample = Vector4.ONE*-1.0
 	port_enamel.set_shader_parameter("enamel",paint)
 	port_enamel.set_shader_parameter("skyline",skyline)
 	port_enamel.set_shader_parameter("hide_grain",preload("res://assets/garage/hide-grain.png"))
@@ -494,7 +510,7 @@ func fit_port_coupe(track, skyline: bool) -> void:
 	var ear := driver_base+preload("res://seated_driver.gd").NECK_REST+preload("res://seated_driver.gd").EYES
 	wipers.install(port_glazing,glazing,0,ear)
 	coachwork.mesh = shell
-	fit_headlights(2 if skyline else 1)
+	fit_headlights(garage_index)
 	coachwork.set_surface_override_material(0,port_enamel)
 	coachwork.set_surface_override_material(shell.surface_find_by_name("Smoked laminated glass"),port_glazing)
 	cluster = port_enamel

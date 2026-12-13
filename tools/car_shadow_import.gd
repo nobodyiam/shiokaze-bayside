@@ -1,5 +1,58 @@
 @tool
 extends EditorScenePostImport
+
+## Bake data is bound to the exact source model and imported topology. A
+## missing or stale stream must leave a new model usable with neutral UV2.
+## Reuse the importer's existing LOD thresholds and index lists at every level.
+func _with_occlusion(mesh: ArrayMesh) -> ArrayMesh:
+	var source := get_source_file()
+	var path := "res://tools/garage/occlusion/"+source.get_file().get_basename()+".ao"
+	if not FileAccess.file_exists(path):
+		push_warning("Bake missing for "+source)
+		return mesh
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var signature := HashingContext.new()
+	signature.start(HashingContext.HASH_SHA256)
+	signature.update(FileAccess.get_sha256(source).hex_decode())
+	var count := 0
+	for i in mesh.get_surface_count():
+		count += mesh.surface_get_array_len(i)
+		var indices: PackedInt32Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX]
+		signature.update(indices.to_byte_array())
+	if bytes.size()!=32+count or bytes.slice(0,32)!=signature.finish():
+		push_warning("Rebake cabin occlusion for "+source)
+		return mesh
+	var baked := ArrayMesh.new()
+	baked.resource_name = mesh.resource_name
+	# Repack just the attribute stream. Round-tripping positions or normals
+	# through surface_get_arrays would quantize them a second time. Preserve
+	# the serialized vertex, index and LOD buffers exactly as imported.
+	var surfaces: Array = mesh.get("_surfaces")
+	var start := 32
+	for i in mesh.get_surface_count():
+		var n := mesh.surface_get_array_len(i)
+		var material := mesh.surface_get_material(i)
+		# The club cars have one packed body. The Z has separate trim slots.
+		if mesh.surface_get_name(i)=="Body" or (material and material.resource_name in [
+				"Anthracite cabin","Moulded S30 dash","S30 luggage vinyl","Woven luggage webbing",
+				"Polished aluminium","S30 silvered glass"]):
+			var shade := PackedVector2Array()
+			shade.resize(n)
+			for j in n:
+				shade[j] = Vector2(1.0-bytes[start+j]/255.0,0.0)
+			var arrays := mesh.surface_get_arrays(i)
+			arrays[Mesh.ARRAY_TEX_UV2] = shade
+			var temp := ArrayMesh.new()
+			var flags := mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
+			temp.add_surface_from_arrays(mesh.surface_get_primitive_type(i),arrays,[],{},flags)
+			var converted := RenderingServer.mesh_get_surface(temp.get_rid(),0)
+			for key in ["attribute_data","format","uv_scale"]:
+				surfaces[i][key] = converted[key]
+		start += n
+	baked.set("_surfaces",surfaces)
+	baked.shadow_mesh = mesh.shadow_mesh
+	return baked
+
 ## A shadow map needs positions, not the trim, paint and tyre shading surfaces.
 ## Keep each caster attached to its original moving part.
 func _post_import(scene: Node) -> Object:
